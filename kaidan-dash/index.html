@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>30秒かいだんダッシュ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 夜空に光る階段を、指が追いつかないくらいの速さで駆け上がる
+   IDEA: ジグザグに続く光の階段。左右どちらに曲がるかだけを見て押す
+   PICTURE: 夜の山の上の、金色に光る段。登るたびに火花
+   COLOUR and TYPE: 深い藍の夜空、段は金、ボタンは左が水色・右が桃色。数字は Dela Gothic One
+   LAYOUT: 上に段数と残り時間、真ん中に階段、ボタンは下から少し浮かせて右下をあけておく（Netlifyのマーク用） */
+:root{color-scheme:dark;--ink:#0b0f24;--gold:#ffd84a;--cyan:#33d6ff;--pink:#ff4fa3;--cream:#fff6dc}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1433;overscroll-behavior:none}
+body{color:var(--cream);font:16px/1.4 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hud{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 14px 0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start;pointer-events:none}
+.box{background:#0b0f24b0;border:2px solid #ffffff40;border-radius:12px;padding:4px 10px;font-weight:800;font-size:14px;justify-self:start;white-space:nowrap}
+.box.r{justify-self:end}
+.box b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:20px;font-variant-numeric:tabular-nums}
+.box.low b{color:#ff6b6b}
+.steps{text-align:center;font-family:"Dela Gothic One",sans-serif;font-size:clamp(52px,15vw,80px);line-height:1;color:#fff;text-shadow:0 0 18px #ffd84a99,0 3px 0 #0008;font-variant-numeric:tabular-nums}
+.steps small{display:block;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:13px;text-shadow:none;color:#ffffffb0}
+.spd{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 100px);font-weight:800;font-size:14px;color:#ffffffc0;pointer-events:none;white-space:nowrap}
+.spd b{color:var(--gold);font-size:18px}
+/* ボタン：下から72px浮かせて、右下のNetlifyマークとかぶらないようにする */
+.ctrl{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 72px);padding:0 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.btn{height:clamp(92px,16vh,130px);border-radius:24px;border:4px solid #fff;color:var(--ink);font:inherit;font-family:"Dela Gothic One",sans-serif;font-size:clamp(34px,10vw,52px);display:grid;place-items:center;cursor:pointer;touch-action:none;box-shadow:0 6px 0 #0008;transition:transform .04s,filter .04s}
+.btn.l{background:var(--cyan)}.btn.r{background:var(--pink)}
+.btn.on{transform:translateY(5px) scale(.97);box-shadow:0 1px 0 #0008;filter:brightness(1.25)}
+.btn small{display:block;font-family:"M PLUS Rounded 1c",sans-serif;font-weight:800;font-size:12px;opacity:.7;margin-top:-6px}
+.foot{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 22px);font-size:13px;color:#ffffffa0;pointer-events:none;max-width:55%}
+.msg{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font-family:"Dela Gothic One",sans-serif;font-size:clamp(28px,8vw,44px);color:#fff;text-shadow:0 0 14px #33d6ff,0 3px 0 #0008;pointer-events:none;white-space:nowrap;text-align:center}
+.msg.miss{color:#ff6b6b;text-shadow:0 3px 0 #0008}
+.msg[hidden]{display:none}
+.over{position:fixed;inset:0;display:grid;place-items:center;background:#0b0f24d9;padding:20px 16px calc(env(safe-area-inset-bottom) + 90px);z-index:5;touch-action:auto}
+.over[hidden]{display:none}
+.panel{width:min(100%,380px);background:var(--cream);color:var(--ink);border-radius:22px;border:4px solid #fff;padding:18px;text-align:center;box-shadow:0 8px 0 #0008}
+.panel h2{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:22px;margin:0}
+.big{font-family:"Dela Gothic One",sans-serif;font-size:64px;line-height:1;margin:4px 0}
+.big small{font-size:22px}
+.rank{font-family:"Dela Gothic One",sans-serif;font-size:24px;color:#d6337a;margin:2px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;text-align:left;max-width:270px;margin:8px auto}
+.stats span:nth-child(even){text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+.new{color:#d6337a;font-weight:800}
+.again{font:inherit;font-weight:800;font-size:19px;width:100%;min-height:54px;margin-top:10px;border-radius:999px;border:3px solid var(--ink);background:var(--gold);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+.again:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+.note{font-size:13px;color:#5a5a6e;margin:8px 0 0}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div class="hud">
+  <div class="box" id="timeBox">のこり <b id="time">30.0</b></div>
+  <div class="steps"><span id="steps">0</span><small>だん</small></div>
+  <div class="box r">ベスト <b id="best">0</b></div>
+</div>
+<div class="spd" id="spd">いまの速さ <b id="sps">0.0</b> だん/秒</div>
+<div class="msg" id="msg">どっちかを押してスタート</div>
+
+<div class="ctrl">
+  <button class="btn l" id="bL" aria-label="左">◀<small>左 ／ F・←</small></button>
+  <button class="btn r" id="bR" aria-label="右">▶<small>右 ／ J・→</small></button>
+</div>
+<div class="foot" id="foot">次の段が左か右かを見て押すだけ。まちがえると0.4秒ストップ。</div>
+
+<div class="over" id="over" hidden>
+  <div class="panel">
+    <h2>タイムアップ！</h2>
+    <div class="big"><span id="rSteps">0</span><small> だん</small></div>
+    <div class="rank" id="rRank"></div>
+    <p class="new" id="rNew" hidden>自己ベスト更新！</p>
+    <div class="stats" id="rStats"></div>
+    <button class="again" id="again">もう一回</button>
+    <p class="note">連打の勢いで押さないように、少しだけ待ってから押せるようになります</p>
+  </div>
+</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const cv = $('cv'), g = cv.getContext('2d');
+  const TIME = 30, FREEZE = .4;
+
+  // ---- 画面サイズ ----
+  let W = 0, H = 0, dpr = 1, unit = 50;
+  function resize(){
+    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = W * dpr; cv.height = H * dpr;
+    unit = Math.max(34, Math.min(62, H / 16));          // 1段の大きさ
+  }
+  addEventListener('resize', resize); resize();
+
+  // ---- 階段 ----
+  let xs, dirs, pos, steps, state, tStart, tLeft, freezeUntil, misses, stamps, maxSps, run, camX, camY, hop, sparks, best = 0, ctx = null;
+  try{ best = +localStorage.getItem('kaidan-best') || 0; }catch(_){}
+  $('best').textContent = best;
+
+  function genTo(n){
+    while(xs.length <= n){
+      const k = xs.length, prev = dirs[k-1] || 1;
+      let d = prev;
+      run++;
+      if(run > 6 || (run > 1 && Math.random() < .42)){ d = -prev; run = 1; }
+      dirs[k] = d; xs[k] = xs[k-1] + d;
+    }
+  }
+  function reset(){
+    xs = [0]; dirs = [0]; run = 0; genTo(60);
+    pos = 0; steps = 0; state = 'ready'; tLeft = TIME; freezeUntil = 0; misses = 0; stamps = []; maxSps = 0;
+    camX = 0; camY = 0; hop = 0; sparks = [];
+    $('steps').textContent = 0; $('time').textContent = TIME.toFixed(1); $('sps').textContent = '0.0';
+    $('timeBox').classList.remove('low');
+    showMsg('どっちかを押してスタート');
+  }
+
+  // ---- 音（とても短いので連打でも重くならない）----
+  function tick(f, d, type, v){
+    if(!ctx) return; const t = ctx.currentTime, o = ctx.createOscillator(), gg = ctx.createGain();
+    o.type = type; o.frequency.value = f; gg.gain.setValueAtTime(v, t); gg.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(gg).connect(ctx.destination); o.start(t); o.stop(t + d + .01);
+  }
+
+  let msgT = 0;
+  function showMsg(text, miss){ const m = $('msg'); m.textContent = text; m.hidden = !text; m.classList.toggle('miss', !!miss); clearTimeout(msgT); }
+  function flashMsg(text, miss, ms){ showMsg(text, miss); msgT = setTimeout(() => showMsg(''), ms); }
+
+  // ---- 入力（押した瞬間に1段進む。アニメを待たない）----
+  function press(d){
+    if(!ctx){ try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(_){} }
+    if(ctx && ctx.state === 'suspended') ctx.resume();
+    const now = performance.now() / 1000;
+    if(state === 'over') return;
+    if(state === 'ready'){ state = 'play'; tStart = now; showMsg(''); }
+    if(now < freezeUntil) return;
+    genTo(pos + 30);
+    if(dirs[pos + 1] === d){
+      pos++; steps++; hop = 1; stamps.push(now);
+      $('steps').textContent = steps;
+      tick(520 + Math.min(steps % 24, 23) * 22, .05, 'triangle', .07);
+      const sx = xs[pos] * unit, sy = -pos * unit * .78;
+      for(let i = 0; i < 4; i++) sparks.push({x: sx + (Math.random() - .5) * unit, y: sy, vx: (Math.random() - .5) * 120, vy: -60 - Math.random() * 90, life: 0});
+      if(steps % 50 === 0) flashMsg(steps + 'だん！', false, 500);
+    }else{
+      misses++; freezeUntil = now + FREEZE; stamps = [];
+      tick(140, .25, 'sawtooth', .12);
+      flashMsg('ミス！', true, FREEZE * 1000);
+    }
+  }
+
+  function finish(){
+    state = 'over';
+    const secs = TIME, avg = steps / secs;
+    let isNew = false;
+    if(steps > best){ best = steps; isNew = true; try{ localStorage.setItem('kaidan-best', best); }catch(_){} $('best').textContent = best; }
+    const R = steps >= 300 ? '階段の神' : steps >= 240 ? '指が残像' : steps >= 180 ? '高速クライマー' : steps >= 120 ? '階段ダッシャー' : steps >= 60 ? 'ふつうの階段好き' : 'のんびり登山';
+    $('rSteps').textContent = steps; $('rRank').textContent = R; $('rNew').hidden = !isNew;
+    $('rStats').innerHTML = [['平均の速さ', avg.toFixed(1) + ' だん/秒'], ['最高の速さ', maxSps.toFixed(1) + ' だん/秒'], ['ミス', misses + ' 回'], ['ベスト', best + ' だん']]
+      .map(([a,b]) => `<span>${a}</span><span>${b}</span>`).join('');
+    tick(880, .3, 'sine', .15); setTimeout(() => tick(660, .4, 'sine', .15), 150);
+    showMsg(''); $('over').hidden = false;
+    const ag = $('again'); ag.disabled = true; ag.style.opacity = .5; setTimeout(() => { ag.disabled = false; ag.style.opacity = 1; }, 900);
+  }
+
+  // ---- 描画 ----
+  const stars = Array.from({length: 90}, () => ({x: Math.random(), y: Math.random(), r: Math.random() * 1.6 + .3, p: Math.random() * 6}));
+  let last = 0;
+  function frame(ts){
+    const t = ts / 1000, dt = Math.min(.05, t - (last || t)); last = t;
+
+    if(state === 'play'){
+      tLeft = Math.max(0, TIME - (t - tStart));
+      $('time').textContent = tLeft.toFixed(1);
+      $('timeBox').classList.toggle('low', tLeft <= 5);
+      // 直近1秒の速さ
+      while(stamps.length && t - stamps[0] > 1) stamps.shift();
+      const sps = stamps.length; maxSps = Math.max(maxSps, sps);
+      $('sps').textContent = sps.toFixed(1);
+      if(tLeft <= 0) finish();
+    }
+
+    // カメラは素早く追いかける（連打でも置いていかれない）
+    const px = xs[pos] * unit, py = -pos * unit * .78;
+    const k = 1 - Math.exp(-dt * 22);
+    camX += (px - camX) * k; camY += (py - camY) * k;
+    if(Math.abs(py - camY) > unit * 6){ camY = py + unit * 6 * Math.sign(camY - py); }
+    hop = Math.max(0, hop - dt * 14);
+
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 空
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#070b22'); sky.addColorStop(.6, '#16255a'); sky.addColorStop(1, '#2a3f7a');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    for(const s of stars){
+      const y = ((s.y * H - camY * .05) % H + H) % H;
+      g.globalAlpha = .4 + .4 * Math.sin(t * 2 + s.p); g.fillStyle = '#fff';
+      g.beginPath(); g.arc(s.x * W, y, s.r, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+    // 遠くの山
+    g.fillStyle = '#0d1640';
+    g.beginPath(); g.moveTo(0, H);
+    for(let x = 0; x <= W + 40; x += 40){ const wx = x + camX * .08; g.lineTo(x, H * .78 - Math.sin(wx * .012) * 40 - Math.sin(wx * .031) * 18 + Math.min(120, -camY * .02)); }
+    g.lineTo(W, H); g.fill();
+
+    // 階段（プレイヤーは画面の少し下に置いて、先の段がよく見えるようにする）
+    const ox = W / 2 - camX, oy = H * .62 - camY;
+    const sw = unit * 1.7, sh = Math.max(6, unit * .16);
+    g.save(); g.translate(ox, oy);
+    g.shadowColor = '#ffd84a'; g.shadowBlur = 14;
+    for(let i = Math.max(0, pos - 8); i <= pos + 22; i++){
+      const x = xs[i] * unit, y = -i * unit * .78;
+      const near = i - pos;
+      g.globalAlpha = near < 0 ? .35 : near > 14 ? Math.max(.15, 1 - (near - 14) * .12) : 1;
+      g.fillStyle = i === pos + 1 ? '#fff6c0' : '#ffd84a';
+      g.beginPath(); g.roundRect(x - sw / 2, y - sh / 2, sw, sh, sh / 2); g.fill();
+    }
+    g.shadowBlur = 0; g.globalAlpha = 1;
+
+    // 火花
+    for(const p of sparks){ p.life += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 300 * dt; }
+    sparks = sparks.filter(p => p.life < .4);
+    g.fillStyle = '#9ff0ff';
+    for(const p of sparks){ g.globalAlpha = 1 - p.life / .4; g.beginPath(); g.arc(p.x, p.y, 2.5, 0, 7); g.fill(); }
+    g.globalAlpha = 1;
+
+    // 主人公（光るまるい子）
+    const cx = xs[pos] * unit, cy = -pos * unit * .78 - sh / 2 - unit * .42 - hop * unit * .25;
+    const face = dirs[pos + 1] || 1, frozen = performance.now() / 1000 < freezeUntil;
+    const glow = g.createRadialGradient(cx, cy, 2, cx, cy, unit * .9);
+    glow.addColorStop(0, frozen ? '#ff6b6b88' : '#33d6ff88'); glow.addColorStop(1, '#33d6ff00');
+    g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, unit * .9, 0, 7); g.fill();
+    g.fillStyle = frozen ? '#ffb0b0' : '#e9fbff'; g.strokeStyle = '#0b0f24'; g.lineWidth = 3;
+    g.beginPath(); g.ellipse(cx, cy, unit * .36, unit * .4 * (1 - hop * .12), 0, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#0b0f24';
+    g.beginPath(); g.arc(cx + face * unit * .12, cy - unit * .06, unit * .055, 0, 7); g.arc(cx + face * unit * .26, cy - unit * .06, unit * .055, 0, 7); g.fill();
+    g.fillStyle = frozen ? '#ff6b6b' : '#ff4fa3';
+    g.beginPath(); g.moveTo(cx - unit * .3, cy + unit * .12); g.quadraticCurveTo(cx - face * unit * .7, cy + unit * .05 + Math.sin(t * 20) * 4, cx - face * unit * .75, cy + unit * .2); g.lineTo(cx - unit * .2, cy + unit * .22); g.fill();
+    g.restore();
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ---- 操作：指ごとに別々に反応（両手の親指で交互に連打できる）----
+  const btns = {L: $('bL'), R: $('bR')};
+  for(const [k, b] of Object.entries(btns)){
+    const d = k === 'L' ? -1 : 1;
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); press(d);
+      b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 70);
+    });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  // ボタン以外の画面（左半分・右半分）をタップしてもOK
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); press(e.clientX < W / 2 ? -1 : 1); });
+
+  const KEYS = {ArrowLeft:-1, KeyF:-1, KeyA:-1, KeyD:-1, ArrowRight:1, KeyJ:1, KeyK:1, KeyL:1};
+  // D は左手の2本目、K・L は右手の2本目：左右それぞれ2本の指で交互に押せる
+  KEYS.KeyD = -1; KEYS.KeyS = -1;
+  addEventListener('keydown', e => {
+    if(state === 'over' && (e.code === 'Space' || e.code === 'Enter')){ e.preventDefault(); $('again').click(); return; }
+    const d = KEYS[e.code]; if(d === undefined || e.repeat) return;
+    e.preventDefault(); press(d);
+    const b = btns[d < 0 ? 'L' : 'R']; b.classList.add('on'); clearTimeout(b._t); b._t = setTimeout(() => b.classList.remove('on'), 70);
+  });
+
+  $('again').addEventListener('click', () => { $('over').hidden = true; reset(); });
+  // ダブルタップでの拡大・長押しメニューを止める
+  document.addEventListener('dblclick', e => e.preventDefault(), {passive: false});
+  document.addEventListener('gesturestart', e => e.preventDefault());
+
+  reset();
+}
+</script>
+</body>
+</html>

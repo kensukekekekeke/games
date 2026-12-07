@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ふたりの価値観チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 友達どうしで盛り上がる、やさしくて少しポップ
+   IDEA: 2枚の丸いシールが重なる「相性カード」
+   PICTURE: ふたりの円が重なるベン図、重なりが相性
+   COLOUR and TYPE: コーラル赤＋ひまわり黄、Zen Maru Gothic
+   LAYOUT: スマホ1列、質問は1問ずつ大きく */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff4ee,#1c1215);--card:light-dark(#ffffff,#2a1b1f);
+--ink:light-dark(#2a1418,#fbeee9);--sub:light-dark(#7a5a5f,#c9aeb2);
+--a:#ef4b5c;--b:#ffbf2e;--line:light-dark(#f1d9d2,#46302f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:560px;margin:0 auto;padding:clamp(20px,4vw,40px) 18px 60px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.1;margin:0 0 10px;text-wrap:balance;font-weight:900}
+h2{font-size:22px;line-height:1.3;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 14px}.sub{color:var(--sub);font-size:14px}
+.screen{display:none}.screen.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.screen.on{animation:none}}
+.card{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 2px 0 var(--line),0 10px 30px -18px rgba(120,30,40,.35)}
+.venn{display:block;width:100%;height:auto;margin:6px 0 18px}
+label.f{display:block;font-weight:700;margin:6px 0 6px}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+button,.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;background:var(--a);color:#fff;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;gap:6px}
+.btn.ghost,button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.line{background:#06c755}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row>*{flex:1 1 160px}
+.from{background:var(--b);color:#2a1418;border-radius:16px;padding:12px 16px;font-weight:700;margin-bottom:16px}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;background:var(--a);border-radius:9px;transition:width .3s}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--sub)}
+.qcat{display:inline-block;font-size:13px;font-weight:700;background:var(--b);color:#2a1418;border-radius:99px;padding:2px 12px;margin:18px 0 10px}
+.qt{font-size:clamp(22px,6vw,28px);font-weight:900;line-height:1.3;margin:0 0 22px;text-wrap:balance}
+.ends{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:15px;margin-bottom:12px}
+.ends span:last-child{text-align:right}
+.dots{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:0 2px}
+.dot{border-radius:50%;padding:0;min-height:0;border:3px solid var(--a);background:transparent;transition:transform .15s,background .15s}
+.dot:nth-child(1),.dot:nth-child(5){width:58px;height:58px}
+.dot:nth-child(2),.dot:nth-child(4){width:46px;height:46px}
+.dot:nth-child(3){width:38px;height:38px;border-color:var(--sub)}
+.dot:nth-child(4),.dot:nth-child(5){border-color:var(--b)}
+.dot:hover{transform:scale(1.08)}
+.dot.sel{background:var(--a)}.dot:nth-child(3).sel{background:var(--sub)}.dot:nth-child(4).sel,.dot:nth-child(5).sel{background:var(--b)}
+.mid{text-align:center;font-size:13px;color:var(--sub);margin-top:8px}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+.big{display:flex;align-items:center;gap:18px;margin:8px 0 18px}
+.ring{flex:none;width:clamp(130px,38vw,170px);aspect-ratio:1}
+.verdict{font-size:clamp(22px,6vw,28px);font-weight:900;line-height:1.25;margin:0 0 6px}
+.cats{display:grid;gap:12px;margin:10px 0 6px}
+.cat .meta{font-size:15px;color:var(--ink);font-weight:700}
+.items{list-style:none;padding:0;margin:8px 0 0}
+.items li{padding:12px 0;border-top:1px solid var(--line)}
+.items b{display:block}
+.who{font-size:14px;color:var(--sub)}
+.who em{font-style:normal;font-weight:700}
+.ca{color:var(--a)}.cb{color:#c98a00}
+:root[data-theme=dark] .cb{color:var(--b)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .cb{color:var(--b)}}
+textarea{height:84px;resize:none;font-size:14px;word-break:break-all}
+.ok{font-size:14px;color:var(--a);font-weight:700;min-height:1.4em;margin-top:6px}
+details{margin-top:16px}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<section class="screen on" id="s-start">
+  <div id="fromBox"></div>
+  <h1>ふたりの価値観チェック</h1>
+  <svg class="venn" viewBox="0 0 400 190" role="img" aria-label="ふたつの円が重なる図">
+    <circle cx="150" cy="95" r="82" fill="#ef4b5c" opacity=".88"/>
+    <circle cx="250" cy="95" r="82" fill="#ffbf2e" opacity=".88"/>
+    <path d="M200 26a82 82 0 0 1 0 138a82 82 0 0 1 0-138z" fill="#c2392f"/>
+    <text x="110" y="101" text-anchor="middle" font-size="18" font-weight="700" fill="#fff" id="vA">あなた</text>
+    <text x="290" y="101" text-anchor="middle" font-size="18" font-weight="700" fill="#2a1418" id="vB">あいて</text>
+    <text x="200" y="101" text-anchor="middle" font-size="20" font-weight="900" fill="#fff">？</text>
+  </svg>
+  <p>お金、愛情表現、連絡、休日、生活、将来の28問。それぞれ答えて、ふたりの相性を出します。</p>
+  <div class="card">
+    <label class="f" for="nm">ニックネーム</label>
+    <input type="text" id="nm" maxlength="10" placeholder="例：けんすけ" autocomplete="off">
+    <div class="row"><button id="go">はじめる</button></div>
+    <p class="sub" style="margin:12px 0 0">男女どちらでも同じ質問です。「する側／してほしい側」の質問は、反対どうしだと相性アップ。</p>
+  </div>
+  <details class="card" style="margin-top:16px">
+    <summary>相手からコードが届いた人はこちら</summary>
+    <textarea id="codeIn" placeholder="届いたコードを貼りつけ"></textarea>
+    <div class="row"><button class="ghost" id="codeGo">コードを読みこむ</button></div>
+    <div class="ok" id="codeMsg"></div>
+  </details>
+</section>
+
+<section class="screen" id="s-q">
+  <div class="meta"><span id="qn"></span><span id="qname"></span></div>
+  <div class="bar"><i id="qbar"></i></div>
+  <span class="qcat" id="qcat"></span>
+  <p class="qt" id="qt"></p>
+  <div class="card">
+    <div class="ends"><span id="qL"></span><span id="qR"></span></div>
+    <div class="dots" id="dots"></div>
+    <div class="mid" id="qM"></div>
+  </div>
+  <div class="nav"><button class="ghost" id="back">← もどる</button></div>
+</section>
+
+<section class="screen" id="s-share">
+  <h1>回答おわり！</h1>
+  <p>次は相手の番。下のリンクかコードを相手に送ってね。相手が答えると、ふたりの相性が出ます。</p>
+  <div class="card">
+    <label class="f" for="shareText">送るリンク</label>
+    <textarea id="shareText" readonly></textarea>
+    <div class="row">
+      <button id="copyLink">リンクをコピー</button>
+      <a class="btn line" id="lineBtn" href="#">LINEで送る</a>
+    </div>
+    <div class="ok" id="copyMsg"></div>
+    <hr>
+    <label class="f" for="codeOut">リンクが開けないとき用のコード</label>
+    <textarea id="codeOut" readonly></textarea>
+    <div class="row"><button class="ghost" id="copyCode">コードをコピー</button></div>
+  </div>
+  <div class="row"><button class="ghost" id="restart1">最初から答えなおす</button></div>
+</section>
+
+<section class="screen" id="s-res">
+  <p class="sub" id="pair"></p>
+  <div class="big">
+    <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+      <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/>
+      <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="#ef4b5c" stroke-width="14" stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="0 400"/>
+      <text x="60" y="68" text-anchor="middle" font-size="28" font-weight="900" fill="currentColor" id="pct"></text>
+    </svg>
+    <div><p class="verdict" id="verdict"></p><p class="sub" id="vsub"></p></div>
+  </div>
+  <div class="card">
+    <h2>ジャンル別</h2>
+    <div class="cats" id="cats"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>ぴったりだったところ</h2>
+    <ul class="items" id="good"></ul>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>話し合っておきたいところ</h2>
+    <ul class="items" id="bad"></ul>
+  </div>
+  <div class="card" style="margin-top:16px" id="sendBack">
+    <h2>結果を相手にも見せる</h2>
+    <textarea id="resText" readonly></textarea>
+    <div class="row">
+      <button id="copyRes">結果リンクをコピー</button>
+      <a class="btn line" id="lineRes" href="#">LINEで送る</a>
+    </div>
+    <div class="ok" id="resMsg"></div>
+  </div>
+  <div class="row"><button class="ghost" id="restart2">新しく診断する</button></div>
+</section>
+
+</div>
+<script>
+{
+// t: c = する側／してほしい側（反対どうしで相性◎）, s = 同じほど相性◎
+const Q=[
+['お金','c','ご飯に行ったときの支払いは？','自分が出したい','相手に出してほしい','きっちり割り勘'],
+['お金','s','お金の使い方は？','しっかり貯めたい','今を楽しむために使う'],
+['お金','s','プレゼントは？','気持ちだけで十分','ちゃんとしたものを贈り合いたい'],
+['お金','s','お金の話は？','あまりしたくない','なんでも共有したい'],
+['愛情','c','甘えるのと甘えられるのは？','甘えさせたい','甘えたい'],
+['愛情','c','ふたりの関係では？','自分が引っぱりたい','相手に引っぱってほしい'],
+['愛情','c','デートのプランは？','自分で決めたい','相手に決めてほしい'],
+['愛情','c','話すときは？','聞き役が好き','自分が話したい'],
+['愛情','s','「好き」って言葉は？','言わなくても伝わる','毎日でも言い合いたい'],
+['愛情','s','人前でのスキンシップは？','絶対しない','まったく気にしない'],
+['連絡','s','連絡の回数は？','用があるときだけ','1日中やりとりしたい'],
+['連絡','s','返信の早さは？','気にしない','すぐ返してほしい'],
+['連絡','s','電話は？','あまりしない','毎晩でもしたい'],
+['連絡','s','異性の友達とふたりでご飯は？','なし','全然OK'],
+['連絡','s','SNSに恋人のことを載せる？','載せたくない','どんどん載せたい'],
+['休日','s','会う回数は？','週1以下でいい','毎日でも会いたい'],
+['休日','s','休みの日は？','家でまったり','外に出かけたい'],
+['休日','s','ひとりの時間は？','たくさん欲しい','なくても平気'],
+['休日','s','予定の立て方は？','その場のノリ','きっちり計画'],
+['生活','c','家事は？','自分が多めにやる','相手に多めにやってほしい','半分ずつ'],
+['生活','s','部屋のきれいさは？','散らかってても平気','いつもピカピカ'],
+['生活','s','生活リズムは？','朝型','夜型'],
+['生活','c','けんかしたら？','自分から先に謝る','相手から謝ってほしい'],
+['生活','s','けんかの仲直りは？','時間をおいて冷静に','その日のうちに話し合う'],
+['将来','s','結婚は？','まだ考えない','早くしたい'],
+['将来','s','子どもは？','欲しくない','欲しい'],
+['将来','s','仕事と家庭なら？','仕事を優先','家庭を優先'],
+['将来','s','住みたい場所は？','都会','郊外・田舎']];
+const CATS=['お金','愛情','連絡','休日','生活','将来'];
+const N=Q.length;
+let me={name:'',ans:[]},partner=null,i=0;
+const $=id=>document.getElementById(id);
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toHex=s=>Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,'0')).join('')||'0';
+const fromHex=h=>{try{if(h==='0')return '';return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))))}catch(e){return ''}};
+const pack=p=>p.ans.join('')+'-'+toHex(p.name);
+const okAns=a=>a&&a.length===N&&/^[1-5]+$/.test(a);
+const base=()=>location.href.split('#')[0];
+function parse(code){
+  const p=String(code).trim().replace(/^.*#/,'').split('-');
+  if(p[0]==='a'&&okAns(p[1]))return{type:'a',A:{ans:[...p[1]].map(Number),name:fromHex(p[2]||'0')}};
+  if(p[0]==='r'&&okAns(p[1])&&okAns(p[3]))return{type:'r',A:{ans:[...p[1]].map(Number),name:fromHex(p[2]||'0')},B:{ans:[...p[3]].map(Number),name:fromHex(p[4]||'0')}};
+  return null;
+}
+function setFrom(){
+  $('fromBox').innerHTML=partner?`<div class="from">${esc(partner.name||'相手')}さんから診断が届いています。あなたも答えてね！</div>`:'';
+  $('vB').textContent=partner?(partner.name||'あいて').slice(0,5):'あいて';
+}
+function start(){
+  me={name:$('nm').value.trim().slice(0,10),ans:Array(N).fill(0)};i=0;
+  $('vA').textContent=(me.name||'あなた').slice(0,5);renderQ();show('s-q');
+}
+function renderQ(){
+  const q=Q[i];
+  $('qn').textContent=`${i+1} / ${N}`;$('qname').textContent=me.name?me.name+'さんの回答':'';
+  $('qbar').style.width=(i/N*100)+'%';$('qcat').textContent=q[0];$('qt').textContent=q[2];
+  $('qL').textContent=q[3];$('qR').textContent=q[4];$('qM').textContent='まん中：'+(q[5]||'どちらでもない');
+  $('dots').innerHTML=[1,2,3,4,5].map(v=>`<button class="dot${me.ans[i]===v?' sel':''}" data-v="${v}" aria-label="${v}"></button>`).join('');
+  $('back').style.visibility=i?'visible':'hidden';
+}
+$('dots').addEventListener('click',e=>{
+  const b=e.target.closest('.dot');if(!b)return;
+  me.ans[i]=+b.dataset.v;b.classList.add('sel');
+  setTimeout(()=>{if(i<N-1){i++;renderQ()}else finish()},180);
+});
+$('back').onclick=()=>{if(i>0){i--;renderQ()}};
+function finish(){
+  if(partner){result(partner,me,true)}else{
+    const code='a-'+pack(me),url=base()+'#'+code;
+    const msg=`${me.name||'わたし'}と価値観の相性チェックしよ！\n${url}`;
+    $('shareText').value=url;$('codeOut').value=code;
+    $('lineBtn').href='https://line.me/R/msg/text/?'+encodeURIComponent(msg);
+    show('s-share');
+  }
+}
+function score(q,a,b){const d=q[1]==='c'?Math.abs(a+b-6):Math.abs(a-b);return (4-d)/4*100}
+function lab(q,v){return v===1?q[3]:v===5?q[4]:v===3?(q[5]||'どちらでもない'):'やや「'+(v<3?q[3]:q[4])+'」'}
+function result(A,B,canSend){
+  const s=Q.map((q,k)=>({q,k,p:score(q,A.ans[k],B.ans[k])}));
+  const tot=Math.round(s.reduce((t,x)=>t+x.p,0)/N);
+  const an=esc(A.name||'Aさん'),bn=esc(B.name||'Bさん');
+  $('pair').innerHTML=`<span class="ca">●</span> ${an} × <span class="cb">●</span> ${bn}`;
+  $('pct').textContent=tot+'%';
+  requestAnimationFrame(()=>$('arc').setAttribute('stroke-dasharray',(314.16*tot/100).toFixed(1)+' 400'));
+  const v=tot>=85?['かなりの好相性！','考え方がよく似ていて、かみ合うところもバッチリ。']:tot>=70?['いい感じのふたり','だいたい合っていて、少しの違いが新鮮。']:tot>=55?['話し合えばうまくいく','ズレているところを先に話しておくと安心。']:['違いを楽しむふたり','考え方はけっこう違うので、お互いを知るほど面白い。'];
+  $('verdict').textContent=v[0];$('vsub').textContent=v[1];
+  $('cats').innerHTML=CATS.map(c=>{const a=s.filter(x=>x.q[0]===c),p=Math.round(a.reduce((t,x)=>t+x.p,0)/a.length);
+    return `<div class="cat"><div class="meta"><span>${c}</span><span>${p}%</span></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('');
+  const li=x=>`<li><b>${esc(x.q[2])}</b><span class="who"><em class="ca">${an}</em>：${esc(lab(x.q,A.ans[x.k]))}　<em class="cb">${bn}</em>：${esc(lab(x.q,B.ans[x.k]))}</span></li>`;
+  const sorted=[...s].sort((a,b)=>b.p-a.p);
+  $('good').innerHTML=sorted.slice(0,4).map(li).join('');
+  const bad=sorted.slice().reverse().filter(x=>x.p<75).slice(0,4);
+  $('bad').innerHTML=bad.length?bad.map(li).join(''):'<li>大きなズレはありませんでした。</li>';
+  $('sendBack').style.display=canSend?'block':'none';
+  if(canSend){
+    const url=base()+'#r-'+pack(A)+'-'+pack(B);
+    $('resText').value=url;
+    $('lineRes').href='https://line.me/R/msg/text/?'+encodeURIComponent(`ふたりの相性は${tot}%だったよ！\n${url}`);
+  }
+  show('s-res');
+}
+async function copy(id,msg){
+  const t=$(id);
+  try{await navigator.clipboard.writeText(t.value);$(msg).textContent='コピーしました'}
+  catch(e){t.focus();t.select();$(msg).textContent='選択したので、長押しでコピーしてね'}
+}
+$('copyLink').onclick=()=>copy('shareText','copyMsg');
+$('copyCode').onclick=()=>copy('codeOut','copyMsg');
+$('copyRes').onclick=()=>copy('resText','resMsg');
+$('go').onclick=start;
+$('nm').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+$('codeGo').onclick=()=>{
+  const r=parse($('codeIn').value);
+  if(!r){$('codeMsg').textContent='コードが読みこめませんでした';return}
+  if(r.type==='r'){result(r.A,r.B,false);return}
+  partner=r.A;setFrom();$('codeMsg').textContent='読みこみました！名前を入れてはじめてね';
+};
+const reset=()=>{partner=null;setFrom();history.replaceState(null,'',base());show('s-start')};
+$('restart1').onclick=reset;$('restart2').onclick=reset;
+const init=()=>{const r=location.hash.length>1?parse(location.hash):null;
+  if(r&&r.type==='r'){result(r.A,r.B,false)}else if(r){partner=r.A;setFrom()}};
+init();
+}
+</script>
+</body>
+</html>

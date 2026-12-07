@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>胸筋ピクピク・リズム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ボディビル大会のステージ。暑苦しく、ノリがよく、笑える
+   IDEA: ポーズを決めるマッチョと、左右から飛んでくるダンベル
+   PICTURE: 真ん中のマッチョ。胸筋が左右別々に跳ねる。胸の高さに2本のレーン
+   COLOUR and TYPE: 深紅の幕、日焼け肌の茶色、スポットライトのクリーム。見出しは Dela Gothic One
+   LAYOUT: 上に点数とコンボ、中央にステージ、下に大きな左右ボタン */
+:root{color-scheme:dark;--bg:#2a0608;--curtain:#8f1118;--cream:#fff3d6;--skin:#c97a45;--accent:#ffcc33;--ink:#1a0d06}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--cream);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none}
+.wrap{max-width:980px;margin:0 auto;padding:14px 12px 28px}
+.big,h1,h2{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.05;margin:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;margin-bottom:10px}
+h1{font-size:clamp(24px,4.6vw,36px)}
+.hud{display:flex;gap:8px}
+.hud span{background:#000a;border:2px solid var(--cream);border-radius:10px;padding:4px 12px;font-weight:800;white-space:nowrap}
+.hud b{color:var(--accent);font-variant-numeric:tabular-nums}
+.stage{position:relative;height:clamp(340px,58vw,520px);border-radius:22px;overflow:hidden;border:4px solid var(--ink);
+  background:
+   radial-gradient(ellipse 40% 70% at 50% 30%,#fff3d655,transparent 70%),
+   repeating-linear-gradient(90deg,#7a0d14 0 22px,#a3161f 22px 44px);
+  touch-action:none;cursor:pointer}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16%;background:linear-gradient(#5a3418,#3a200e);border-top:4px solid var(--ink)}
+.lane{position:absolute;left:0;right:0;height:56px;transform:translateY(-50%);background:linear-gradient(#0000,#0006 30%,#0006 70%,#0000);z-index:1}
+#macho{position:absolute;left:50%;bottom:4%;height:94%;transform:translateX(-50%);z-index:2;overflow:visible}
+#macho .bob{animation:bob .5s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.paused #macho .bob{animation:none}
+@keyframes bob{50%{transform:translateY(3px)}}
+.pec{transform-box:fill-box;transform-origin:50% 0;transition:transform .14s cubic-bezier(.3,2,.5,1)}
+.pec.flex{transform:scale(1.16,1.22) translateY(-3px);transition:transform .04s}
+.arm{transform-box:view-box;transition:transform .09s cubic-bezier(.3,1.8,.5,1)}
+#armL{transform-origin:80px 118px}#armR{transform-origin:220px 118px}
+.pose1 #armL{transform:rotate(-115deg)}.pose1 #armR{transform:rotate(115deg)}
+.pose2 #armL{transform:rotate(-115deg)}.pose2 #armR{transform:rotate(-20deg)}
+.pose3 #armL{transform:rotate(20deg)}.pose3 #armR{transform:rotate(115deg)}
+#macho .body{transform-box:fill-box;transform-origin:50% 100%;transition:transform .15s}
+.mash .lane,.mash .target{opacity:.15}
+.mash.stage{background:radial-gradient(ellipse 45% 75% at 50% 35%,#fff3d688,transparent 70%),repeating-linear-gradient(90deg,#7a0d14 0 22px,#a3161f 22px 44px)}
+.mash .combo{display:none}
+.banner{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:6;text-align:center;pointer-events:none;font-family:"Dela Gothic One",sans-serif;color:var(--accent);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;line-height:1.05;white-space:nowrap}
+.banner[hidden]{display:none}
+.banner b{display:block;font-weight:400;font-size:clamp(30px,7vw,52px);animation:throb .25s ease-in-out infinite alternate}
+.banner span{display:block;font-size:clamp(18px,3.4vw,26px);color:var(--cream)}
+.banner.pre b{animation:none;font-size:clamp(22px,4.5vw,32px)}
+@keyframes throb{to{transform:scale(1.08)}}
+.call{position:absolute;z-index:6;pointer-events:none;font-family:"Dela Gothic One",sans-serif;font-size:clamp(18px,3.6vw,26px);color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%);animation:up .9s ease-out forwards}
+.target{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;border:4px dashed var(--accent);border-radius:50%;z-index:3;pointer-events:none;opacity:.85}
+.target.hit{animation:ring .25s ease-out}
+@keyframes ring{from{transform:scale(1.5);border-style:solid;opacity:1}to{transform:scale(1);opacity:.85}}
+.note{position:absolute;top:0;left:0;width:58px;height:30px;margin:-15px 0 0 -29px;z-index:4;pointer-events:none;will-change:transform}
+.note svg{width:100%;height:100%}
+.judge{position:absolute;z-index:5;font-family:"Dela Gothic One",sans-serif;font-size:24px;pointer-events:none;transform:translate(-50%,-100%);animation:up .5s ease-out forwards;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;white-space:nowrap}
+@keyframes up{to{transform:translate(-50%,-190%);opacity:0}}
+.j-perfect{color:var(--accent)}.j-good{color:#7ef0a6}.j-bad{color:#9fd0ff}.j-miss{color:#bbb}
+.combo{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:5;font-family:"Dela Gothic One",sans-serif;font-size:clamp(22px,4vw,34px);color:var(--cream);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;pointer-events:none;text-align:center;line-height:1}
+.combo small{display:block;font-size:14px;-webkit-text-stroke:0}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pad{font:inherit;font-weight:800;font-size:20px;min-height:76px;border-radius:18px;border:4px solid var(--ink);background:var(--accent);color:var(--ink);box-shadow:0 6px 0 var(--ink);cursor:pointer;touch-action:none}
+.pad small{display:block;font-size:13px;font-weight:500}
+.pad.down{transform:translateY(5px);box-shadow:0 1px 0 var(--ink);background:#ffe27a}
+button:focus-visible{outline:4px solid #6cc4ff;outline-offset:3px}
+.overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:#1a0306d9;padding:18px;text-align:center}
+.overlay[hidden]{display:none}
+.panel{max-width:440px}
+.panel h2{font-size:clamp(28px,6vw,40px);color:var(--accent)}
+.panel p{margin:10px 0}
+.diff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 0}
+.btn{font:inherit;font-weight:800;font-size:18px;min-height:56px;padding:6px 14px;border-radius:999px;border:4px solid var(--ink);background:var(--cream);color:var(--ink);cursor:pointer;box-shadow:0 5px 0 #000}
+.btn.hot{background:var(--accent)}
+.btn small{display:block;font-size:12px;font-weight:500}
+.rank{font-size:clamp(64px,16vw,96px);color:var(--accent);-webkit-text-stroke:3px var(--ink);paint-order:stroke fill}
+.title{font-family:"Dela Gothic One",sans-serif;font-size:clamp(22px,5vw,30px);margin:2px 0 10px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;text-align:left;margin:10px auto 16px;max-width:300px}
+.stats span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.howto{font-size:14px;color:#f3d9b0;margin-top:12px}
+@media(max-width:600px){.lane{height:46px}.target{width:52px;height:52px;margin:-26px 0 0 -26px}.note{width:46px;height:24px;margin:-12px 0 0 -23px}.judge{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#macho .bob{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>胸筋ピクピク・リズム</h1>
+    <div class="hud"><span>スコア <b id="score">0</b></span><span>最大コンボ <b id="maxc">0</b></span></div>
+  </header>
+
+  <div class="stage paused" id="stage">
+    <div class="lane" id="lane"></div>
+    <svg id="macho" viewBox="0 0 300 330" aria-label="マッチョ">
+      <defs>
+        <radialGradient id="sk" cx="45%" cy="35%" r="70%"><stop offset="0" stop-color="#e09a62"/><stop offset="1" stop-color="#9b5328"/></radialGradient>
+        <radialGradient id="pk" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#e8a56d"/><stop offset="1" stop-color="#a65b2c"/></radialGradient>
+      </defs>
+      <g class="bob">
+        <!-- 腕（ダブルバイセップス）。連打中はここが回ってポーズが変わる -->
+        <g class="arm" id="armL">
+          <path d="M74 122C46 120 30 128 22 108C16 92 18 74 24 62L44 66C42 80 42 92 50 100C58 104 68 104 78 104Z" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+          <ellipse cx="44" cy="104" rx="20" ry="15" fill="url(#pk)" stroke="#1a0d06" stroke-width="3"/>
+          <circle cx="32" cy="54" r="15" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+        </g>
+        <g class="arm" id="armR">
+          <path d="M226 122C254 120 270 128 278 108C284 92 282 74 276 62L256 66C258 80 258 92 250 100C242 104 232 104 222 104Z" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+          <ellipse cx="256" cy="104" rx="20" ry="15" fill="url(#pk)" stroke="#1a0d06" stroke-width="3"/>
+          <circle cx="268" cy="54" r="15" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+        </g>
+        <!-- 胴体 -->
+        <path d="M78 112C100 100 200 100 222 112C236 150 214 210 196 262L104 262C86 210 64 150 78 112Z" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+        <circle cx="80" cy="124" r="22" fill="url(#pk)" stroke="#1a0d06" stroke-width="4"/>
+        <circle cx="220" cy="124" r="22" fill="url(#pk)" stroke="#1a0d06" stroke-width="4"/>
+        <!-- 腹筋 -->
+        <g fill="#b56a37" stroke="#1a0d06" stroke-width="2.5">
+          <rect x="128" y="186" width="20" height="18" rx="7"/><rect x="152" y="186" width="20" height="18" rx="7"/>
+          <rect x="128" y="208" width="20" height="18" rx="7"/><rect x="152" y="208" width="20" height="18" rx="7"/>
+          <rect x="130" y="230" width="18" height="18" rx="7"/><rect x="152" y="230" width="18" height="18" rx="7"/>
+        </g>
+        <!-- 大胸筋 -->
+        <g class="pec" id="pecL"><path d="M150 132C130 126 100 128 90 140C86 162 100 178 124 178C140 178 150 170 150 160Z" fill="url(#pk)" stroke="#1a0d06" stroke-width="4"/><path d="M104 146q12-6 26-4" stroke="#fff3" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+        <g class="pec" id="pecR"><path d="M150 132C170 126 200 128 210 140C214 162 200 178 176 178C160 178 150 170 150 160Z" fill="url(#pk)" stroke="#1a0d06" stroke-width="4"/><path d="M170 142q14-2 26 4" stroke="#fff3" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+        <!-- パンツ -->
+        <path d="M102 256L198 256L206 300L164 300L150 284L136 300L94 300Z" fill="#1f5fff" stroke="#1a0d06" stroke-width="4"/>
+        <!-- 首と顔 -->
+        <rect x="134" y="84" width="32" height="24" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+        <circle cx="150" cy="62" r="32" fill="url(#sk)" stroke="#1a0d06" stroke-width="4"/>
+        <path d="M118 52C118 26 182 26 182 52L182 40C176 22 124 22 118 40Z" fill="#1a0d06"/>
+        <rect x="117" y="42" width="66" height="9" rx="4" fill="#ffcc33" stroke="#1a0d06" stroke-width="3"/>
+        <path d="M130 58l12 3M170 58l-12 3" stroke="#1a0d06" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="137" cy="66" r="3.5" fill="#1a0d06"/><circle cx="163" cy="66" r="3.5" fill="#1a0d06"/>
+        <path d="M134 76Q150 92 166 76Z" fill="#fff" stroke="#1a0d06" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M118 30l-6-6M150 22v-8M182 30l6-6" stroke="#fff3d6" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+      </g>
+    </svg>
+    <div class="target" id="tL"></div><div class="target" id="tR"></div>
+    <div class="combo" id="combo"></div>
+    <div class="banner" id="banner" hidden><b id="bTitle">連打！</b><span id="bSub"></span></div>
+
+    <div class="overlay" id="startOv">
+      <div class="panel">
+        <h2>胸筋ピクピク・リズム</h2>
+        <p>左右から飛んでくるダンベルが、点線の丸に重なった瞬間に押そう。うまく合うと胸筋がピクッ！</p>
+        <p>「ポージングタイム」が来たら、左右どちらでもいいので<strong>とにかく連打</strong>！</p>
+        <div class="diff">
+          <button class="btn" data-d="normal">ふつう<small>はじめての人</small></button>
+          <button class="btn hot" data-d="hard">ゴリマッチョ<small>速くて多い</small></button>
+        </div>
+        <p class="howto">左胸：F・D・← キー ／ 右胸：J・K・→ キー<br>スマホは下のボタンか、画面の左半分・右半分をタップ。音が出ます。</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="endOv" hidden>
+      <div class="panel">
+        <div class="rank" id="rRank">S</div>
+        <div class="title" id="rTitle"></div>
+        <div class="stats" id="rStats"></div>
+        <button class="btn hot" id="again">もう一回</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pads">
+    <button class="pad" id="padL">左胸 ピクッ<small>F / ←</small></button>
+    <button class="pad" id="padR">右胸 ピクッ<small>J / →</small></button>
+  </div>
+</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const stage = $('stage');
+  const BPM = 120, BEAT = 60 / BPM, STEP = BEAT / 2;   // 8分音符 = 0.25秒
+  const INTRO = 2, BARS = 24, OUTRO = 2;                // 小節数
+  const WIN = {perfect:.055, good:.11, bad:.16};
+
+  // ---- 譜面パターン（1小節ぶん。数字は拍、L=左 R=右 B=両方）----
+  const PAT = {
+    normal: [
+      [[0,'L'],[2,'R']],
+      [[0,'L'],[1,'R'],[2,'L'],[3,'R']],
+      [[0,'L'],[1,'L'],[2,'R'],[3,'R']],
+      [[0,'B'],[2,'B']],
+      [[0,'R'],[1,'L'],[2,'R'],[3,'L']],
+      [[0,'L'],[1,'R'],[2,'B']]
+    ],
+    hard: [
+      [[0,'L'],[.5,'R'],[1,'L'],[2,'R'],[2.5,'L'],[3,'R']],
+      [[0,'B'],[1,'L'],[1.5,'R'],[2,'B'],[3,'L'],[3.5,'R']],
+      [[0,'L'],[.5,'L'],[1,'R'],[1.5,'R'],[2,'L'],[3,'R'],[3.5,'R']],
+      [[0,'R'],[.5,'L'],[1,'R'],[1.5,'L'],[2,'B'],[3,'B']],
+      [[0,'L'],[1,'R'],[1.5,'L'],[2,'R'],[2.5,'L'],[3,'B']]
+    ]
+  };
+  // -1 の小節は「ポージングタイム（連打）」
+  const ORDER = {
+    normal: [0,0,1,1,0,2,1,3,-1,-1,1,4,2,3,1,5,4,3,-1,-1,2,5,-1,-1],
+    hard:   [0,0,1,2,0,3,1,4,-1,-1,2,3,0,4,1,2,3,4,-1,-1,1,2,-1,-1]
+  };
+  const CALLS = ['ナイスバルク！','キレてる！','肩にちっちゃい重機乗せてんのかい！','胸がしゃべってる！','仕上がってるよ！','腹筋板チョコ！','大胸筋が歩いてる！','そこまで絞るには眠れない夜もあっただろう！'];
+  const TRAVEL = {normal:1.7, hard:1.15};
+
+  let ctx = null, master = null, startAt = 0, notes = [], diff = 'normal', running = false;
+  let schedStep = 0, raf = 0, schedTimer = 0;
+  let score = 0, combo = 0, maxCombo = 0, cnt = {perfect:0, good:0, bad:0, miss:0};
+  let tgt = {L:{x:0,y:0}, R:{x:0,y:0}};
+  let mashes = [], curMash = null, mashTotal = 0, mashNow = 0, pose = 0, songEnd = 0;
+  const macho = $('macho');
+
+  // ---- 胸の位置にレーンと的を合わせる ----
+  function measure(){
+    const s = stage.getBoundingClientRect();
+    for(const side of ['L','R']){
+      const r = $('pec'+side).querySelector('path').getBoundingClientRect();
+      tgt[side] = {x: r.left - s.left + r.width/2, y: r.top - s.top + r.height*0.55};
+      const t = $('t'+side); t.style.left = tgt[side].x + 'px'; t.style.top = tgt[side].y + 'px';
+    }
+    $('lane').style.top = tgt.L.y + 'px';
+  }
+  const ro = new ResizeObserver(measure); ro.observe(stage);
+
+  // ---- 音（すべてその場で合成）----
+  function noiseBuf(){
+    const b = ctx.createBuffer(1, ctx.sampleRate*.5, ctx.sampleRate), d = b.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i] = Math.random()*2-1; return b;
+  }
+  let NB = null;
+  function kick(t){
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(.9,t); g.gain.exponentialRampToValueAtTime(.001,t+.25);
+    o.connect(g).connect(master); o.start(t); o.stop(t+.26);
+  }
+  function noise(t, f, dur, vol, type){
+    const s = ctx.createBufferSource(); s.buffer = NB;
+    const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    s.connect(fl).connect(g).connect(master); s.start(t); s.stop(t+dur);
+  }
+  function tone(t, f, dur, vol, type){
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(master); o.start(t); o.stop(t+dur+.02);
+  }
+  const ROOTS = [110, 87.31, 130.81, 98];          // A F C G
+  const LEAD = [440, 523.25, 659.25, 587.33];
+  function scheduleStep(s){
+    const t = startAt + s*STEP, bar = Math.floor(s/8), inBar = s % 8;
+    const total = (INTRO+BARS+OUTRO)*8;
+    if(s >= total) return;
+    if(bar < INTRO){                                // カウント
+      if(inBar % 2 === 0) tone(t, inBar === 0 ? 1320 : 880, .08, .25, 'square');
+      return;
+    }
+    const root = ROOTS[(bar-INTRO) % 4];
+    if(inBar % 2 === 0) kick(t);
+    if(inBar === 2 || inBar === 6) noise(t, 1800, .16, .5, 'bandpass');
+    noise(t, 7000, inBar % 2 ? .06 : .03, inBar % 2 ? .22 : .1, 'highpass');
+    tone(t, inBar % 2 ? root*2 : root, .2, .22, 'sawtooth');
+    if(bar >= INTRO+8 && (inBar === 0 || inBar === 3)) tone(t, LEAD[(bar-INTRO) % 4], .18, .07, 'square');
+    if(ORDER[diff][bar-INTRO] === -1){             // 連打中は細かいハイハットと高い音で盛り上げる
+      noise(t + STEP/2, 7000, .04, .18, 'highpass');
+      if(inBar % 2 === 0) tone(t, LEAD[inBar/2 % 4] * 2, .12, .06, 'square');
+    }
+  }
+  function scheduler(){
+    while(startAt + schedStep*STEP < ctx.currentTime + .15){ scheduleStep(schedStep); schedStep++; }
+  }
+  function hitSound(kind){
+    const t = ctx.currentTime;
+    if(kind === 'miss') return;
+    tone(t, kind === 'perfect' ? 1046 : 784, .09, .18, 'triangle');
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.setValueAtTime(320,t); o.frequency.exponentialRampToValueAtTime(90,t+.08);
+    g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.001,t+.1);
+    o.connect(g).connect(master); o.start(t); o.stop(t+.11);
+  }
+
+  // ---- 譜面を作る ----
+  function buildChart(){
+    const list = []; mashes = [];
+    ORDER[diff].forEach((p, i) => {
+      const barStart = (INTRO + i) * 4 * BEAT, barEnd = barStart + 4 * BEAT;
+      if(p === -1){                                 // 続いている連打小節はひとまとめに
+        const m = mashes[mashes.length-1];
+        if(m && Math.abs(m.end - barStart) < .001) m.end = barEnd;
+        else mashes.push({start: barStart, end: barEnd, count: 0});
+        return;
+      }
+      for(const [b, side] of PAT[diff][p]){
+        const sides = side === 'B' ? ['L','R'] : [side];
+        for(const sd of sides) list.push({t: barStart + b*BEAT, side: sd, done: false, el: null});
+      }
+    });
+    return list;
+  }
+  const DUMBBELL = '<svg viewBox="0 0 58 30"><rect x="10" y="12" width="38" height="6" rx="3" fill="#cfd6dd" stroke="#1a0d06" stroke-width="2"/><rect x="3" y="3" width="11" height="24" rx="3" fill="#2b2f36" stroke="#1a0d06" stroke-width="2"/><rect x="44" y="3" width="11" height="24" rx="3" fill="#2b2f36" stroke="#1a0d06" stroke-width="2"/></svg>';
+
+  // ---- 判定 ----
+  function showJudge(side, kind){
+    const el = document.createElement('div');
+    el.className = 'judge j-' + kind;
+    el.textContent = {perfect:'PERFECT!', good:'GOOD', bad:'BAD', miss:'MISS'}[kind];
+    el.style.left = tgt[side].x + 'px'; el.style.top = (tgt[side].y - 34) + 'px';
+    stage.appendChild(el); setTimeout(() => el.remove(), 520);
+  }
+  function judge(kind, side){
+    cnt[kind]++;
+    if(kind === 'miss' || kind === 'bad'){ combo = 0; }
+    else{ combo++; maxCombo = Math.max(maxCombo, combo); }
+    score += {perfect:100, good:60, bad:10, miss:0}[kind] * (1 + Math.min(combo, 50) / 50);
+    $('score').textContent = Math.round(score);
+    $('maxc').textContent = maxCombo;
+    $('combo').innerHTML = combo >= 3 ? `${combo}<small>コンボ</small>` : '';
+    showJudge(side, kind);
+  }
+  function flex(side){
+    const p = $('pec'+side); p.classList.remove('flex'); void p.getBBox(); p.classList.add('flex');
+    clearTimeout(p._t); p._t = setTimeout(() => p.classList.remove('flex'), 110);
+  }
+  function setPose(n){
+    macho.classList.remove('pose1','pose2','pose3');
+    if(n) macho.classList.add('pose' + n);
+  }
+  function mashHit(){
+    curMash.count++; mashTotal++; mashNow++;
+    score += 20; $('score').textContent = Math.round(score);
+    flex('L'); flex('R');
+    pose = pose % 3 + 1; setPose(pose);
+    const pump = 1 + Math.min(mashNow, 40) * .0025;           // 連打するほどパンプアップ
+    macho.style.transform = `translateX(-50%) scale(${pump})`;
+    $('bSub').textContent = `${mashNow} 回`;
+    const t = ctx.currentTime;
+    tone(t, 520 + (mashNow % 8) * 60, .07, .14, 'triangle');
+    if(mashNow % 6 === 0){
+      const c = document.createElement('div');
+      c.className = 'call'; c.textContent = CALLS[(mashNow / 6 - 1) % CALLS.length];
+      const W = stage.clientWidth, H = stage.clientHeight;
+      c.style.left = (W * (.2 + Math.random() * .6)) + 'px'; c.style.top = (H * (.3 + Math.random() * .35)) + 'px';
+      stage.appendChild(c); setTimeout(() => c.remove(), 950);
+    }
+  }
+  function press(side){
+    if(!running) return;
+    if(curMash){ mashHit(); return; }
+    flex(side);
+    const now = ctx.currentTime - startAt;
+    let best = null;
+    for(const n of notes){
+      if(n.done || n.side !== side) continue;
+      const d = Math.abs(n.t - now);
+      if(d <= WIN.bad && (!best || d < Math.abs(best.t - now))) best = n;
+    }
+    if(!best){ return; }
+    const d = Math.abs(best.t - now);
+    const kind = d <= WIN.perfect ? 'perfect' : d <= WIN.good ? 'good' : 'bad';
+    best.done = true; best.el && best.el.remove();
+    const t = $('t'+side); t.classList.remove('hit'); void t.offsetWidth; t.classList.add('hit');
+    hitSound(kind); judge(kind, side);
+  }
+
+  // ---- 毎フレーム ----
+  function loop(){
+    const now = ctx.currentTime - startAt, W = stage.clientWidth, tr = TRAVEL[diff];
+    for(const n of notes){
+      if(n.done) continue;
+      const dt = n.t - now;
+      if(dt < -WIN.bad){ n.done = true; n.el && n.el.remove(); judge('miss', n.side); continue; }
+      if(dt > tr) continue;
+      if(!n.el){ n.el = document.createElement('div'); n.el.className = 'note'; n.el.innerHTML = DUMBBELL; stage.appendChild(n.el); }
+      const p = 1 - dt / tr, from = n.side === 'L' ? -40 : W + 40, to = tgt[n.side].x;
+      n.el.style.transform = `translate(${from + (to - from) * p}px, ${tgt[n.side].y}px)`;
+    }
+    // ポージングタイムの出入り
+    const m = mashes.find(x => now >= x.start && now < x.end) || null;
+    const next = mashes.find(x => now < x.start && x.start - now < 2);
+    if(m !== curMash){
+      curMash = m; mashNow = 0;
+      stage.classList.toggle('mash', !!m);
+      if(!m){ setPose(0); macho.style.transform = ''; }
+    }
+    const bn = $('banner');
+    if(curMash){
+      bn.hidden = false; bn.classList.remove('pre');
+      $('bTitle').textContent = '連打！ ポージングタイム';
+      $('bSub').textContent = `${mashNow} 回 ／ のこり ${Math.ceil(curMash.end - now)} 秒`;
+    }else if(next){
+      bn.hidden = false; bn.classList.add('pre');
+      $('bTitle').textContent = 'もうすぐ連打！'; $('bSub').textContent = '指の準備を';
+    }else bn.hidden = true;
+
+    if(now > songEnd){ finish(); return; }
+    raf = requestAnimationFrame(loop);
+  }
+
+  function start(d){
+    diff = d;
+    try{
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      ctx.resume();
+      if(!master){ master = ctx.createGain(); master.gain.value = .8; master.connect(ctx.destination); NB = noiseBuf(); }
+    }catch(_){ return; }
+    stage.querySelectorAll('.note,.judge').forEach(e => e.remove());
+    score = 0; combo = 0; maxCombo = 0; cnt = {perfect:0, good:0, bad:0, miss:0};
+    $('score').textContent = 0; $('maxc').textContent = 0; $('combo').textContent = '';
+    measure();
+    notes = buildChart().sort((a,b) => a.t - b.t);
+    songEnd = Math.max(notes.length ? notes[notes.length-1].t : 0, ...mashes.map(m => m.end)) + 1.2;
+    curMash = null; mashTotal = 0; mashNow = 0; pose = 0; setPose(0); macho.style.transform = '';
+    stage.classList.remove('mash'); $('banner').hidden = true;
+    startAt = ctx.currentTime + .3; schedStep = 0;
+    clearInterval(schedTimer); schedTimer = setInterval(scheduler, 25); scheduler();
+    $('startOv').hidden = true; $('endOv').hidden = true;
+    stage.classList.remove('paused');
+    running = true; raf = requestAnimationFrame(loop);
+  }
+
+  function finish(){
+    running = false; clearInterval(schedTimer); cancelAnimationFrame(raf);
+    stage.classList.add('paused');
+    stage.classList.remove('mash'); $('banner').hidden = true; setPose(0); macho.style.transform = ''; curMash = null;
+    const total = notes.length;
+    const acc = (cnt.perfect + cnt.good*.6 + cnt.bad*.2) / total;
+    const R = acc >= .95 ? ['S','大胸筋の神'] : acc >= .85 ? ['A','ピクピクの達人'] : acc >= .7 ? ['B','いい胸筋してるね'] : acc >= .5 ? ['C','胸筋見習い'] : ['D','まずはプロテインから'];
+    $('rRank').textContent = R[0]; $('rTitle').textContent = R[1];
+    $('rStats').innerHTML = [
+      ['PERFECT', cnt.perfect], ['GOOD', cnt.good], ['BAD', cnt.bad], ['MISS', cnt.miss],
+      ['最大コンボ', maxCombo], ['正確さ', Math.round(acc*100) + '%'], ['連打回数', mashTotal], ['スコア', Math.round(score)],
+      ['むずかしさ', diff === 'hard' ? 'ゴリマッチョ' : 'ふつう']
+    ].map(([a,b]) => `<span>${a}</span><span>${b}</span>`).join('');
+    $('endOv').hidden = false;
+  }
+
+  // ---- 操作 ----
+  document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => start(b.dataset.d)));
+  $('again').addEventListener('click', () => { $('endOv').hidden = true; $('startOv').hidden = false; });
+
+  const KEYS = {KeyF:'L', KeyD:'L', ArrowLeft:'L', KeyJ:'R', KeyK:'R', ArrowRight:'R'};
+  addEventListener('keydown', e => {
+    const s = KEYS[e.code]; if(!s) return;
+    e.preventDefault(); if(e.repeat) return;
+    press(s); $('pad'+s).classList.add('down');
+  });
+  addEventListener('keyup', e => { const s = KEYS[e.code]; if(s) $('pad'+s).classList.remove('down'); });
+
+  for(const s of ['L','R']){
+    const p = $('pad'+s);
+    p.addEventListener('pointerdown', e => { e.preventDefault(); p.classList.add('down'); press(s); });
+    ['pointerup','pointerleave','pointercancel'].forEach(ev => p.addEventListener(ev, () => p.classList.remove('down')));
+  }
+  stage.addEventListener('pointerdown', e => {
+    if(!running || e.target.closest('.overlay')) return;
+    const r = stage.getBoundingClientRect();
+    press(e.clientX - r.left < r.width/2 ? 'L' : 'R');
+  });
+
+  document.addEventListener('visibilitychange', () => { if(document.hidden && running) finish(); });
+  measure();
+}
+</script>
+</body>
+</html>

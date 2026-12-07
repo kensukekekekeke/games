@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ともだちライフすごろく</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 友だち6人でわいわい。にぎやかで、読みやすい
+   IDEA: 人生の地図をたどるボードゲームと、回るルーレット
+   PICTURE: エリアごとに景色が変わる道と分かれ道、大きな円盤ルーレット
+   COLOUR and TYPE: クリーム地、マスは種類ごとの色、アクセントはトマト赤。数字は Dela Gothic One
+   LAYOUT: 上にプレイヤー、まん中に地図（スクロール）、下に大きなボタン */
+:root{color-scheme:light;--bg:#fff4e2;--ink:#2a1d14;--sub:#7a6a5a;--acc:#ff5a4e;--card:#fffdf8}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+.dela{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+button{font:inherit;font-weight:800;min-height:48px;border-radius:14px;border:3px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);padding:6px 14px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.45;transform:none}
+button.pri{background:var(--acc);color:#fff}
+button:focus-visible,input:focus{outline:3px solid #2a6bff;outline-offset:2px}
+input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:3px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
+.wrap{max-width:560px;margin:0 auto;padding:14px 12px 40px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:16px;margin-top:14px;box-shadow:0 5px 0 var(--ink)}
+.card h2{font-size:19px;margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1 1 140px}
+.sub{color:var(--sub);font-size:14px}
+.title{text-align:center;margin:8px 0 4px}
+.title h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(30px,9vw,44px);line-height:1.1;margin:0;color:var(--acc);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill}
+.hero{width:100%;height:auto;display:block;margin:6px 0}
+.code{font-family:"Dela Gothic One",sans-serif;font-size:52px;letter-spacing:.12em;text-align:center;line-height:1.1}
+.plist{display:grid;gap:8px;margin-top:8px}
+.pl{display:flex;align-items:center;gap:10px;font-weight:800}
+.dot{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font-size:13px}
+.ok{color:var(--acc);font-size:14px;min-height:1.4em;margin-top:6px}
+.local{display:grid;gap:8px}
+/* ゲーム画面 */
+.game{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px 4px}
+.top b{font-size:15px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 10px 8px;scrollbar-width:none}
+.chip{flex:none;background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:4px 10px 4px 6px;display:flex;gap:8px;align-items:center;min-width:140px}
+.chip.now{background:#ffe066;box-shadow:0 0 0 3px var(--acc)}
+.chip .nm{font-weight:800;font-size:14px;line-height:1.2;white-space:nowrap}
+.chip .mn{font-family:"Dela Gothic One",sans-serif;font-size:16px;line-height:1.1;white-space:nowrap}
+.chip .st{font-size:11px;color:var(--sub);white-space:nowrap;line-height:1.25}
+.chip.off{opacity:.55}
+.boardwrap{flex:1;overflow-y:auto;padding:4px 10px 14px;position:relative}
+.board{position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
+.board svg{display:block;width:100%;height:auto}
+.board .here .ring{stroke:#ff5a4e;stroke-width:5;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{stroke:#fff}}
+.board .lucky .ring{animation:glow 1.4s ease-in-out infinite}
+@keyframes glow{50%{fill:#fff6b0}}
+@media(prefers-reduced-motion:reduce){.board .here .ring,.board .lucky .ring{animation:none}}
+.pc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;transition:left .17s ease-out,top .17s ease-out,transform .15s;box-shadow:0 3px 0 #2a1d1466;z-index:1}
+.pc.mv{transform:scale(1.3) translateY(-4px);z-index:3}
+.pc{pointer-events:none}
+#board g[id^="sq"]{cursor:pointer}
+.info{text-align:left}
+.info .tag{display:inline-block;font-size:12px;font-weight:800;border:2px solid var(--ink);border-radius:99px;padding:0 10px;margin:0 4px 4px 0}
+.info p{margin:6px 0}
+.info ul{list-style:disc;padding-left:1.3em;font-weight:500;text-align:left}
+.bar{padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);border-top:3px solid var(--ink);background:var(--card)}
+.bar .last{font-size:14px;min-height:1.5em;margin-bottom:8px;text-align:center}
+.bar .big{width:100%;min-height:58px;font-size:20px}
+.wait{text-align:center;font-weight:800;min-height:58px;display:grid;place-items:center}
+.ask{font-weight:800;text-align:center;margin-bottom:8px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:52px}
+.opts button small{font-size:12px;color:var(--sub);font-weight:800;text-align:right}
+/* 演出 */
+.ov{position:fixed;inset:0;display:grid;place-items:center;background:#2a1d1499;padding:18px;z-index:10}
+.ev{width:min(380px,100%);background:var(--card);border:4px solid var(--ink);border-radius:22px;padding:18px;text-align:center;box-shadow:0 8px 0 var(--ink)}
+.ev .who{font-weight:800}
+.ev h3{font-size:21px;margin:6px 0}
+.ev ul{list-style:none;padding:0;margin:8px 0 0;font-weight:800}
+.ev li{margin:4px 0}
+.plus{color:#1f9a4f}.minus{color:#d8362b}
+.wheel{position:relative;width:min(300px,78vw);margin:8px auto 4px}
+.wheel svg{display:block;width:100%;height:auto}
+.wheel .spin{transform-origin:150px 150px;transform-box:view-box}
+.wheel .ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid var(--acc);filter:drop-shadow(0 3px 0 var(--ink))}
+.result{font-family:"Dela Gothic One",sans-serif;font-size:28px;line-height:1.2;margin:6px 0;min-height:1.2em}
+.result.pop{animation:pop .4s ease-out}
+@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.rank{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.rank td{padding:8px 4px;border-top:2px dashed #e6d6c2;vertical-align:top}
+.rank td.n{text-align:right;font-family:"Dela Gothic One",sans-serif;white-space:nowrap}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="scrHome">
+ <div class="title"><h1>ともだち<br>ライフすごろく</h1><p class="sub">最大6人で同時にあそべる、人生すごろく</p></div>
+ <svg class="hero" viewBox="0 0 360 120" aria-hidden="true">
+  <path d="M20 90 Q90 20 180 70 T340 40" fill="none" stroke="#2a1d14" stroke-width="22" stroke-linecap="round"/>
+  <path d="M20 90 Q90 20 180 70 T340 40" fill="none" stroke="#ffe066" stroke-width="16" stroke-linecap="round" stroke-dasharray="14 6"/>
+  <g stroke="#2a1d14" stroke-width="3"><circle cx="60" cy="58" r="11" fill="#ff5a4e"/><circle cx="130" cy="44" r="11" fill="#3a8bff"/><circle cx="205" cy="74" r="11" fill="#2bb35a"/><circle cx="275" cy="52" r="11" fill="#ffb02e"/></g>
+  <g transform="translate(318 30)"><rect x="-6" y="-26" width="4" height="30" fill="#2a1d14"/><path d="M-2 -26 L22 -18 L-2 -10Z" fill="#ff5a4e" stroke="#2a1d14" stroke-width="2"/></g>
+ </svg>
+ <div class="card">
+  <label for="myName" style="font-weight:800">あなたの名前</label>
+  <input id="myName" maxlength="8" placeholder="例：けんすけ" autocomplete="off">
+  <div class="row"><button class="pri" id="btnCreate">部屋をつくる</button></div>
+  <div class="row"><input id="joinCode" inputmode="numeric" maxlength="4" placeholder="合言葉（4ケタ）"><button id="btnJoin">部屋に入る</button></div>
+  <div class="ok" id="homeMsg"></div>
+ </div>
+ <div class="card">
+  <h2>1台でためす（テスト用）</h2>
+  <p class="sub" style="margin-top:-6px">オンラインにつながなくても、1台で回しっこして遊べます。</p>
+  <div class="local" id="localNames"></div>
+  <div class="row"><button id="btnLocal" class="pri">1台であそぶ</button></div>
+ </div>
+</div>
+
+<div class="wrap" id="scrLobby" hidden>
+ <div class="card" style="text-align:center">
+  <p style="margin:0;font-weight:800">合言葉</p>
+  <div class="code" id="lobbyCode"></div>
+  <p class="sub" style="margin:0">友だちにこの合言葉かリンクを送ってね</p>
+  <div class="row"><button id="btnCopy">リンクをコピー</button><a id="btnLine" href="#" style="flex:1 1 140px"><button style="width:100%;background:#06c755;color:#fff" tabindex="-1">LINEで送る</button></a></div>
+  <div class="ok" id="lobbyMsg"></div>
+ </div>
+ <div class="card">
+  <h2>集まった人（<span id="lobbyCount">0</span>/6）</h2>
+  <div class="plist" id="lobbyList"></div>
+  <div class="row"><button class="pri" id="btnStart">スタート！</button></div>
+  <p class="sub" id="lobbyWait" style="text-align:center;margin:8px 0 0">部屋をつくった人がスタートするのを待っています</p>
+ </div>
+ <div class="row"><button id="btnLeave">部屋を出る</button></div>
+</div>
+
+<div class="game" id="scrGame" hidden>
+ <div class="top"><b>ともだちライフすごろく</b><span class="sub" id="gCode"></span></div>
+ <div class="chips" id="chips"></div>
+ <div class="boardwrap" id="boardWrap"><div class="board" id="board"></div></div>
+ <div class="bar"><div class="last" id="last"></div><div id="act"></div></div>
+</div>
+
+<div class="ov" id="ov" hidden><div class="ev" id="evBox"></div></div>
+
+<script>
+/* =========================================================
+   オンラインの設定（Firebase）
+   Firebaseの登録がすんだら、ここに設定をはりつけます。
+   null のままだと「1台であそぶ」だけ使えます。
+   ========================================================= */
+const FIREBASE_CONFIG = null;
+
+{
+const $=id=>document.getElementById(id);
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString()+'円';
+const COLORS=['#ff5a4e','#3a8bff','#2bb35a','#ffb02e','#9a5cff','#ff7ab6'];
+const rnd=n=>Math.floor(Math.random()*n);
+
+/* =========================================================
+   コース（ここを書きかえるとマスやエリアが変わります）
+   ・{area, sq:[...]} … ふつうの道
+   ・{fork:'名前', a:{...}, b:{...}} … 分かれ道（a と b の2ルート）
+   マスの書き方：{t:種類, v:数, txt:'止まったときの文'}
+   種類：start goal pay(給料日) gain(もらう) lose(はらう) skip(1回休み) fwd(進む)
+        job(職業ルーレット/STOP) marry(結婚/STOP) kid perkid house(家を選ぶ/STOP)
+        allplus(みんなから) allminus(みんなへ) raise(給料アップ) promo(昇進チャンス)
+        chi/tai/sen(知力・体力・センス +v) choice(えらぶ) lucky(ラッキールーレット) big(一発勝負ルーレット)
+   choice の書き方：opts:[['えらぶ文',{money:-1000,chi:1}], ...]
+   ========================================================= */
+const COURSE=[
+ {area:'school',sq:[
+  {t:'start',txt:'スタート'},
+  {t:'choice',txt:'放課後どうする？',opts:[['図書館で勉強',{chi:1}],['部活でへとへと',{tai:1}],['マンガを読みふける',{sen:1}]]},
+  {t:'gain',v:500,txt:'おこづかいアップ'},
+  {t:'grow',v:1,txt:'写生大会で金賞'},
+  {t:'lose',v:300,txt:'お年玉をむだづかい'},
+  {t:'try',stat:'tai',txt:'マラソン大会',ok:{money:1000,tai:1},ng:{}},
+  {t:'choice',txt:'夏休みの自由研究',opts:[['ロボットを作る',{chi:1}],['虫とりで山を走る',{tai:1}],['絵日記を描く',{sen:1}]]},
+  {t:'skip',txt:'インフルエンザで1回休み'},
+  {t:'grow',v:1,txt:'運動会でリレー選手'},
+  {t:'lucky',txt:'ラッキーマス！'},
+  {t:'choice',txt:'文化祭でなにする？',opts:[['クイズ大会を開く',{chi:1}],['劇の主役',{sen:1}],['模擬店で売りまくる',{money:1000}]]},
+  {t:'gain',v:1000,txt:'はじめてのバイト代'},
+  {t:'grow',v:1,txt:'模試でいい点'}
+ ]},
+ {fork:'進路の分かれ道',
+  a:{name:'大学コース',note:'入学金がかかるけど、いい仕事につきやすい',fx:{edu:true},area:'campus',sq:[
+   {t:'lose',v:5000,txt:'大学の入学金'},
+   {t:'grow',v:1,txt:'ゼミで発表'},
+   {t:'choice',txt:'サークルどうする？',opts:[['テニスサークル',{tai:1}],['軽音サークル',{sen:1}],['勉強会',{chi:1}]]},
+   {t:'lose',v:2000,txt:'教科書代'},
+   {t:'try',stat:'chi',txt:'奨学金の試験',ok:{money:5000},ng:{money:-1000}},
+   {t:'lucky',txt:'ラッキーマス！'},
+   {t:'grow',v:2,txt:'卒業論文が高評価'},
+   {t:'skip',txt:'単位を落として1回休み'},
+   {t:'job',txt:'就職活動！'}]},
+  b:{name:'就職コース',note:'すぐに働いてお金がたまる',fx:{},area:'office',sq:[
+   {t:'job',txt:'就職！'},
+   {t:'pay',txt:'給料日'},
+   {t:'try',stat:'tai',txt:'大口の契約をとれるか',ok:{money:4000},ng:{money:-1000}},
+   {t:'grow',v:1,txt:'現場できたえられる'},
+   {t:'pay',txt:'給料日'},
+   {t:'lose',v:1000,txt:'同期と飲み会'},
+   {t:'raise',v:500,txt:'早めの昇給'}]}},
+ {area:'city',sq:[
+  {t:'pay',txt:'給料日'},
+  {t:'gain',v:3000,txt:'ボーナス！'},
+  {t:'lose',v:2000,txt:'ひとり暮らしの引っ越し'},
+  {t:'choice',txt:'休みの日はどうする？',opts:[['資格の勉強',{chi:1}],['ジムに通う',{tai:1}],['美術館めぐり',{sen:1}]]},
+  {t:'allplus',v:1000,txt:'誕生日！みんなから1000円ずつ'},
+  {t:'try',stat:'sen',txt:'社内コンペ',ok:{money:6000},ng:{money:-1000}},
+  {t:'lose',v:3000,txt:'車をこすった'},
+  {t:'pay',txt:'給料日'},
+  {t:'marry',txt:'結婚！'},
+  {t:'try',stat:'all',txt:'昇進チャンス',ok:{raise:1000},ng:{}},
+  {t:'lucky',txt:'ラッキーマス！'},
+  {t:'lose',v:4000,txt:'結婚式の費用'},
+  {t:'pay',txt:'給料日'},
+  {t:'fwd',v:3,txt:'仕事が絶好調！3マス進む'},
+  {t:'try',stat:'chi',txt:'資格試験',ok:{raise:800},ng:{money:-2000}},
+  {t:'skip',txt:'残業続きで1回休み'},
+  {t:'pay',txt:'給料日'}
+ ]},
+ {fork:'人生の分かれ道',
+  a:{name:'安定ルート',note:'こつこつ確実にふやす',fx:{},area:'safe',sq:[
+   {t:'pay',txt:'給料日'},
+   {t:'gain',v:2000,txt:'こつこつ貯金'},
+   {t:'raise',v:500,txt:'まじめさが認められて昇給'},
+   {t:'pay',txt:'給料日'},
+   {t:'lose',v:1000,txt:'保険料'},
+   {t:'gain',v:3000,txt:'定期預金の利息'},
+   {t:'pay',txt:'給料日'},
+   {t:'grow',v:1,txt:'資格を取った'}]},
+  b:{name:'チャレンジルート',note:'大もうけか大損か！',fx:{},area:'challenge',sq:[
+   {t:'big',txt:'一発勝負ルーレット'},
+   {t:'lose',v:5000,txt:'お店の開業資金'},
+   {t:'big',txt:'新商品は売れる？'},
+   {t:'try',stat:'sen',txt:'新商品のアイデア勝負',ok:{money:15000},ng:{money:-8000}},
+   {t:'lose',v:6000,txt:'大赤字…'},
+   {t:'big',txt:'株ルーレット'},
+   {t:'pay',txt:'給料日'},
+   {t:'lucky',txt:'ラッキーマス！'}]}},
+ {area:'family',sq:[
+  {t:'kid',txt:'子どもが生まれた！'},
+  {t:'pay',txt:'給料日'},
+  {t:'house',txt:'マイホームを買う？'},
+  {t:'allminus',v:500,txt:'旅行のおみやげ。みんなに500円ずつ'},
+  {t:'kid',txt:'子どもが生まれた！'},
+  {t:'perkid',v:2000,txt:'子どもの塾代（1人2000円）'},
+  {t:'pay',txt:'給料日'},
+  {t:'choice',txt:'家族旅行どこ行く？',opts:[['海外旅行',{money:-6000,sen:2}],['近くの温泉',{money:-2000,tai:1}],['家でゆっくり',{}]]},
+  {t:'lucky',txt:'ラッキーマス！'},
+  {t:'try',stat:'tai',txt:'親子リレー',ok:{money:3000},ng:{money:-1000}},
+  {t:'allplus',v:2000,txt:'昇進祝い。みんなから2000円ずつ'},
+  {t:'try',stat:'all',txt:'部長になれるか？',ok:{raise:1500},ng:{}},
+  {t:'pay',txt:'給料日'},
+  {t:'gain',v:10000,txt:'投資に成功！'}
+ ]},
+ {fork:'第二の人生',
+  a:{name:'海辺ルート',note:'のんびり海のそばで',fx:{},area:'sea',sq:[
+   {t:'try',stat:'tai',txt:'遠泳大会',ok:{money:6000},ng:{money:-2000}},
+   {t:'skip',txt:'日焼けで1回休み'},
+   {t:'lucky',txt:'ラッキーマス！'},
+   {t:'pay',txt:'給料日'},
+   {t:'lose',v:2000,txt:'ヨットの修理'},
+   {t:'allplus',v:1000,txt:'BBQにみんなを招待'},
+   {t:'gain',v:5000,txt:'海の家が大繁盛'}]},
+  b:{name:'山ルート',note:'自然の中で体をきたえる',fx:{},area:'mount',sq:[
+   {t:'grow',v:1,txt:'登山で健康に'},
+   {t:'lose',v:1000,txt:'山小屋に泊まった'},
+   {t:'try',stat:'tai',txt:'山頂アタック',ok:{money:8000},ng:{money:-3000}},
+   {t:'pay',txt:'給料日'},
+   {t:'lucky',txt:'ラッキーマス！'},
+   {t:'skip',txt:'ねんざで1回休み'},
+   {t:'gain',v:6000,txt:'温泉宿を開いた'}]}},
+ {area:'elder',sq:[
+  {t:'gain',v:10000,txt:'退職金'},
+  {t:'pct',v:30,txt:'税務署がやってきた！所持金の30%をはらう'},
+  {t:'try',stat:'chi',txt:'老後の資産運用',ok:{money:20000},ng:{money:-15000}},
+  {t:'allminus',v:3000,txt:'孫たちにお年玉。みんなに3000円ずつ'},
+  {t:'lucky',txt:'ラッキーマス！'},
+  {t:'steal',v:20000,txt:'遺産相続でもめた！いちばんお金持ちの人から20000円もらう'},
+  {t:'lose',v:15000,txt:'入院費'},
+  {t:'back',v:2,txt:'道に迷った。2マス戻る'},
+  {t:'try',stat:'tai',txt:'100歳マラソン',ok:{money:15000},ng:{money:-5000}},
+  {t:'choice',txt:'老後の楽しみは？',opts:[['世界一周旅行',{money:-15000,sen:2}],['家庭菜園',{tai:1}],['自伝を書く',{chi:1,money:5000}]]},
+  {t:'big',late:1,txt:'人生最後の大勝負ルーレット'},
+  {t:'pct',v:20,txt:'詐欺にあった…所持金の20%を失う'},
+  {t:'gain',v:20000,txt:'自伝がベストセラー'},
+  {t:'back',v:4,txt:'ぎっくり腰。4マス戻る'},
+  {t:'allplus',v:5000,txt:'長寿のお祝い。みんなから5000円ずつ'},
+  {t:'fwd',v:2,txt:'元気なおじいちゃん。2マス進む'},
+  {t:'back',v:6,txt:'家に忘れ物！6マス戻る'},
+  {t:'pay',txt:'給料日'},
+  {t:'goal',txt:'ゴール！'}
+ ]}
+];
+// 職業（need をみたす仕事だけがルーレットに入る）
+const JOBS=[
+ {n:'フリーター',s:1500},{n:'会社員',s:3000},{n:'パン屋さん',s:2800,need:{sen:2}},{n:'先生',s:3500,need:{chi:2}},{n:'消防士',s:3800,need:{tai:2}},
+ {n:'YouTuber',s:4200,need:{sen:3}},{n:'エンジニア',s:4500,need:{chi:3}},{n:'スポーツ選手',s:6000,need:{tai:3}},{n:'デザイナー',s:5000,need:{sen:4}},
+ {n:'パイロット',s:6500,need:{tai:2,chi:2},edu:1},{n:'医者',s:7000,need:{chi:4},edu:1},{n:'社長',s:8000,need:{chi:3,tai:2,sen:2},edu:1}
+];
+const LUCKY=[1000,2000,3000,5000,2000,10000,1000,20000];
+const BIG=[20000,-8000,5000,-5000,30000,-15000,0,10000];
+const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
+const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000]];
+const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500,GOAL_BONUS=[10000,6000,3000,1000,500,0];
+const STOPS=new Set(['job','marry','house','goal','fork']);
+const ASK=new Set(['choice','house','job','lucky','big','fork','grow','try']);
+const STAT_N={chi:'知力',tai:'体力',sen:'センス',all:'総合'};
+const statOf=(p,k)=>k==='all'?Math.round((p.chi+p.tai+p.sen)/3):p[k];
+const okCount=v=>Math.min(9,3+Math.round(v*1.5));
+const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
+const SQ_COLOR={start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const yen=v=>v<1000?v+'円':(v/1000)+'千';
+function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負'}[q.t]}
+
+/* ---- コースを地図の点にする ---- */
+const MW=360,DX=68,X0=44,RH=96;
+const N=[];let ZONE=[];
+(function build(){
+ let y=58,prevEnd=[];
+ const link=(ids,to)=>ids.forEach(i=>N[i].next.push(to));
+ const add=(q,x,yy,area)=>{const id=N.length;N.push(Object.assign({},q,{id,x,y:yy,next:[],area}));return id};
+ COURSE.forEach((seg,si)=>{
+  if(seg.sq){
+   const y0=y-46;let first=true;
+   seg.sq.forEach((q,k)=>{const r=Math.floor(k/5),c=k%5,x=r%2?X0+(4-c)*DX:X0+c*DX,yy=y+r*RH+Math.sin(c*1.4+r)*7;const id=add(q,x,yy,seg.area);if(first){link(prevEnd,id);first=false}else link([id-1],id);});
+   const rows=Math.ceil(seg.sq.length/5);ZONE.push({k:'lin',area:seg.area,y0,y1:y+(rows-1)*RH+50});
+   prevEnd=[N.length-1];y+=rows*RH+10;
+  }else{
+   const fy=y;const f=add({t:'fork',txt:seg.fork,opts:[seg.a,seg.b].map(r=>({n:r.name,note:r.note,fx:r.fx}))},MW/2,fy,'fork');link(prevEnd,f);
+   const L=Math.max(seg.a.sq.length,seg.b.sq.length),gap=66,ys=fy+74;
+   const ends=[];
+   [seg.a,seg.b].forEach((r,ri)=>{const n=r.sq.length,step=(L-1)*gap/Math.max(1,n-1);let last=f;
+    r.sq.forEach((q,k)=>{const id=add(q,ri?272:88,ys+k*step,r.area);N[id].lane={fork:f,side:ri};link([last],id);last=id});ends.push(last)});
+   ZONE.push({k:'fork',a:seg.a,b:seg.b,y0:fy-40,y1:ys+(L-1)*gap+40});
+   prevEnd=ends;y=ys+(L-1)*gap+86;
+  }
+ });
+})();
+const GOAL=N.length-1,MH=N[GOAL].y+70;
+const PREV=N.map(n=>N.filter(m=>m.next.includes(n.id)).map(m=>m.id));
+function prevOf(p,id){const ps=PREV[id];if(!ps.length)return null;if(ps.length===1)return ps[0];const r=p.route||{};return ps.find(i=>N[i].lane&&N[i].lane.side===(r['f'+N[i].lane.fork]||0))??ps[0]}
+
+/* =========================================================
+   ルール（全員が同じ計算をする）
+   ========================================================= */
+function newGame(players){
+ return{phase:'play',seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}}))};
+}
+const clone=o=>JSON.parse(JSON.stringify(o));
+const giveAll=(P,to,amt)=>{let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
+function nextOf(p,id){const n=N[id];if(!n.next.length)return null;return n.next.length>1?n.next[(p.route||{})['f'+id]||0]:n.next[0]}
+function applyFx(p,fx,lines){
+ if(!fx)return;
+ if(fx.money){p.money+=fx.money;lines.push([fx.money>0?'+':'-',(fx.money>0?'+':'')+fmt(fx.money)])}
+ ['chi','tai','sen'].forEach(k=>{if(fx[k]){p[k]+=fx[k];lines.push(['+',`${{chi:'知力',tai:'体力',sen:'センス'}[k]} +${fx[k]}（${p[k]}）`])}});
+ if(fx.raise){p.salary+=fx.raise;lines.push(['+',`給料が ${fmt(p.salary)} になった`])}
+ if(fx.edu){p.edu=true;lines.push(['','大学に進学した'])}
+}
+function jobSegs(p){
+ // フリーター1マス＋なれる仕事（給料の高い順にくり返して）5マス
+ const ok=JOBS.filter(j=>j.n!=='フリーター'&&(!j.edu||p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v)).sort((a,b)=>b.s-a.s).slice(0,5);
+ const segs=[['フリーター',1500]];for(let k=0;segs.length<6;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
+ return segs.sort(()=>Math.random()-.5);
+}
+function walk(p,steps,path,lines){
+ let pos=p.pos;
+ while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
+  if(q.t==='pay'&&steps>0&&p.salary){p.money+=p.salary;lines.push(['+',`給料日を通過 +${fmt(p.salary)}`])}
+  if(STOPS.has(q.t))break}
+ p.pos=pos;
+}
+// 止まったマスの効果。たずねる必要があれば pending を返す
+function land(s,p,lines,path,depth){
+ const q=N[p.pos],P=s.players;
+ switch(q.t){
+  case 'pay':if(p.salary){p.money+=p.salary;lines.push(['+',`給料日！+${fmt(p.salary)}`])}else lines.push(['','まだ仕事がない…']);break;
+  case 'gain':p.money+=q.v;lines.push(['+','+'+fmt(q.v)]);break;
+  case 'lose':p.money-=q.v;lines.push(['-','-'+fmt(q.v)]);break;
+  case 'chi':case 'tai':case 'sen':applyFx(p,{[q.t]:q.v},lines);break;
+  case 'raise':p.salary+=q.v;lines.push(['+',`給料が ${fmt(p.salary)} になった`]);break;
+  case 'promo':{const sum=p.chi+p.tai+p.sen;if(sum>=6){p.salary+=q.v;lines.push(['+',`能力が高くて昇進！給料 ${fmt(p.salary)}`])}else lines.push(['',`昇進ならず…（能力の合計 ${sum}/6）`]);break}
+  case 'marry':if(!p.married){p.married=true;const g=giveAll(P,p,2000);lines.push(['+',`ご祝儀 みんなから合計 +${fmt(g)}`])}else lines.push(['','もう結婚している']);break;
+  case 'kid':{p.kids++;const g=giveAll(P,p,1000);lines.push(['+',`子ども${p.kids}人目！お祝い +${fmt(g)}`]);break}
+  case 'perkid':if(p.kids){const c=q.v*p.kids;p.money-=c;lines.push(['-',`${p.kids}人分 -${fmt(c)}`])}else lines.push(['','子どもがいないのでセーフ']);break;
+  case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから合計 +${fmt(g)}`]);break}
+  case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
+  case 'skip':p.skip=1;lines.push(['','次の番はお休み']);break;
+  case 'fwd':if(depth===0){walk(p,q.v,path,lines);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
+  case 'back':if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(STOPS.has(q2.t)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
+  case 'fork':return{kind:'fork',node:p.pos};
+  case 'choice':return{kind:'choice',node:p.pos};
+  case 'grow':return{kind:'grow',node:p.pos};
+  case 'try':{const k=okCount(statOf(p,q.stat)),segs=Array.from({length:10},(_,i)=>i<k?1:0).sort(()=>Math.random()-.5);return{kind:'try',node:p.pos,segs}}
+  case 'house':if(p.house){lines.push(['','もう家がある']);break}return{kind:'house',node:p.pos};
+  case 'job':return{kind:'job',node:p.pos,segs:jobSegs(p)};
+  case 'lucky':return{kind:'lucky',node:p.pos,segs:LUCKY.slice().sort(()=>Math.random()-.5)};
+  case 'big':return{kind:'big',node:p.pos,segs:(q.late?BIG_LATE:BIG).slice().sort(()=>Math.random()-.5)};
+  case 'pct':{if(p.money>0){const c=Math.floor(p.money*q.v/100/100)*100;p.money-=c;lines.push(['-',`所持金の${q.v}% -${fmt(c)}`])}else lines.push(['','お金がないのでセーフ']);break}
+  case 'steal':{const r=P.filter(o=>o!==p).sort((a,b)=>b.money-a.money)[0];if(r&&r.money>p.money){r.money-=q.v;p.money+=q.v;lines.push(['+',`${r.name}から +${fmt(q.v)}`])}else lines.push(['','自分がいちばんお金持ち…なにも起きない']);break}
+ }
+ return null;
+}
+// お金がマイナスになった人は、1万円ずつ約束手形で借りる
+function settle(s,actor,lines){
+ s.players.forEach(p=>{if(p.money>=0||p.done)return;const n=Math.ceil(-p.money/NOTE);p.notes=(p.notes||0)+n;p.money+=n*NOTE;
+  const t=`${p.name}は約束手形を${n}枚もらった（${fmt(n*NOTE)}借金）`;if(p===actor)lines.push(['-',`お金が足りない！約束手形を${n}枚（${fmt(n*NOTE)}借金）`]);else{lines.push(['',t]);s.log=[t].concat(s.log||[]).slice(0,20)}});
+}
+function doTurn(st,roll){
+ const s=clone(st),p=s.players[s.turn],lines=[],path=[],from=p.pos;
+ walk(p,roll,path,lines);
+ const pend=land(s,p,lines,path,0);
+ settle(s,p,lines);
+ s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};
+ s.log=[`${p.name}：${roll} → ${N[p.pos].txt}`].concat(s.log||[]).slice(0,20);
+ if(pend){pend.pid=p.id;s.pending=pend}else endTurn(s,p,s.ev.lines);
+ return s;
+}
+// ans：えらんだ番号（ルーレットなら止まった場所）
+function resolve(st,ans){
+ const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[];let title=q.txt,pick='',spin=null;
+ if(pd.kind==='fork'){const o=q.opts[ans];p.route=p.route||{};p.route['f'+pd.node]=ans;pick=o.n;applyFx(p,o.fx,lines)}
+ if(pd.kind==='grow'){const o=growOpts(q.v)[ans];pick=o[0];applyFx(p,o[1],lines)}
+ if(pd.kind==='try'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'成功':'失敗');pick=ok?'成功':'失敗';lines.push([ok?'+':'-',ok?'成功！':'失敗…']);applyFx(p,ok?q.ok:q.ng,lines);if(!ok&&!Object.keys(q.ng||{}).length)lines.push(['','ざんねん'])}
+ if(pd.kind==='choice'){const o=q.opts[ans];pick=o[0];applyFx(p,o[1],lines);if(!lines.length)lines.push(['','のんびりすごした'])}
+ if(pd.kind==='house'){const h=HOUSES[ans];if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
+ if(pd.kind==='job'){const j=pd.segs[ans];spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push(['+',`${j[0]}に決定！給料 ${fmt(j[1])}`])}
+ if(pd.kind==='lucky'||pd.kind==='big'){const v=pd.segs[ans];spin=pd.segs.map(x=>x===0?'はずれ':(x>0?'+':'-')+(Math.abs(x)>=10000?Math.abs(x)/10000+'万':Math.abs(x)/1000+'千'));p.money+=v;pick=(v>0?'+':'')+fmt(v);lines.push([v>0?'+':v<0?'-':'',v>0?`+${fmt(v)}もらった！`:v<0?`${fmt(v)}…`:'なにも起きなかった'])}
+ s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines};
+ s.log=[`${p.name}：${title} → ${pick}`].concat(s.log||[]).slice(0,20);
+ settle(s,p,lines);
+ s.pending=null;
+ // 分かれ道で止まったあと、同じ番の続きはしない（次の人へ）
+ endTurn(s,p,lines);
+ return s;
+}
+function endTurn(s,p,lines){
+ if(p.pos===GOAL&&!p.done){p.done=true;p.rank=s.players.filter(o=>o.done).length;const b=GOAL_BONUS[p.rank-1]||0;p.money+=b;lines.push(['+',`${p.rank}位でゴール！ボーナス +${fmt(b)}`]);if(p.notes){const c=p.notes*NOTE_BACK;p.money-=c;lines.push(['-',`約束手形${p.notes}枚を利息つきで返した -${fmt(c)}`]);p.notes=0}}
+ nextTurn(s);
+}
+function nextTurn(s){
+ const P=s.players,n=P.length;
+ if(P.every(p=>p.done)){s.phase='end';return}
+ let i=s.turn;
+ for(let k=0;k<n*3;k++){i=(i+1)%n;const p=P[i];if(p.done)continue;if(p.skip>0){p.skip--;s.log=[`${p.name}は1回休み`].concat(s.log||[]).slice(0,20);continue}s.turn=i;return}
+ s.turn=P.findIndex(p=>!p.done);
+}
+function skipTurn(st){const s=clone(st);s.seq++;s.ev=null;if(s.pending){const p=s.players.find(x=>x.id===s.pending.pid);s.pending=null}s.log=[`${s.players[s.turn].name}をとばした`].concat(s.log||[]).slice(0,20);nextTurn(s);return s}
+function score(p){return p.money-(p.notes||0)*NOTE_BACK+(p.house?p.house.sell:0)+p.kids*KID_BONUS+(p.chi+p.tai+p.sen)*PARAM_BONUS}
+
+/* =========================================================
+   つなぎ役：1台モードとオンライン（Firebase）
+   ========================================================= */
+let myId=null;try{myId=sessionStorage.getItem('sg-id')}catch(e){}
+if(!myId){myId=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('sg-id',myId)}catch(e){}}
+const Net={mode:null,code:null,room:null,online:{}};
+let db=null;
+function loadFirebase(){
+ if(!FIREBASE_CONFIG)return Promise.reject('no-config');
+ if(window.firebase&&firebase.database){if(!db){if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database()}return Promise.resolve()}
+ const add=src=>new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.appendChild(s)});
+ const v='10.12.2';
+ return add(`https://www.gstatic.com/firebasejs/${v}/firebase-app-compat.js`).then(()=>add(`https://www.gstatic.com/firebasejs/${v}/firebase-database-compat.js`)).then(()=>{firebase.initializeApp(FIREBASE_CONFIG);db=firebase.database()});
+}
+const ref=p=>db.ref(`rooms/${Net.code}${p?'/'+p:''}`);
+async function createRoom(name){
+ await loadFirebase();
+ for(let k=0;k<20;k++){const code=String(1000+rnd(9000));
+  const r=await db.ref(`rooms/${code}`).transaction(cur=>{if(cur&&cur.created&&Date.now()-cur.created<6*36e5)return;return{created:Date.now(),host:myId,phase:'lobby',players:{[myId]:{name,joined:Date.now()}}}});
+  if(r.committed){Net.code=code;break}}
+ if(!Net.code)throw new Error('部屋がつくれませんでした');
+ listen();
+}
+async function joinRoom(code,name){
+ await loadFirebase();
+ const v=(await db.ref(`rooms/${code}`).once('value')).val();
+ if(!v)throw new Error('その合言葉の部屋がありません');
+ if(v.phase!=='lobby'&&!(v.players&&v.players[myId]))throw new Error('その部屋はもう始まっています');
+ const r=await db.ref(`rooms/${code}/players`).transaction(cur=>{cur=cur||{};if(cur[myId])return cur;if(Object.keys(cur).length>=6)return;cur[myId]={name,joined:Date.now()};return cur});
+ if(!r.committed)throw new Error('部屋がいっぱいです（6人まで）');
+ Net.code=code;listen();
+}
+function listen(){
+ Net.mode='fb';
+ const on=ref('online/'+myId);on.set(true);on.onDisconnect().remove();
+ db.ref('.info/connected').on('value',s=>{if(s.val()===true){on.set(true);on.onDisconnect().remove()}});
+ ref().on('value',snap=>{const v=snap.val();if(!v)return;Net.room=v;Net.online=v.online||{};onRoom()});
+ try{history.replaceState(null,'',location.href.split('#')[0]+'#room'+Net.code)}catch(e){}
+}
+function isHost(){return Net.mode==='local'||(Net.room&&Net.room.host===myId)}
+async function startGame(){
+ const ps=Object.entries(Net.room.players||{}).sort((a,b)=>a[1].joined-b[1].joined).map(([id,p])=>({id,name:p.name}));
+ if(ps.length<2)return;
+ await ref().update({phase:'play',state:newGame(ps)});
+}
+async function act(fn,guard){
+ if(Net.mode==='local'){Net.room.state=fn(Net.room.state);onRoom();return}
+ const seq=Net.room.state.seq;
+ await ref('state').transaction(cur=>{if(!cur||cur.seq!==seq||cur.phase!=='play'||!guard(cur))return;return fn(cur)});
+}
+const roll=()=>{const r=1+rnd(10);return act(s=>doTurn(s,r),cur=>!cur.pending&&cur.players[cur.turn].id===myId)};
+const answer=a=>act(s=>resolve(s,a),cur=>cur.pending&&cur.pending.pid===myId);
+const skip=()=>act(skipTurn,()=>true);
+async function again(){
+ const ps=Net.room.state.players.map(p=>({id:p.id,name:p.name}));
+ if(Net.mode==='local'){Net.room.state=newGame(ps);shown=0;onRoom();return}
+ await ref('state').set(newGame(ps));
+}
+function leave(){
+ if(Net.mode==='fb'&&db&&Net.code){ref().off();ref('online/'+myId).remove();if(Net.room&&Net.room.phase==='lobby')ref('players/'+myId).remove()}
+ Net.mode=null;Net.code=null;Net.room=null;shown=0;try{history.replaceState(null,'',location.href.split('#')[0])}catch(e){}
+ show('scrHome');
+}
+
+/* =========================================================
+   地図を描く
+   ========================================================= */
+let seed=7;const sr=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const THEME={school:{n:'こども時代',g:'#c6ec9e'},campus:{n:'大学コース',g:'#cfe6ff'},office:{n:'就職コース',g:'#e4e2ec'},city:{n:'都会ではたらく',g:'#dfe3ee'},
+ safe:{n:'安定ルート',g:'#d6f0d0'},challenge:{n:'チャレンジルート',g:'#ffe1a8'},family:{n:'家族ができる',g:'#ffe2b8'},sea:{n:'海辺ルート',g:'#a9dcf6'},mount:{n:'山ルート',g:'#d9c8ef'},elder:{n:'ゆうやけの老後',g:'#f6cdd8'}};
+function tree(x,y,s=1){return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2.5" y="2" width="5" height="10" fill="#8a5a3b"/><circle r="11" cy="-2" fill="#5cbf5c" stroke="#2a1d14" stroke-width="2"/><circle r="4" cx="-4" cy="-6" fill="#8ee08a"/></g>`}
+function house(x,y,c){return `<g transform="translate(${x} ${y})"><rect x="-13" y="-6" width="26" height="18" fill="#fff8ee" stroke="#2a1d14" stroke-width="2"/><path d="M-17 -5 L0 -19 L17 -5Z" fill="${c}" stroke="#2a1d14" stroke-width="2" stroke-linejoin="round"/><rect x="-4" y="3" width="8" height="9" fill="#9a5a34"/></g>`}
+function bldg(x,y,h,c){let w='';for(let yy=-h+6;yy<-4;yy+=9)for(const xx of[-8,1])w+=`<rect x="${xx}" y="${yy}" width="6" height="5" fill="#ffe680"/>`;return `<g transform="translate(${x} ${y})"><rect x="-12" y="${-h}" width="24" height="${h}" fill="${c}" stroke="#2a1d14" stroke-width="2"/>${w}</g>`}
+function palm(x,y){return `<g transform="translate(${x} ${y})"><path d="M0 12 Q-3 -2 2 -14" stroke="#9a5a34" stroke-width="5" fill="none"/><g fill="#5cbf5c" stroke="#2a1d14" stroke-width="1.5"><path d="M2 -14 Q-12 -20 -18 -8 Q-8 -14 2 -14Z"/><path d="M2 -14 Q16 -22 20 -8 Q10 -14 2 -14Z"/><path d="M2 -14 Q0 -28 10 -30 Q4 -20 2 -14Z"/></g></g>`}
+function mountain(x,y,s,c){return `<path d="M${x-30*s} ${y} L${x} ${y-36*s} L${x+30*s} ${y}Z" fill="${c}" stroke="#2a1d14" stroke-width="2" stroke-linejoin="round"/><path d="M${x-9*s} ${y-25*s} L${x} ${y-36*s} L${x+9*s} ${y-25*s} L${x+3*s} ${y-22*s} L${x-3*s} ${y-26*s}Z" fill="#fff"/>`}
+function flowers(x,y){let o='';for(let k=0;k<5;k++)o+=`<circle cx="${x+sr()*30-15}" cy="${y+sr()*14-7}" r="2.6" fill="${['#ff7ab6','#ffd23f','#fff','#ff5a4e'][k%4]}"/>`;return o}
+function school(x,y){return `<g transform="translate(${x} ${y})"><rect x="-26" y="-14" width="52" height="26" fill="#fff6e0" stroke="#2a1d14" stroke-width="2"/><rect x="-8" y="-26" width="16" height="14" fill="#fff6e0" stroke="#2a1d14" stroke-width="2"/><circle cy="-19" r="4.5" fill="#fff" stroke="#2a1d14" stroke-width="1.5"/>${[-20,-10,4,14].map(a=>`<rect x="${a}" y="-8" width="6" height="6" fill="#9fd0ff"/>`).join('')}</g>`}
+function books(x,y){return `<g transform="translate(${x} ${y})">${['#ff5a4e','#3a8bff','#ffb02e'].map((c,i)=>`<rect x="-14" y="${-i*7}" width="28" height="7" rx="1.5" fill="${c}" stroke="#2a1d14" stroke-width="1.5" transform="rotate(${i*4-4})"/>`).join('')}</g>`}
+function bank(x,y){return `<g transform="translate(${x} ${y})"><path d="M-22 -10 L0 -22 L22 -10Z" fill="#fff" stroke="#2a1d14" stroke-width="2"/>${[-16,-6,4,14].map(a=>`<rect x="${a}" y="-9" width="4" height="18" fill="#fff" stroke="#2a1d14" stroke-width="1.2"/>`).join('')}<rect x="-22" y="9" width="44" height="4" fill="#2a1d14"/></g>`}
+function coin(x,y){return `<g transform="translate(${x} ${y})"><circle r="9" fill="#ffd23f" stroke="#2a1d14" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="800" fill="#2a1d14">¥</text></g>`}
+function star(x,y,s=1){return `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -10 L3 -3 L10 -3 L4 2 L6 9 L0 5 L-6 9 L-4 2 L-10 -3 L-3 -3Z" fill="#fff36b" stroke="#2a1d14" stroke-width="1.5"/>`}
+function deco(a,x,y){
+ const r=sr();
+ switch(a){
+  case 'school':return r<.2?school(x,y):r<.6?tree(x,y,.9+sr()*.3):flowers(x,y);
+  case 'campus':return r<.5?books(x,y):tree(x,y,.8);
+  case 'office':return bldg(x,y+12,26+sr()*20|0,'#b8b5c8');
+  case 'city':return bldg(x-14,y+12,30+sr()*26|0,['#9fb2d9','#c0c7da','#8fa0c7'][sr()*3|0])+bldg(x+14,y+12,24+sr()*30|0,['#b3bfe0','#9aa9cf'][sr()*2|0]);
+  case 'safe':return r<.5?bank(x,y):tree(x,y,.8);
+  case 'challenge':return r<.5?coin(x,y):star(x,y,1+sr()*.5);
+  case 'family':return r<.6?house(x,y,['#ff8f7a','#ffb02e','#9a5cff','#2bb35a'][sr()*4|0]):tree(x,y);
+  case 'sea':return r<.5?palm(x,y):`<g transform="translate(${x} ${y})"><path d="M-14 0 L14 0 L9 8 L-9 8Z" fill="#fff" stroke="#2a1d14" stroke-width="2"/><path d="M0 0 V-18 L11 -4Z" fill="#ff5a4e" stroke="#2a1d14" stroke-width="1.5"/></g>`;
+  case 'mount':return mountain(x,y+14,.6+sr()*.3,['#b79ee0','#a58bd6','#c7b3ec'][sr()*3|0]);
+  default:return r<.5?tree(x,y,.9):mountain(x,y+14,.7,'#e8a9c0');
+ }
+}
+const sign=(x,y,t,dark)=>`<g transform="translate(${x} ${y})"><rect x="${-t.length*6.5-12}" y="-11" width="${t.length*13+24}" height="22" rx="11" fill="${dark?'#2a1d14':'#fffdf8'}" stroke="#2a1d14" stroke-width="2"/><text y="5" text-anchor="middle" font-size="12.5" font-weight="800" fill="${dark?'#fff':'#2a1d14'}">${t}</text></g>`;
+function edge(a,b){
+ if(Math.abs(a.y-b.y)<20)return `M${a.x} ${a.y} L${b.x} ${b.y}`;
+ if(Math.abs(a.x-b.x)<4&&(a.x<60||a.x>300)){const o=a.x<180?-34:34;return `M${a.x} ${a.y} C${a.x+o} ${a.y} ${b.x+o} ${b.y} ${b.x} ${b.y}`}
+ const m=(b.y-a.y)/2;return `M${a.x} ${a.y} C${a.x} ${a.y+m} ${b.x} ${b.y-m} ${b.x} ${b.y}`;
+}
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('#board g[id^="sq"]');if(!g||animating||!$('ov').hidden)return;showInfo(+g.id.slice(2))});
+function buildBoard(){
+ seed=7;let o=`<svg viewBox="0 0 ${MW} ${MH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="すごろくの地図"><rect width="${MW}" height="${MH}" fill="#f4ecd8"/>`;
+ ZONE.forEach((z,zi)=>{
+  const y0=zi===0?0:z.y0,y1=zi===ZONE.length-1?MH:(ZONE[zi+1].y0);
+  if(z.k==='lin'){o+=`<rect x="0" y="${y0}" width="${MW}" height="${y1-y0}" fill="${THEME[z.area].g}"/>`}
+  else{o+=`<rect x="0" y="${y0}" width="${MW/2}" height="${y1-y0}" fill="${THEME[z.a.area].g}"/><rect x="${MW/2}" y="${y0}" width="${MW/2}" height="${y1-y0}" fill="${THEME[z.b.area].g}"/>`}
+ });
+ if(ZONE.some(z=>z.k==='fork'&&z.a.area==='sea')){const z=ZONE.find(z=>z.k==='fork'&&z.a.area==='sea');for(let y=z.y0+20;y<z.y1;y+=26)o+=`<path d="M8 ${y} q8 -5 16 0 t16 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>`}
+ // かざり
+ ZONE.forEach(z=>{
+  if(z.k==='lin'){for(let y=z.y0+96;y<z.y1-10;y+=RH){for(let k=0;k<3;k++)o+=deco(z.area,90+k*90+(sr()*20-10),y+(sr()*8-4))}}
+  else{for(let y=z.y0+70;y<z.y1-20;y+=58){o+=deco(z.a.area,24+sr()*6,y)+deco(z.b.area,336-sr()*6,y);if(y>z.y0+90)o+=(sr()<.5?deco(z.a.area,150,y+20):deco(z.b.area,210,y+20))}}
+ });
+ // 道
+ let road='';N.forEach(a=>a.next.forEach(b=>road+=edge(a,N[b])+' '));
+ o+=`<path d="${road}" fill="none" stroke="#2a1d14" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="#f6ead2" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round"/>`;
+ // 看板
+ ZONE.forEach((z,zi)=>{if(z.k==='lin')o+=sign(MW/2,(zi===0?0:z.y0)+14,THEME[z.area].n,true);else{o+=sign(88,z.y0+54+20,THEME[z.a.area].n)+sign(272,z.y0+54+20,THEME[z.b.area].n)}});
+ // ゴールのお城
+ const g=N[GOAL];o+=`<g transform="translate(${g.x+(g.x>MW/2?-62:62)} ${g.y-4})"><rect x="-22" y="-26" width="44" height="40" fill="#fff4d8" stroke="#2a1d14" stroke-width="2.5"/>${[-22,-6,10].map(x=>`<rect x="${x}" y="-32" width="12" height="8" fill="#fff4d8" stroke="#2a1d14" stroke-width="2"/>`).join('')}<path d="M-6 14 V0 Q0 -8 6 0 V14Z" fill="#9a5a34"/><rect x="-1" y="-58" width="2.5" height="28" fill="#2a1d14"/><path d="M1.5 -58 L20 -51 L1.5 -44Z" fill="#ff5a4e" stroke="#2a1d14" stroke-width="1.5"/></g>`;
+ // マス
+ N.forEach(q=>{const big=q.t==='start'||q.t==='goal'||q.t==='fork',R=big?27:22,stop=STOPS.has(q.t)&&q.t!=='goal'&&q.t!=='fork';
+  const lb=label(q),num=/^[+-]/.test(lb),two=!num&&lb.length>3,f=num?(lb.length>4?10:11.5):lb.length>4?9.5:11,fc=q.t==='fork'?'#fff':'#2a1d14';
+  o+=`<g id="sq${q.id}" class="${q.t==='lucky'?'lucky':''}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><title>${esc(q.txt)}</title>
+   <circle r="${R+3}" cy="3" fill="#2a1d1455"/><circle class="ring" r="${R}" fill="${SQ_COLOR[q.t]}" stroke="#2a1d14" stroke-width="3"/>
+   ${q.t==='lucky'?star(0,-R+2,.7):''}
+   <text y="${two?-1:4}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${two?esc(lb.slice(0,Math.ceil(lb.length/2))):esc(lb)}</text>${two?`<text y="${f+1}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${esc(lb.slice(Math.ceil(lb.length/2)))}</text>`:''}
+   ${stop?`<g transform="translate(${R-3} ${-R+3})"><circle r="9" fill="#ff5a4e" stroke="#2a1d14" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">止</text></g>`:''}</g>`});
+ o+='</svg>';
+ $('board').innerHTML=o+'<div id="pieces"></div>';
+}
+const OFF=[[0,0],[-11,-9],[11,-9],[-11,9],[11,9],[0,-15]];
+function renderPieces(mover){
+ const s=Net.room.state,at={},box=$('pieces');
+ document.querySelectorAll('#board .here').forEach(e=>e.classList.remove('here'));
+ s.players.forEach(p=>{let e=box.querySelector(`[data-p="${p.id}"]`);if(!e){e=document.createElement('span');e.className='pc';e.dataset.p=p.id;e.style.background=COLORS[p.color];e.textContent=p.name.slice(0,1);box.appendChild(e)}
+  const pos=disp[p.id]??p.pos,k=(at[pos]=(at[pos]||0)+1)-1,c=N[pos],o=OFF[k%6];
+  e.classList.toggle('mv',p.id===mover);e.style.left=((c.x+o[0])/MW*100).toFixed(2)+'%';e.style.top=((c.y+o[1]-6)/MH*100).toFixed(2)+'%'});
+ const cur=mover||(s.pending?s.pending.pid:(s.players[s.turn]||{}).id),cp=s.players.find(p=>p.id===cur);
+ if(cp){const pos=disp[cp.id]??cp.pos,g=$('sq'+pos);if(g){g.classList.add('here');const w=$('boardWrap'),bd=$('board'),y=bd.offsetTop+N[pos].y/MH*bd.offsetHeight;w.scrollTo({top:y-w.clientHeight/2,behavior:'smooth'})}}
+}
+
+/* =========================================================
+   画面
+   ========================================================= */
+function show(id){['scrHome','scrLobby','scrGame'].forEach(x=>$(x).hidden=x!==id);$('ov').hidden=true}
+let shown=0,animating=false,disp={};
+function onRoom(){
+ const R=Net.room;if(!R)return;
+ if(R.phase==='lobby'){renderLobby();return}
+ const s=R.state;if(!s)return;
+ if($('scrGame').hidden){show('scrGame');buildBoard();shown=s.seq;disp={};s.players.forEach(p=>disp[p.id]=p.pos);renderGame();return}
+ if(animating)return;
+ if(s.ev&&s.seq===shown+1){play(s);return}
+ shown=s.seq;s.players.forEach(p=>disp[p.id]=p.pos);renderGame();
+}
+function renderLobby(){
+ show('scrLobby');const R=Net.room,ps=Object.entries(R.players||{}).sort((a,b)=>a[1].joined-b[1].joined);
+ $('lobbyCode').textContent=Net.code;$('lobbyCount').textContent=ps.length;
+ $('lobbyList').innerHTML=ps.map(([id,p],i)=>`<div class="pl"><span class="dot" style="background:${COLORS[i]}">${i+1}</span>${esc(p.name)}${id===R.host?' <span class="sub">（部屋をつくった人）</span>':''}${id===myId?' <span class="sub">あなた</span>':''}${Net.online[id]?'':' <span class="sub">オフライン</span>'}</div>`).join('');
+ $('btnStart').hidden=!isHost();$('btnStart').disabled=ps.length<2;$('lobbyWait').hidden=isHost();
+ if(isHost())$('btnStart').textContent=ps.length<2?'2人以上でスタートできます':'スタート！';
+ const url=location.href.split('#')[0]+'#room'+Net.code;
+ $('btnLine').href='https://line.me/R/msg/text/?'+encodeURIComponent(`ライフすごろくやろう！合言葉は ${Net.code}\n${url}`);
+}
+function renderChips(){
+ const s=Net.room.state,act=s.pending?s.players.findIndex(p=>p.id===s.pending.pid):s.turn;
+ $('chips').innerHTML=s.players.map((p,i)=>`<div class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn">${fmt(p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+yen(p.salary):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
+}
+const who=p=>`<span style="color:${COLORS[p.color]}">●</span> ${esc(p.name)}`;
+function renderGame(){
+ const s=Net.room.state;
+ $('gCode').textContent=Net.mode==='fb'?'合言葉 '+Net.code:'1台モード';
+ renderChips();renderPieces();
+ $('last').textContent=s.log&&s.log[0]?s.log[0]:'マスをタップすると説明が見られるよ';
+ if(s.phase==='end'){renderEnd();return}
+ const pd=s.pending,actor=pd?s.players.find(p=>p.id===pd.pid):s.players[s.turn],mine=Net.mode==='local'||actor.id===myId;
+ const tag=Net.mode==='local'?esc(actor.name)+'：':'';
+ if(!mine){$('act').innerHTML=`<div class="wait"><span>${who(actor)} が${pd?'選んでいます…':'の番です'}${isHost()&&Net.mode==='fb'&&!Net.online[actor.id]?` <button id="btnSkip" style="min-height:40px;margin-left:6px">とばす</button>`:''}</span></div>`;if($('btnSkip'))$('btnSkip').onclick=()=>skip();return}
+ if(!pd){$('act').innerHTML=`<button class="pri big" id="btnRoll">${tag}ルーレットを回す</button>`;$('btnRoll').onclick=()=>{$('btnRoll').disabled=true;roll().catch(()=>$('btnRoll').disabled=false)};return}
+ const q=N[pd.node];let h='';
+ if(pd.kind==='fork')h=`<div class="ask">${tag}${esc(q.txt)}！どっちに進む？</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o.n)}</span><small>${esc(o.note)}</small></button>`).join('')}</div>`;
+ if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
+ if(pd.kind==='try'){const v=statOf(actor,q.stat),k=okCount(v);h=`<div class="ask">${tag}${esc(q.txt)}（${STAT_N[q.stat]}勝負）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${STAT_N[q.stat]} ${v} → 成功率 ${k*10}%　成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}</p><button class="pri big" data-a="spin">勝負ルーレットを回す！</button>`}
+ if(pd.kind==='choice')h=`<div class="ask">${tag}${esc(q.txt)}</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>${fxText(o[1])}</small></button>`).join('')}</div>`;
+ if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${HOUSES.map((x,i)=>`<button data-a="${i}"><span>${x[0]}</span><small>${fmt(x[1])}で買う／ゴールで${fmt(x[2])}</small></button>`).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
+ if(pd.kind==='job'||pd.kind==='lucky'||pd.kind==='big')h=`<div class="ask">${tag}${esc(q.txt)}</div><button class="pri big" data-a="spin">${{job:'職業ルーレット',lucky:'ラッキールーレット',big:'一発勝負ルーレット'}[pd.kind]}を回す！</button>`;
+ $('act').innerHTML=h;
+ $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
+}
+const TYPE_NAME={start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+function descOf(q){
+ const v=q.v;
+ switch(q.t){
+  case 'start':return '<p>みんなここからスタート。最初の所持金は'+fmt(START_MONEY)+'。</p><p>お金が足りなくなったら、自動で約束手形（1枚'+fmt(NOTE)+'の借金）をもらう。ゴールのとき1枚'+fmt(NOTE_BACK)+'で返す。</p>';
+  case 'goal':return '<p>ゴールした順にボーナスがもらえる。</p><ul>'+GOAL_BONUS.slice(0,4).map((b,i)=>`<li>${i+1}位：+${fmt(b)}</li>`).join('')+'</ul><p>約束手形を持っていたら、ここで1枚'+fmt(NOTE_BACK)+'ずつ返す。</p><p>全員ゴールしたら、所持金＋家を売ったお金＋子ども1人'+fmt(KID_BONUS)+'＋能力1ポイント'+fmt(PARAM_BONUS)+'で順位が決まる。</p>';
+  case 'pay':return '<p>止まっても、通りすぎても給料がもらえる。まだ仕事がないともらえない。</p>';
+  case 'gain':return `<p>${fmt(v)}もらえる。</p>`;
+  case 'lose':return `<p>${fmt(v)}はらう。</p>`;
+  case 'skip':return '<p>次の自分の番がお休みになる。</p>';
+  case 'fwd':return `<p>さらに${v}マス進む（とちゅうに止まるマスがあればそこで止まる）。</p>`;
+  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+(q.area==='campus'?'<p>大学コースなので、医者・パイロット・社長も入る。</p>':'')+'<ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・大学卒':''}</li>`).join('')+'</ul>';
+  case 'raise':return `<p>給料が${fmt(v)}上がる。</p>`;
+  case 'promo':return `<p>知力・体力・センスの合計が6以上なら、給料が${fmt(v)}上がる。</p>`;
+  case 'marry':return '<p>結婚する。ほかの全員から2,000円ずつご祝儀がもらえる。</p>';
+  case 'kid':return '<p>子どもが生まれる。ほかの全員から1,000円ずつお祝い。ゴールのとき子ども1人につき'+fmt(KID_BONUS)+'。</p>';
+  case 'perkid':return `<p>子ども1人につき${fmt(v)}はらう。子どもがいなければセーフ。</p>`;
+  case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。</p><ul>'+HOUSES.map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
+  case 'allplus':return `<p>ほかの全員から${fmt(v)}ずつもらえる。</p>`;
+  case 'allminus':return `<p>ほかの全員に${fmt(v)}ずつはらう。</p>`;
+  case 'grow':return `<p>知力・体力・センスのどれか1つを、自分で選んで${v}上げられる。</p>`;
+  case 'try':{const s=Net.room&&Net.room.state;return `<p>${STAT_N[q.stat]}勝負のルーレットを回す。${q.stat==='all'?'知力・体力・センスの平均':STAT_N[q.stat]}が高いほど「成功」が多くなる。</p><p>成功：${fxText(q.ok)}<br>失敗：${fxText(q.ng)}</p><ul>${[0,1,2,3,4].map(x=>`<li>${STAT_N[q.stat]} ${x}${x===4?'以上':''} → 成功率 ${okCount(x)*10}%</li>`).join('')}</ul>${s?'<p class="sub">いまの成功率：'+s.players.map(p=>esc(p.name)+' '+okCount(statOf(p,q.stat))*10+'%').join('、')+'</p>':''}`}
+  case 'chi':return `<p>知力が${v}上がる。</p>`;
+  case 'tai':return `<p>体力が${v}上がる。</p>`;
+  case 'sen':return `<p>センスが${v}上がる。</p>`;
+  case 'choice':return '<p>止まったら、次のどれかを選ぶ。</p><ul>'+q.opts.map(o=>`<li>${esc(o[0])}：${fxText(o[1])}</li>`).join('')+'</ul>';
+  case 'lucky':return '<p>ラッキールーレットを回す。出た金額がもらえる。</p><p class="sub">'+LUCKY.slice().sort((a,b)=>a-b).map(x=>'+'+fmt(x)).join('、')+'</p>';
+  case 'back':return `<p>${v}マス戻る。戻った先のマスの効果も、もう一度起きる。</p>`;
+  case 'pct':return `<p>所持金の${v}%をはらう。お金を持っているほどたくさん取られる。</p>`;
+  case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
+  case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
+  case 'fork':return '<p>ここで必ず止まって、進むルートを選ぶ。</p><ul>'+q.opts.map(o=>`<li><b>${esc(o.n)}</b>：${esc(o.note)}</li>`).join('')+'</ul>';
+ }
+ return '';
+}
+function areaName(q){return q.t==='fork'?'分かれ道':(THEME[q.area]||{}).n||''}
+function showInfo(id){
+ const q=N[id],s=Net.room&&Net.room.state;
+ const here=s?s.players.filter(p=>(disp[p.id]??p.pos)===id):[];
+ $('ov').hidden=false;
+ $('evBox').innerHTML=`<div class="info"><div><span class="tag" style="background:${SQ_COLOR[q.t]};color:${q.t==='fork'?'#fff':'#2a1d14'}">${TYPE_NAME[q.t]}</span>${q.t==='fork'?'':`<span class="tag">${esc(areaName(q))}</span>`}${STOPS.has(q.t)&&q.t!=='goal'?'<span class="tag" style="background:#ff5a4e;color:#fff">かならず止まる</span>':''}</div>
+  <h3 style="margin:6px 0">${esc(q.txt)}</h3>${descOf(q)}${here.length?`<p class="sub">いまここにいる人：${here.map(p=>who(p)).join('　')}</p>`:''}<p class="sub" style="text-align:center;margin:10px 0 0">タップでとじる</p></div>`;
+ $('ov').onclick=()=>{$('ov').hidden=true;$('ov').onclick=null};
+}
+function fxText(fx){const t=[];if(!fx)return 'なにもなし';if(fx.raise)t.push('給料+'+fmt(fx.raise));if(fx.money)t.push((fx.money>0?'+':'')+fmt(fx.money));if(fx.chi)t.push('知力+'+fx.chi);if(fx.tai)t.push('体力+'+fx.tai);if(fx.sen)t.push('センス+'+fx.sen);return t.join(' ')||'なにもなし'}
+/* --- ルーレット（円盤） --- */
+const WCOL=['#ff8f7a','#ffd23f','#7ed6a0','#8cc4ff','#ffb3d9','#c7a6ff','#ffb86b','#a8e6ff','#f5e663','#9be3a8'];
+function wheelSVG(labels){
+ const n=labels.length,R=140,a=2*Math.PI/n;let o='';
+ labels.forEach((t,i)=>{const a0=-Math.PI/2+i*a,a1=a0+a,x0=150+R*Math.cos(a0),y0=150+R*Math.sin(a0),x1=150+R*Math.cos(a1),y1=150+R*Math.sin(a1),am=a0+a/2,deg=am*180/Math.PI+90;
+  const fs=String(t).length>5?12:String(t).length>3?15:22;
+  o+=`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${t==='成功'?'#5cd18a':t==='失敗'?'#cfc8c1':WCOL[i%WCOL.length]}" stroke="#2a1d14" stroke-width="2.5"/>
+  <text transform="translate(${(150+R*.64*Math.cos(am)).toFixed(1)} ${(150+R*.64*Math.sin(am)).toFixed(1)}) rotate(${deg.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="800" fill="#2a1d14" font-family="M PLUS Rounded 1c">${esc(t)}</text>`});
+ return `<div class="wheel"><svg viewBox="0 0 300 300"><circle cx="150" cy="154" r="146" fill="#2a1d1455"/><g class="spin" id="wsp">${o}</g><circle cx="150" cy="150" r="143" fill="none" stroke="#2a1d14" stroke-width="5"/><circle cx="150" cy="150" r="20" fill="#fffdf8" stroke="#2a1d14" stroke-width="4"/></svg><div class="ptr"></div></div>`;
+}
+function spinWheel(labels,idx,head,done){
+ $('ov').hidden=false;$('ov').onclick=null;
+ $('evBox').innerHTML=`${head}${wheelSVG(labels)}<div class="result" id="wres"></div>`;
+ const n=labels.length,el=$('wsp'),target=360*5+(360-(idx+.5)*360/n)+(Math.random()-.5)*(300/n);
+ el.style.transform='rotate(0deg)';
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition='transform 3s cubic-bezier(.12,.6,.15,1)';el.style.transform=`rotate(${target}deg)`}));
+ setTimeout(()=>{const r=$('wres');r.textContent=labels[idx];r.classList.add('pop');setTimeout(done,900)},3100);
+}
+function card(head,title,lines,done){
+ $('ov').hidden=false;
+ $('evBox').innerHTML=`${head}<h3>${esc(title)}</h3><ul>${(lines||[]).map(l=>`<li class="${l[0]==='+'?'plus':l[0]==='-'?'minus':''}">${esc(l[1])}</li>`).join('')}</ul><p class="sub" style="margin:10px 0 0">タップでとじる</p>`;
+ let fin=false;const end=()=>{if(fin)return;fin=true;$('ov').hidden=true;$('ov').onclick=null;done()};$('ov').onclick=end;setTimeout(end,2800);
+}
+function play(s){
+ animating=true;const ev=s.ev,p=s.players.find(x=>x.id===ev.pid),head=`<div class="who">${who(p)}</div>`;
+ const finish=()=>{animating=false;shown=ev.seq;onRoom()};
+ $('act').innerHTML='<div class="wait">…</div>';renderChips();
+ if(ev.type==='move'){
+  s.players.forEach(x=>{if(x.id!==ev.pid)disp[x.id]=x.pos});disp[ev.pid]=ev.from;renderPieces(ev.pid);
+  const path=ev.path||[];
+  spinWheel([1,2,3,4,5,6,7,8,9,10],ev.roll-1,head+'<div class="sub">ルーレット</div>',()=>{$('ov').hidden=true;let j=0;
+   const step=()=>{if(j>=path.length){setTimeout(()=>card(head,ev.title,ev.lines,finish),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);setTimeout(step,190)};step()});
+ }else if(ev.type==='spin'){
+  spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish));
+ }else card(head,`「${ev.pick}」をえらんだ`,ev.lines,finish);
+}
+function renderEnd(){
+ const s=Net.room.state,ps=s.players.slice().sort((a,b)=>score(b)-score(a));
+ $('act').innerHTML=`<button class="pri big" id="btnResult">結果を見る</button>`;
+ const showRes=()=>{$('ov').hidden=false;$('ov').onclick=null;
+  $('evBox').innerHTML=`<h3 class="dela" style="font-size:26px">けっか発表</h3><table class="rank">${ps.map((p,i)=>`<tr><td style="font-weight:800">${i+1}位</td><td>${who(p)}<div class="sub">${esc(p.job)}／所持金 ${fmt(p.money)}${p.house?`／家 ${fmt(p.house.sell)}`:''}${p.kids?`／子ども ${fmt(p.kids*KID_BONUS)}`:''}／能力 ${fmt((p.chi+p.tai+p.sen)*PARAM_BONUS)}</div></td><td class="n">${fmt(score(p))}</td></tr>`).join('')}</table>
+  <div class="row">${isHost()?'<button class="pri" id="btnAgain">同じメンバーでもう一回</button>':''}<button id="btnClose">とじる</button><button id="btnHome">はじめの画面へ</button></div>`;
+  $('btnClose').onclick=()=>$('ov').hidden=true;$('btnHome').onclick=leave;if($('btnAgain'))$('btnAgain').onclick=()=>{$('ov').hidden=true;again()}};
+ $('btnResult').onclick=showRes;showRes();
+}
+
+/* はじめの画面 */
+function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.setItem('sg-name',n)}catch(e){}return n}
+try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
+function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
+if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
+$('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
+$('btnJoin').onclick=async()=>{const n=needName();if(!n)return;const c=$('joinCode').value.trim();if(!/^\d{4}$/.test(c))return $('homeMsg').textContent='合言葉は4ケタの数字です';$('homeMsg').textContent='入っています…';try{await joinRoom(c,n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
+$('btnStart').onclick=()=>startGame();
+$('btnLeave').onclick=leave;
+$('btnCopy').onclick=async()=>{const url=location.href.split('#')[0]+'#room'+Net.code;try{await navigator.clipboard.writeText(url);$('lobbyMsg').textContent='コピーしました'}catch(e){$('lobbyMsg').textContent=url}};
+$('localNames').innerHTML=[0,1,2,3,4,5].map(i=>`<div style="display:flex;gap:8px;align-items:center"><span class="dot" style="background:${COLORS[i]}">${i+1}</span><input data-ln="${i}" maxlength="8" placeholder="${i<2?'名前（必須）':'名前（空ならなし）'}" value="${['Aさん','Bさん'][i]||''}" autocomplete="off"></div>`).join('');
+$('btnLocal').onclick=()=>{const ps=[...document.querySelectorAll('[data-ln]')].map(e=>e.value.trim().slice(0,8)).filter(Boolean).map((name,i)=>({id:'L'+i,name}));if(ps.length<2)return;Net.mode='local';Net.code=null;Net.room={phase:'play',state:newGame(ps)};shown=0;onRoom()};
+const hm=location.hash.match(/^#room(\d{4})$/);if(hm&&FIREBASE_CONFIG){$('joinCode').value=hm[1];$('homeMsg').textContent='名前を入れて「部屋に入る」を押してね'}
+}
+</script>
+</body>
+</html>

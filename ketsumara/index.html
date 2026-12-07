@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>けつまらレベル診断</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: バラエティ番組の診断コーナー。大げさで、ふざけていて、テンポがいい
+   IDEA: テレビのテロップと「レベル判定」の段位表
+   PICTURE: 交差する2本のマラカスと、大きく出る称号
+   COLOUR and TYPE: 真っ黄色の地に黒、アクセントは桃色。見出しは Dela Gothic One、本文は丸ゴシック
+   LAYOUT: 1画面1問。上に進み具合、中央に質問、下に大きな5つのボタン */
+:root{color-scheme:light;--bg:#ffd400;--ink:#1b1408;--peach:#ff5d8f;--card:#fffdf4;--mute:#6b5a2a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:clamp(20px,4vw,40px) 16px 48px}
+h1,h2,.big{font-family:"Dela Gothic One","M PLUS Rounded 1c",sans-serif;font-weight:400;line-height:1.1;text-wrap:balance;margin:0}
+h1{font-size:clamp(38px,9vw,56px)}
+.screen{display:none}.screen.on{display:block;animation:pop .35s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.hero{display:grid;place-items:center;margin:8px 0 18px}
+.hero svg{width:min(70vw,260px);height:auto}
+.lead{font-size:17px;margin:10px 0 22px}
+.card{background:var(--card);border:4px solid var(--ink);border-radius:20px;padding:20px;box-shadow:0 7px 0 var(--ink)}
+label.f{display:block;font-weight:800;margin-bottom:8px}
+input[type=text]{width:100%;font:inherit;font-size:18px;min-height:52px;padding:8px 14px;border:3px solid var(--ink);border-radius:14px;background:#fff;color:var(--ink)}
+.btn{display:block;width:100%;font:inherit;font-weight:800;font-size:20px;min-height:56px;margin-top:16px;border-radius:999px;border:4px solid var(--ink);background:var(--peach);color:#fff;cursor:pointer;box-shadow:0 5px 0 var(--ink)}
+.btn.sub{background:var(--card);color:var(--ink)}
+.btn:active,.opt:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,input:focus-visible{outline:4px solid #2a6bff;outline-offset:3px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.back{font:inherit;font-weight:800;background:none;border:0;color:var(--ink);min-height:44px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.back[disabled]{visibility:hidden}
+.bar{height:16px;border:3px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden;margin:10px 0 22px}
+.bar i{display:block;height:100%;background:var(--peach);transition:width .3s}
+.qno{font-family:"Dela Gothic One",sans-serif;font-size:20px;color:var(--peach);-webkit-text-stroke:1px var(--ink)}
+.qtext{font-size:clamp(24px,5.5vw,32px);margin:6px 0 6px}
+.qsub{color:var(--mute);margin:0 0 18px;font-size:15px}
+.opts{display:grid;gap:10px}
+.opt{font:inherit;font-weight:800;font-size:18px;min-height:56px;border:3px solid var(--ink);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;gap:12px;padding:0 16px;text-align:left}
+.opt .dot{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--ink);background:#fff}
+.opt.sel{background:var(--ink);color:var(--bg)}.opt.sel .dot{background:var(--peach)}
+.who{font-weight:800;font-size:18px;margin:0}
+.rank{font-size:clamp(40px,11vw,64px);color:var(--peach);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;margin:6px 0 4px;letter-spacing:.02em}
+.pct{display:inline-block;background:var(--ink);color:var(--bg);font-weight:800;font-size:22px;padding:4px 16px;border-radius:10px;white-space:nowrap}
+.comment{font-size:17px;margin:16px 0 0}
+.score{margin:14px 0 0;font-weight:800}
+.ladder{list-style:none;margin:22px 0 0;padding:0;display:grid;gap:6px}
+.ladder li{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--card);font-weight:800}
+.ladder li span:last-child{white-space:nowrap;color:var(--mute);font-weight:500}
+.ladder li.me{background:var(--peach);color:#fff;border-width:3px;transform:scale(1.03)}
+.ladder li.me span:last-child{color:#fff}
+h2{font-size:22px;margin:28px 0 0}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+.copied{min-height:1.5em;text-align:center;font-weight:800;margin:8px 0 0}
+@media(prefers-reduced-motion:reduce){.screen.on{animation:none}.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- スタート画面 -->
+  <section class="screen on" id="s-start">
+    <h1>けつまら<br>レベル診断</h1>
+    <div class="hero" aria-hidden="true">
+      <svg viewBox="0 0 260 200">
+        <g transform="rotate(-28 130 110)">
+          <rect x="122" y="104" width="16" height="90" rx="8" fill="#8a4b1c" stroke="#1b1408" stroke-width="4"/>
+          <ellipse cx="130" cy="70" rx="42" ry="50" fill="#ff5d8f" stroke="#1b1408" stroke-width="5"/>
+          <path d="M92 60q38 16 76 0M90 82q40 16 80 0" stroke="#fffdf4" stroke-width="7" fill="none"/>
+          <ellipse cx="116" cy="50" rx="10" ry="14" fill="#fff" opacity=".55"/>
+        </g>
+        <g transform="rotate(28 130 110)">
+          <rect x="122" y="104" width="16" height="90" rx="8" fill="#8a4b1c" stroke="#1b1408" stroke-width="4"/>
+          <ellipse cx="130" cy="70" rx="42" ry="50" fill="#36c2ff" stroke="#1b1408" stroke-width="5"/>
+          <path d="M92 60q38 16 76 0M90 82q40 16 80 0" stroke="#fffdf4" stroke-width="7" fill="none"/>
+          <ellipse cx="116" cy="50" rx="10" ry="14" fill="#fff" opacity=".55"/>
+        </g>
+        <path d="M30 40l12 6M24 70l14 2M230 40l-12 6M236 70l-14 2" stroke="#1b1408" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <p class="lead">5つの質問で、あなたの中に眠る「けつまら力」を測定します。正直に答えてください。</p>
+    <div class="card">
+      <label class="f" for="name">あなたの名前（ニックネームでOK）</label>
+      <input type="text" id="name" maxlength="16" placeholder="例：れいら" autocomplete="off">
+      <button class="btn" id="go">診断スタート</button>
+    </div>
+  </section>
+
+  <!-- 質問画面 -->
+  <section class="screen" id="s-q">
+    <div class="top">
+      <button class="back" id="back">← もどる</button>
+      <span id="count">1 / 5</span>
+    </div>
+    <div class="bar"><i id="barFill" style="width:0"></i></div>
+    <div class="qno" id="qno">Q1</div>
+    <h2 class="qtext" id="qtext"></h2>
+    <p class="qsub" id="qsub"></p>
+    <div class="opts" id="opts"></div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section class="screen" id="s-result">
+    <div class="card">
+      <p class="who" id="who"></p>
+      <div class="rank big" id="rank"></div>
+      <span class="pct" id="pct"></span>
+      <p class="comment" id="comment"></p>
+      <p class="score" id="score"></p>
+    </div>
+    <button class="btn" id="copy">結果をコピーして友だちに送る</button>
+    <p class="copied" id="copied" aria-live="polite"></p>
+    <button class="btn sub" id="retry">もう一回診断する</button>
+    <h2>けつまら段位表</h2>
+    <ol class="ladder" id="ladder"></ol>
+    <p class="note">※「上位〇%」はノリで決めた数字です。科学的な根拠はまったくありません。</p>
+  </section>
+
+</div>
+
+<script>
+{
+  const LIKE = ['好き','少し好き','普通','少し嫌い','嫌い'];
+  const AGREE = ['とてもそう','少しそう','どちらでもない','あまりそうじゃない','全然ちがう'];
+  const QS = [
+    {q:'ケツ（お尻）は好き？', sub:'見た目、さわり心地、ことばの響き、なんでもOK', a:LIKE},
+    {q:'マラソンは好き？', sub:'走るのでも、テレビで見るのでも', a:LIKE},
+    {q:'マラカスは好き？', sub:'シャカシャカ鳴らしたくなるかどうか', a:LIKE},
+    {q:'人の話は結論（けつろん）から聞きたい？', sub:'「で、結局なに？」と思いがち', a:AGREE},
+    {q:'決断（けつだん）は早いほう？', sub:'ランチのメニューを3秒で決められる', a:AGREE}
+  ];
+  // 合計点（0〜20点）で10段階に分ける：min点以上ならその段位
+  const LV = [
+    {min:20, name:'けつまらゴッド',   pct:'上位 0.1%', c:'全宇宙のけつまらの頂点。あなたがマラカスを振ると、どこかでマラソンのスタートが切られます。'},
+    {min:19, name:'けつまら仙人',     pct:'上位 0.8%', c:'山奥で霞を食べながら、ケツとマラカスの真理を悟った人。弟子入り希望者が後を絶ちません。'},
+    {min:17, name:'けつまら達人',     pct:'上位 3%',   c:'けつまらの道を極めつつある実力者。結論から話すのに、話がちゃんと面白い。'},
+    {min:15, name:'けつまら師範',     pct:'上位 7%',   c:'人にけつまらを教えられるレベル。道場の看板があなたを待っています。'},
+    {min:13, name:'けつまら上級者',   pct:'上位 15%',  c:'日常にけつまらが自然に溶けこんでいます。マラソン大会の沿道でマラカスを振っていそう。'},
+    {min:11, name:'けつまら中級者',   pct:'上位 30%',  c:'バランス型。けつまらとの付き合い方がちょうどいい、いちばん健全な人。'},
+    {min:9,  name:'けつまら見習い',   pct:'上位 50%',  c:'ちょうど真ん中。けつまらの世界の入口に立っています。ここからが本番です。'},
+    {min:6,  name:'けつまらビギナー', pct:'上位 70%',  c:'まだけつまらに出会って日が浅い様子。まずはマラカスを1本買うところから。'},
+    {min:3,  name:'けつまら未経験者', pct:'上位 88%',  c:'けつまらとはほぼ無縁の人生。でも、それはそれで平和です。'},
+    {min:0,  name:'非けつまら民',     pct:'下位 12%',  c:'けつまらを完全に拒絶する、ある意味でいちばんレアな存在。逆にすごい。'}
+  ];
+
+  const $ = id => document.getElementById(id);
+  let answers = [], idx = 0, userName = '';
+
+  function show(id){
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+    window.scrollTo(0,0);
+  }
+
+  function renderQ(){
+    const q = QS[idx];
+    $('count').textContent = `${idx+1} / ${QS.length}`;
+    $('barFill').style.width = (idx / QS.length * 100) + '%';
+    $('qno').textContent = 'Q' + (idx+1);
+    $('qtext').textContent = q.q;
+    $('qsub').textContent = q.sub;
+    $('back').disabled = idx === 0;
+    $('opts').innerHTML = q.a.map((t,i) =>
+      `<button class="opt${answers[idx]===4-i?' sel':''}" data-v="${4-i}"><span class="dot"></span>${t}</button>`).join('');
+  }
+
+  $('opts').addEventListener('click', e => {
+    const b = e.target.closest('.opt'); if(!b) return;
+    answers[idx] = +b.dataset.v;
+    b.classList.add('sel');
+    setTimeout(() => {
+      if(idx < QS.length - 1){ idx++; renderQ(); }
+      else showResult();
+    }, 220);
+  });
+
+  $('back').addEventListener('click', () => { if(idx > 0){ idx--; renderQ(); } });
+
+  $('go').addEventListener('click', () => {
+    userName = $('name').value.trim() || 'あなた';
+    answers = []; idx = 0; renderQ(); show('s-q');
+  });
+  $('name').addEventListener('keydown', e => { if(e.key === 'Enter') $('go').click(); });
+
+  function showResult(){
+    const total = answers.reduce((a,b) => a + b, 0);
+    const lv = LV.find(l => total >= l.min);
+    const san = userName === 'あなた' ? 'あなた' : userName + 'さん';
+    $('who').textContent = `${san}のけつまらレベルは…`;
+    $('rank').textContent = lv.name;
+    $('pct').textContent = lv.pct;
+    $('comment').textContent = lv.c;
+    $('score').textContent = `けつまら力：${total} / 20`;
+    $('ladder').innerHTML = LV.map(l =>
+      `<li class="${l === lv ? 'me' : ''}"><span>${l.name}</span><span>${l.pct}</span></li>`).join('');
+    $('copied').textContent = '';
+    show('s-result');
+  }
+
+  $('copy').addEventListener('click', async () => {
+    const lv = $('rank').textContent, pct = $('pct').textContent;
+    const san = userName === 'あなた' ? '私' : userName;
+    const text = `${san}のけつまらレベルは「${lv}」（${pct}）でした！\n${location.href.split('#')[0]}`;
+    try{ await navigator.clipboard.writeText(text); $('copied').textContent = 'コピーしました！LINEなどに貼りつけてね'; }
+    catch(_){ $('copied').textContent = 'コピーできませんでした。画面のスクショで送ってね'; }
+  });
+
+  $('retry').addEventListener('click', () => { show('s-start'); });
+}
+</script>
+</body>
+</html>

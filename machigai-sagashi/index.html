@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>のどかな村のまちがいさがし</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 子ども向けパズル本のように明るく無邪気 — 油断させるための見た目
+   IDEA: 雑誌の「まちがいさがし」ページ。2枚の絵が並ぶ
+   PICTURE: 丘の上の家・木・花の村の絵（左右で5か所ちがう）
+   COLOUR and TYPE: 空色・若草色・たまご色、文字は丸ゴシック M PLUS Rounded
+   LAYOUT: 小さめのタイトルと点数、その下に2枚の絵、最後に仕掛ける人用の設定 */
+:root{color-scheme:light;--bg:#fff7e0;--ink:#3a2e1f;--sky:#bfe6ff;--leaf:#6cbf4a;--accent:#ff7a59;--card:#ffffff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{user-select:none;-webkit-tap-highlight-color:transparent;font-size:clamp(28px,4.5vw,44px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance}
+.sub{margin:6px 0 0;font-size:16px}
+.stats{display:flex;gap:10px;flex-wrap:wrap}
+.pill{background:var(--card);border:3px solid var(--ink);border-radius:999px;padding:6px 16px;font-weight:800;font-size:18px;white-space:nowrap}
+.pill b{color:var(--accent)}
+.board{position:relative;margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pic{position:relative;background:var(--card);border:4px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 6px 0 var(--ink)}
+.pic svg{display:block;width:100%;aspect-ratio:4/3;cursor:crosshair;touch-action:manipulation}
+.tag{position:absolute;left:10px;top:8px;background:var(--ink);color:#fff;border-radius:8px;padding:2px 10px;font-size:14px;font-weight:800;pointer-events:none}
+.start{position:absolute;inset:-6px;z-index:5;display:grid;place-items:center;background:rgba(255,247,224,.88);border-radius:20px;text-align:center;padding:20px}
+.start p{margin:0 0 14px;font-size:17px}
+button{font:inherit;font-weight:800;font-size:20px;min-height:48px;padding:8px 28px;border-radius:999px;border:3px solid var(--ink);background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ink)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #2a7fff;outline-offset:3px}
+.msg{min-height:1.6em;margin:16px 0 0;font-weight:800;font-size:18px;text-align:center}
+details{margin-top:26px;background:var(--card);border:2px dashed #b9a98c;border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800;min-height:28px}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}
+select,input[type=number]{font:inherit;font-size:16px;min-height:44px;padding:4px 10px;border-radius:10px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+input[type=number]{width:6em}
+label{display:flex;gap:8px;align-items:center}
+input[type=checkbox]{width:22px;height:22px}
+.note{font-size:14px;margin:12px 0 0;color:#6b5a40}
+/* 驚かし画面 */
+#scare{position:fixed;inset:0;z-index:99;background:#000;display:none;place-items:center;overflow:hidden}
+#scare.on{display:grid}
+#scare svg{width:min(118vw,118vh);height:min(118vw,118vh);animation:lunge .35s cubic-bezier(.2,1.6,.4,1) both,shake .07s linear .35s infinite}
+#scare .flash{position:absolute;inset:0;background:#fff;animation:flash .25s steps(2) 3;opacity:0;pointer-events:none}
+@keyframes lunge{from{transform:scale(.3)}to{transform:scale(1.08)}}
+@keyframes shake{0%{transform:scale(1.08) translate(0,0)}25%{transform:scale(1.1) translate(-9px,6px) rotate(-1deg)}50%{transform:scale(1.07) translate(8px,-7px)}75%{transform:scale(1.1) translate(-6px,-5px) rotate(1deg)}}
+@keyframes flash{0%{opacity:.9}100%{opacity:0}}
+#after{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:#1a0505;color:#fff;text-align:center;padding:24px}
+#after.on{display:grid}
+#after h2{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:0 0 10px}
+#after p{font-size:17px;margin:0 0 20px}
+@media(max-width:600px){.board{grid-template-columns:minmax(0,1fr);gap:12px}.pill{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#scare svg{animation:none}#scare .flash{animation:none}}
+</style>
+</head>
+<body>
+<main class="band">
+  <header>
+    <div>
+      <h1>のどかな村のまちがいさがし</h1>
+      <p class="sub">左と右の絵には<strong>5つ</strong>ちがうところがあります。見つけたらタップ！</p>
+    </div>
+    <div class="stats">
+      <span class="pill">見つけた <b id="found">0</b> / 5</span>
+      <span class="pill">のこり <b id="time">60</b> 秒</span>
+    </div>
+  </header>
+
+  <div class="board" id="board">
+    <div class="pic"><span class="tag">A</span><svg id="picA" viewBox="0 0 400 300" aria-label="絵A"></svg></div>
+    <div class="pic"><span class="tag">B</span><svg id="picB" viewBox="0 0 400 300" aria-label="絵B"></svg></div>
+    <div class="start" id="start">
+      <div>
+        <p>音が出ます。じっくり見てね！<br>まちがいをタップすると○がつきます。</p>
+        <button id="go">スタート</button>
+      </div>
+    </div>
+  </div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+
+  <details id="secret" hidden>
+    <summary>しかける人用の設定（もう一度タイトルを5回タップで隠れます）</summary>
+    <div class="row">
+      <label>出るタイミング
+        <select id="mode">
+          <option value="finds">○を何個か見つけたあと</option>
+          <option value="time">スタートから何秒かたったあと</option>
+        </select>
+      </label>
+      <label><span id="nLabel">個数</span> <input type="number" id="n" min="1" max="5" value="3"></label>
+      <label><input type="checkbox" id="snd" checked> 叫び声を鳴らす</label>
+      <label><input type="checkbox" id="fs" checked> 全画面にする</label>
+    </div>
+    <p class="note">驚かす画面は約2.5秒。心臓の弱い人や小さい子にはやらないでください。</p>
+  </details>
+</main>
+
+<div id="scare" aria-hidden="true">
+  <svg viewBox="0 0 400 400">
+    <defs>
+      <radialGradient id="bgr" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#3a0000"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <radialGradient id="skin" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#e9e3d3"/><stop offset=".7" stop-color="#9d958a"/><stop offset="1" stop-color="#3b3530"/></radialGradient>
+      <filter id="warp"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="26"/></filter>
+      <radialGradient id="glow"><stop offset="0" stop-color="#ff2a1a"/><stop offset="1" stop-color="#ff2a1a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="400" height="400" fill="url(#bgr)"/>
+    <g filter="url(#warp)">
+      <path d="M200 30C300 30 330 120 322 210C314 300 270 392 200 392C128 392 84 300 78 212C70 118 100 30 200 30Z" fill="url(#skin)"/>
+      <ellipse cx="148" cy="170" rx="40" ry="52" fill="#1a1412" opacity=".7"/>
+      <ellipse cx="256" cy="164" rx="36" ry="56" fill="#1a1412" opacity=".7"/>
+      <ellipse cx="150" cy="172" rx="30" ry="40" fill="#000"/>
+      <ellipse cx="254" cy="166" rx="26" ry="44" fill="#000"/>
+      <circle cx="152" cy="176" r="14" fill="url(#glow)"/><circle cx="152" cy="176" r="3.5" fill="#ffd0c0"/>
+      <circle cx="252" cy="170" r="12" fill="url(#glow)"/><circle cx="252" cy="170" r="3" fill="#ffd0c0"/>
+      <path d="M190 210l-12 44h28z" fill="#2a2320" opacity=".8"/>
+      <ellipse cx="200" cy="318" rx="56" ry="66" fill="#000"/>
+      <path d="M146 290l10 20 9-18 10 22 9-22 8 24 8-24 9 22 9-22 10 20 10-22v-8H146z" fill="#e8e0c8"/>
+      <path d="M152 352l9-18 9 16 10-20 9 20 10-20 9 20 10-18 9 18 8-14v16H152z" fill="#d8ceb0"/>
+      <path d="M140 210c-2 30 6 50 0 90M262 208c4 26-4 56 4 84" stroke="#7a0000" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M118 100l30 30-8 22M290 92l-20 26 12 10M200 40l6 40-10 20" stroke="#4b403a" stroke-width="2.5" fill="none"/>
+    </g>
+  </svg>
+  <div class="flash"></div>
+</div>
+
+<div id="after">
+  <div>
+    <h2>ドッキリ大成功！</h2>
+    <p>まちがいさがしは、ただのワナでした。</p>
+    <button id="again">もう一回しかける</button>
+  </div>
+</div>
+
+<script>
+{
+  const W = 400;
+  // まちがいの場所（中心x, 中心y, 当たり判定の半径）
+  const diffs = [
+    {x:340, y:55,  r:40, name:'太陽の光'},
+    {x:148, y:112, r:24, name:'えんとつ'},
+    {x:296, y:120, r:18, name:'りんご'},
+    {x:230, y:250, r:20, name:'花の色'},
+    {x:220, y:68,  r:22, name:'鳥'}
+  ];
+
+  function scene(isA){
+    const rays = isA ? Array.from({length:8},(_,i)=>{
+      const a = i*Math.PI/4, x1 = 340+Math.cos(a)*32, y1 = 55+Math.sin(a)*32, x2 = 340+Math.cos(a)*44, y2 = 55+Math.sin(a)*44;
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffb703" stroke-width="5" stroke-linecap="round"/>`;
+    }).join('') : '';
+    const apples = [[262,125],[285,152]].concat(isA ? [[296,120]] : [])
+      .map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#e63946"/><circle cx="${x-2}" cy="${y-2}" r="2" fill="#fff" opacity=".6"/>`).join('');
+    const flowers = [[40,'#ff6fae'],[190,'#ffd23f'],[230,isA?'#ff4d4d':'#4d7bff'],[365,'#c77dff']]
+      .map(([x,c])=>`<path d="M${x} 270v-18" stroke="#3f8f2b" stroke-width="3"/>
+        <g fill="${c}"><circle cx="${x-6}" cy="250" r="5"/><circle cx="${x+6}" cy="250" r="5"/><circle cx="${x}" cy="244" r="5"/><circle cx="${x}" cy="256" r="5"/></g>
+        <circle cx="${x}" cy="250" r="3.5" fill="#fff3b0"/>`).join('');
+    const fence = Array.from({length:6},(_,i)=>`<rect x="${196+i*14}" y="200" width="8" height="26" rx="3" fill="#f4e1c1" stroke="#8b6b45"/>`).join('');
+    return `
+      <defs><linearGradient id="sk${isA?'a':'b'}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#e2f5ff"/></linearGradient></defs>
+      <rect width="400" height="300" fill="url(#sk${isA?'a':'b'})"/>
+      ${rays}<circle cx="340" cy="55" r="24" fill="#ffd23f"/>
+      <g fill="#fff"><ellipse cx="110" cy="62" rx="40" ry="16"/><circle cx="96" cy="54" r="16"/><circle cx="122" cy="48" r="19"/></g>
+      ${isA ? '<path d="M210 70q5-7 10 0q5-7 10 0" stroke="#3a2e1f" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : ''}
+      <ellipse cx="300" cy="230" rx="190" ry="60" fill="#8fd16b"/>
+      <ellipse cx="80" cy="235" rx="170" ry="50" fill="#7cc65a"/>
+      <rect y="225" width="400" height="75" fill="#6cbf4a"/>
+      ${isA ? '<rect x="140" y="96" width="16" height="34" fill="#a0522d" stroke="#5b2e14" stroke-width="2"/>' : ''}
+      <rect x="62" y="140" width="106" height="82" fill="#fff1d6" stroke="#5b2e14" stroke-width="2.5"/>
+      <polygon points="50,142 115,92 180,142" fill="#e76f51" stroke="#5b2e14" stroke-width="2.5" stroke-linejoin="round"/>
+      <rect x="100" y="182" width="28" height="40" rx="3" fill="#8b5a2b" stroke="#5b2e14" stroke-width="2"/>
+      <circle cx="122" cy="203" r="2.5" fill="#ffd23f"/>
+      <rect x="72" y="156" width="22" height="20" fill="#bfe6ff" stroke="#5b2e14" stroke-width="2"/>
+      <path d="M83 156v20M72 166h22" stroke="#5b2e14" stroke-width="2"/>
+      <rect x="138" y="156" width="20" height="20" fill="#bfe6ff" stroke="#5b2e14" stroke-width="2"/>
+      ${fence}
+      <rect x="270" y="150" width="18" height="72" rx="4" fill="#8b5a2b"/>
+      <g fill="#3fa34d"><circle cx="279" cy="132" r="40"/><circle cx="252" cy="148" r="24"/><circle cx="306" cy="146" r="24"/></g>
+      ${apples}${flowers}
+      <g class="marks"></g>`;
+  }
+
+  const A = document.getElementById('picA'), B = document.getElementById('picB');
+  A.innerHTML = scene(true); B.innerHTML = scene(false);
+
+  const $ = id => document.getElementById(id);
+  let found = new Set(), timeLeft = 60, timer = null, playing = false, scared = false, ctx = null, scareTimer = null;
+
+  function mark(svg, d, ok){
+    const g = svg.querySelector('.marks');
+    if(ok){
+      g.insertAdjacentHTML('beforeend', `<circle cx="${d.x}" cy="${d.y}" r="${d.r-4}" fill="none" stroke="#ff2d55" stroke-width="5"/>`);
+    }else{
+      const el = document.createElementNS('http://www.w3.org/2000/svg','text');
+      el.setAttribute('x', d.x); el.setAttribute('y', d.y+10); el.setAttribute('text-anchor','middle');
+      el.setAttribute('font-size','30'); el.setAttribute('font-weight','800'); el.setAttribute('fill','#2a7fff');
+      el.textContent = '×'; g.appendChild(el); setTimeout(()=>el.remove(), 600);
+    }
+  }
+
+  function onClick(e){
+    if(!playing || scared) return;
+    const svg = e.currentTarget, r = svg.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * 300;
+    const i = diffs.findIndex((d,k)=>!found.has(k) && Math.hypot(d.x-x, d.y-y) < d.r);
+    if(i < 0){ mark(svg, {x, y}, false); return; }
+    found.add(i); mark(A, diffs[i], true); mark(B, diffs[i], true);
+    $('found').textContent = found.size;
+    $('msg').textContent = `「${diffs[i].name}」発見！ あと${5-found.size}つ`;
+    if($('mode').value === 'finds' && found.size >= +$('n').value) armScare(1200 + Math.random()*1500);
+    else if(found.size === 5) end('全部見つけた！すごい！');
+  }
+  A.addEventListener('click', onClick); B.addEventListener('click', onClick);
+
+  function armScare(ms){
+    if(scareTimer || scared) return;
+    $('msg').textContent = 'あと少し… よーく見て…';
+    scareTimer = setTimeout(scare, ms);
+  }
+
+  function scream(){
+    if(!ctx || !$('snd').checked) return;
+    const t = ctx.currentTime, len = 2.2;
+    // ザーッという雑音
+    const buf = ctx.createBuffer(1, ctx.sampleRate*len, ctx.sampleRate), data = buf.getChannelData(0);
+    for(let i=0;i<data.length;i++) data[i] = Math.random()*2-1;
+    const noise = ctx.createBufferSource(); noise.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1600; bp.Q.value = .8;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(.9, t); ng.gain.exponentialRampToValueAtTime(.01, t+len);
+    noise.connect(bp).connect(ng).connect(ctx.destination); noise.start(t);
+    // キーッという叫び声（2本ずらして不気味に）
+    [1, 1.06].forEach(m=>{
+      const o = ctx.createOscillator(), g = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(1300*m, t); o.frequency.exponentialRampToValueAtTime(380*m, t+len);
+      lfo.frequency.value = 11; lg.gain.value = 70; lfo.connect(lg).connect(o.frequency);
+      g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.01, t+len);
+      o.connect(g).connect(ctx.destination); o.start(t); lfo.start(t); o.stop(t+len); lfo.stop(t+len);
+    });
+  }
+
+  function scare(){
+    scared = true; playing = false; clearInterval(timer);
+    const s = $('scare'); s.classList.add('on');
+    const f = s.querySelector('.flash'); f.style.animation = 'none'; void f.offsetWidth; f.style.animation = '';
+    const svg = s.querySelector('svg'); svg.style.animation = 'none'; void svg.offsetWidth; svg.style.animation = '';
+    scream();
+    setTimeout(()=>{ s.classList.remove('on'); $('after').classList.add('on'); }, 2500);
+  }
+
+  function end(text){
+    playing = false; clearInterval(timer); $('msg').textContent = text;
+    $('start').style.display = ''; $('go').textContent = 'もう一回';
+  }
+
+  function reset(){
+    found.clear(); scared = false; clearTimeout(scareTimer); scareTimer = null; timeLeft = 60;
+    $('found').textContent = 0; $('time').textContent = timeLeft; $('msg').textContent = '';
+    A.querySelector('.marks').innerHTML = ''; B.querySelector('.marks').innerHTML = '';
+  }
+
+  $('go').addEventListener('click', ()=>{
+    reset();
+    try{ ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); }catch(_){ ctx = null; }
+    if($('fs').checked){ try{ const p = document.documentElement.requestFullscreen?.(); p && p.catch(()=>{}); }catch(_){} }
+    $('start').style.display = 'none'; playing = true;
+    if($('mode').value === 'time') armScare(Math.max(3, +$('n').value) * 1000);
+    timer = setInterval(()=>{
+      timeLeft--; $('time').textContent = timeLeft;
+      if(timeLeft <= 0){ clearTimeout(scareTimer); scareTimer = null; end('時間切れ！ ざんねん…'); }
+    }, 1000);
+  });
+
+  $('again').addEventListener('click', ()=>{
+    $('after').classList.remove('on');
+    try{ document.fullscreenElement && document.exitFullscreen(); }catch(_){}
+    reset(); $('start').style.display = ''; $('go').textContent = 'スタート';
+  });
+
+  // タイトルを2秒以内に5回タップすると設定欄が出る／隠れる
+  let taps = 0, tapTimer = null;
+  document.querySelector('h1').addEventListener('click', ()=>{
+    taps++; clearTimeout(tapTimer); tapTimer = setTimeout(()=>{ taps = 0; }, 2000);
+    if(taps >= 5){
+      taps = 0; const s = $('secret');
+      s.hidden = !s.hidden; if(!s.hidden){ s.open = true; s.scrollIntoView({behavior:'smooth', block:'center'}); }
+    }
+  });
+
+  $('mode').addEventListener('change', ()=>{
+    const t = $('mode').value === 'time';
+    $('nLabel').textContent = t ? '秒数' : '個数';
+    $('n').max = t ? 55 : 5; $('n').min = t ? 3 : 1; $('n').value = t ? 15 : 3;
+  });
+}
+</script>
+</body>
+</html>

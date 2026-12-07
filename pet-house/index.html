@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ドットペットハウス</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 自分で描いた相棒と暮らす、ゆるくてやりこめる箱庭
+   IDEA: ドット絵のドールハウス
+   PICTURE: 横長の部屋の断面。かべ・ゆか・家具・ペットが全部ドット
+   COLOUR and TYPE: クリーム地にトマト色、コインは金色。DotGothic16だけ
+   LAYOUT: 上にコインとタブ、まん中に部屋、下に操作パネル。ミニゲームは全画面 */
+:root{color-scheme:light dark;--bg:light-dark(#fff6ea,#1e1a26);--panel:light-dark(#ffffff,#2b2536);--ink:light-dark(#2b2236,#f6eee6);--sub:light-dark(#7b6f80,#b8acbb);--line:light-dark(#2b2236,#0d0b12);--acc:#ff5a4e;--gold:#ffc83d;--soft:light-dark(#fbeedf,#3a3246)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "DotGothic16",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:640px;margin:0 auto;padding:10px 12px 50px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:2px 0 8px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:400}
+.coin{background:var(--gold);color:#2b2236;border:3px solid var(--line);border-radius:999px;padding:2px 12px;white-space:nowrap;font-size:17px}
+.coin i{display:inline-block;width:14px;height:14px;border-radius:50%;background:#fff3b0;border:2px solid #b88400;margin-right:6px;vertical-align:-2px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.tabs button{min-height:42px;font-size:15px;padding:2px;box-shadow:0 3px 0 var(--line)}
+.tabs button.on{background:var(--acc);color:#fff}
+button{font:inherit;min-height:46px;border-radius:12px;border:3px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--line);font-size:16px;padding:6px 10px}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+button:disabled{opacity:.45;transform:none}
+button.pri{background:var(--acc);color:#fff}
+button.need{background:#ffe066;color:#2b2236}
+button:focus-visible,input:focus,textarea:focus{outline:3px solid #3a8bff;outline-offset:2px}
+.room{border:4px solid var(--line);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 6px 0 var(--line);position:relative}
+.room canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.rnav{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:10px}
+.rnav[hidden]{display:none}.rnav button{min-height:38px;padding:2px 14px;box-shadow:0 3px 0 var(--line)}
+.msg{text-align:center;min-height:1.7em;margin:10px 0 2px}
+.panel{background:var(--panel);border:3px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.panel h2{font-size:18px;font-weight:400;margin:0 0 10px}
+.meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.meter{display:flex;justify-content:space-between;gap:8px}
+.hearts{color:var(--acc);white-space:nowrap;letter-spacing:1px}.hearts .e{color:light-dark(#e3d6cb,#4d4459)}
+.lv{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.xp{flex:1;height:12px;border:2px solid var(--line);border-radius:9px;overflow:hidden;background:var(--soft)}.xp i{display:block;height:100%;background:var(--acc)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.grid3 button small{display:block;font-size:12px;opacity:.75;line-height:1}
+.sub{color:var(--sub);font-size:14px}
+.sec{display:none}.sec.on{display:block}
+input[type=text],textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:3px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{height:76px;resize:none;font-size:12px;word-break:break-all}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.row .lb{width:5.5em;flex:none}
+/* キャラ */
+canvas.paint{width:100%;height:auto;display:block;border:3px solid var(--line);border-radius:8px;touch-action:none;image-rendering:pixelated;cursor:crosshair}
+.edtop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:12px}
+.prev{border:3px solid var(--line);border-radius:8px;width:96px;height:96px;image-rendering:pixelated;background:#fff1c9;display:block}
+.pal{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:12px 0}
+.sw{min-height:36px;border-radius:8px;padding:0;box-shadow:none}
+.sw.on{outline:3px solid var(--acc);outline-offset:2px}
+.sw.clear{background:repeating-conic-gradient(#ccc 0 25%,#fff 0 50%) 0 0/12px 12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px}.tools button{flex:1 1 auto;min-height:42px;font-size:15px;box-shadow:0 3px 0 var(--line)}
+.tools button.on{background:var(--ink);color:var(--bg)}
+.pt{min-height:38px;padding:2px 10px;font-size:14px;box-shadow:none}
+.pt.on{background:var(--ink);color:var(--bg)}
+label.ck{display:flex;align-items:center;gap:8px;font-size:15px;min-height:40px}
+label.ck input{width:22px;height:22px}
+/* 家具の一覧 */
+.items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.items button{padding:4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:72px;line-height:1.2;box-shadow:0 3px 0 var(--line)}
+.items button.on{background:#ffe066;color:#2b2236}
+.thumb{width:44px;height:28px;object-fit:contain;image-rendering:pixelated}
+.shop{display:grid;gap:10px}
+.si{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:2px dashed var(--soft);padding-top:10px}
+.si:first-child{border-top:0;padding-top:0}
+.si canvas{width:56px;height:44px;image-rendering:pixelated;background:var(--soft);border-radius:8px;object-fit:contain}
+.si b{display:block;font-weight:400}
+.si .pr{font-size:14px;color:var(--sub)}
+.si button{min-height:40px;padding:2px 12px;font-size:15px;box-shadow:0 3px 0 var(--line)}
+.got{color:#2aa35a}
+.cs{width:36px;height:36px;min-height:0;border-radius:50%;padding:0;box-shadow:none}
+.cs.on{outline:3px solid var(--acc);outline-offset:2px}
+/* あそぶ */
+.games{display:grid;gap:12px}
+.game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.game b{display:block;font-size:19px;font-weight:400}
+/* ともだち・アルバム */
+.fr{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;border-top:2px dashed var(--soft);padding:12px 0}
+.fr:first-child{border-top:0}
+.fr canvas{width:56px;height:56px;image-rendering:pixelated;background:var(--soft);border-radius:10px}
+.fr .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fr .bt button{min-height:38px;font-size:14px;padding:2px 10px;box-shadow:0 3px 0 var(--line)}
+.visit{background:#ffe066;color:#2b2236;border:3px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.visit[hidden]{display:none}
+.ok{color:var(--acc);min-height:1.4em;font-size:14px;margin-top:6px}
+.dead{text-align:center}
+.dead canvas{width:96px;height:96px;image-rendering:pixelated;filter:grayscale(1);opacity:.7}
+.toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#2b2236;color:#fff;border:3px solid var(--gold);border-radius:14px;padding:8px 16px;z-index:20;max-width:92vw;text-align:center;transition:opacity .3s}
+.toast[hidden]{display:none}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:30}.dlg[hidden]{display:none}
+.dlg .panel{width:min(420px,100%)}
+/* ミニゲーム画面 */
+.mg{position:fixed;inset:0;background:#1e1a26;z-index:15;display:flex;flex-direction:column;color:#fff}
+.mg[hidden]{display:none}
+.mgh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 12px 8px}
+.mgh button{min-height:40px;padding:2px 12px;font-size:15px;box-shadow:0 3px 0 #000;border-color:#000}
+.mgs{font-size:26px;line-height:1}
+.mgb{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:0 8px 8px}
+.mgb canvas{height:100%;max-width:100%;aspect-ratio:9/16;object-fit:contain;display:block;border-radius:12px;touch-action:none;image-rendering:pixelated}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;width:min(92vw,420px)}
+.pad{aspect-ratio:1;border-radius:24px;border:4px solid #000;box-shadow:0 6px 0 #000;min-height:0;filter:brightness(.6);transition:filter .08s}
+.pad.lit{filter:brightness(1.25);transform:scale(.97)}
+.ord{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.ord canvas{width:96px;height:96px;aspect-ratio:auto;height:96px;image-rendering:pixelated}
+.ordmsg{font-size:20px;min-height:1.5em;text-align:center}
+.sortbtn{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:0 12px calc(env(safe-area-inset-bottom) + 14px)}
+.sortbtn[hidden]{display:none}
+.sortbtn button{min-height:84px;font-size:34px;border-color:#000;box-shadow:0 5px 0 #000;color:#2b2236;touch-action:none}
+.res{position:absolute;inset:0;display:grid;place-items:center;background:#0009;padding:16px}
+.res[hidden]{display:none}
+.res .panel{color:var(--ink);text-align:center;width:min(360px,100%)}
+.big{font-size:56px;line-height:1.1}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><h1>ドットペットハウス</h1><span class="coin"><i></i><span id="coins">0</span></span></div>
+ <nav class="tabs" id="tabs">
+  <button data-t="home" class="on">へや</button><button data-t="play">あそぶ</button><button data-t="shop">ショップ</button><button data-t="deco">かざる</button>
+  <button data-t="friend">ともだち</button><button data-t="chara">キャラ</button><button data-t="album">アルバム</button><button data-t="help">あそびかた</button>
+ </nav>
+ <div class="visit" id="visitBar" hidden></div>
+ <div id="roomWrap">
+  <div class="room"><canvas id="room" width="576" height="360" aria-label="部屋とペット"></canvas></div>
+  <div class="rnav" id="rnav" hidden><button id="rPrev">◀</button><span id="rName"></span><button id="rNext">▶</button></div>
+  <p class="msg" id="msg" aria-live="polite"></p>
+ </div>
+
+ <!-- へや -->
+ <section class="sec on" id="sec-home">
+  <div class="panel" id="welcome" hidden>
+   <h2>ようこそ！</h2>
+   <p>まずはペットをつくろう。ドットで描いても、手持ちの絵や写真を取りこんでもOK。</p>
+   <button class="pri" id="startB" style="width:100%">キャラをつくる</button>
+  </div>
+  <div class="panel dead" id="deadBox" hidden></div>
+  <div id="care" hidden>
+   <div class="panel">
+    <div class="meters" id="meters"></div>
+    <div class="lv"><span id="lvTag"></span><span class="xp"><i id="xpBar"></i></span></div>
+    <p class="sub" id="ageTag" style="margin:6px 0 0"></p>
+   </div>
+   <div class="grid3" id="acts">
+    <button data-a="meal">ごはん<small>5コイン</small></button><button data-a="snack">おやつ<small>15コイン</small></button><button data-a="play">あそぶ<small>ボール</small></button>
+    <button data-a="bath">そうじ<small>&nbsp;</small></button><button data-a="sleep">ねる<small>&nbsp;</small></button><button data-a="med">おくすり<small>20コイン</small></button>
+   </div>
+   <p class="sub" style="margin-top:12px">ペットをタップすると、なでてあげられるよ。</p>
+  </div>
+ </section>
+
+ <!-- あそぶ -->
+ <section class="sec" id="sec-play">
+  <div class="panel games">
+   <div class="game"><div><b>ぷっぷフライト</b><span class="sub">タップでおならジャンプ。くぐった数×5コイン<br>ベスト <span id="bPuppu">0</span></span></div><button class="pri" data-g="puppu">あそぶ</button></div>
+   <div class="game"><div><b>じゅんばんおぼえ</b><span class="sub">光った順番をおぼえてタップ。おぼえた数×10コイン<br>ベスト <span id="bOrder">0</span></span></div><button class="pri" data-g="order">あそぶ</button></div>
+   <div class="game"><div><b>30秒ふりわけタワー</b><span class="sub">いちばん下を同じ仲間の方へ。ふりわけた数×1コイン<br>ベスト <span id="bSort">0</span></span></div><button class="pri" data-g="sort">あそぶ</button></div>
+  </div>
+ </section>
+
+ <!-- ショップ -->
+ <section class="sec" id="sec-shop">
+  <div class="panel"><h2>家の拡張</h2><div class="shop" id="shopHouse"></div></div>
+  <div class="panel"><h2>ふつうの家具</h2><div class="shop" id="shopBase"></div></div>
+  <div class="panel"><h2>お城シリーズ（超高級）</h2><div class="shop" id="shopCastle"></div></div>
+  <div class="panel"><h2>限定家具（買えません）</h2><div class="shop" id="shopLimited"></div></div>
+ </section>
+
+ <!-- かざる -->
+ <section class="sec" id="sec-deco">
+  <div class="panel">
+   <h2>家具をおく</h2>
+   <p class="sub" style="margin-top:-4px">持っている家具をえらんで、部屋をタップ。「しまう」でタップした家具を持ち物にもどすよ。</p>
+   <div class="items" id="items"></div>
+  </div>
+  <div class="panel">
+   <h2>かべとゆか（この部屋）</h2>
+   <div class="row"><span class="lb">かべの色</span><span id="wc"></span></div>
+   <div class="row"><span class="lb">かべの柄</span><span id="wp"></span></div>
+   <div class="row"><span class="lb">ゆかの色</span><span id="fc"></span></div>
+   <div class="row"><span class="lb">ゆかの柄</span><span id="fp"></span></div>
+  </div>
+ </section>
+
+ <!-- ともだち -->
+ <section class="sec" id="sec-friend">
+  <div class="panel">
+   <h2>友だちを家にまねく</h2>
+   <p class="sub" style="margin-top:-4px">リンクを送ると、友だちがあなたの家に遊びに来られるよ。家やキャラを変えたら、もう一度送ってね。</p>
+   <textarea id="myLink" readonly></textarea>
+   <div class="row"><button class="pri" id="copyLink" style="flex:1">リンクをコピー</button><a id="lineBtn" href="#" style="flex:1"><button style="width:100%;background:#06c755;color:#fff" tabindex="-1">LINEで送る</button></a></div>
+   <div class="ok" id="copyMsg"></div>
+  </div>
+  <div class="panel">
+   <h2>もらったリンクを入れる</h2>
+   <textarea id="codeIn" placeholder="友だちから届いたリンクを貼りつけ"></textarea>
+   <div class="row"><button id="codeGo" style="flex:1">遊びに行く</button></div>
+   <div class="ok" id="codeMsg"></div>
+  </div>
+  <div class="panel"><h2>ともだち帳</h2><div id="friends"></div></div>
+ </section>
+
+ <!-- キャラ -->
+ <section class="sec" id="sec-chara">
+  <div class="panel">
+   <h2 id="charaTitle">キャラをつくる（32×32ドット）</h2>
+   <div class="edtop">
+    <canvas class="prev" id="prev" width="96" height="96" aria-label="できあがりの見本"></canvas>
+    <div><input type="text" id="nm2" maxlength="8" placeholder="なまえ" autocomplete="off"></div>
+   </div>
+   <canvas class="paint" id="paint" width="320" height="320" aria-label="ドット絵をかくところ"></canvas>
+   <div class="pal" id="pal"></div>
+   <div class="tools" id="tools">
+    <button data-tool="pen" class="on">ペン</button><button data-tool="fill">バケツ</button><button data-tool="erase">けしゴム</button>
+    <button id="mirror">左右対称：オフ</button><button id="undo">もどす</button>
+   </div>
+   <div class="row"><span class="sub">お手本：</span><button class="pt" data-tpl="blob">まる</button><button class="pt" data-tpl="cat">ねこ</button><button class="pt" data-tpl="ghost">おばけ</button><button class="pt" data-tpl="blank">まっしろ</button></div>
+   <div class="panel" style="margin-top:12px;background:var(--soft)">
+    <b style="font-weight:400">絵や写真を取りこむ</b>
+    <p class="sub" style="margin:2px 0 6px">取りこんだ絵を32×32のドット絵に自動で変えるよ。そのあと手で直せる。</p>
+    <label class="ck"><input type="checkbox" id="bgCut" checked>背景をとる（まわりと同じ色を透明にする）</label>
+    <input type="file" id="file" accept="image/*" hidden>
+    <button id="importB" style="width:100%;margin-top:6px">画像をえらぶ</button>
+   </div>
+   <div class="row"><button class="pri" id="saveChara" style="flex:1">このキャラにする</button></div>
+  </div>
+ </section>
+
+ <!-- アルバム -->
+ <section class="sec" id="sec-album">
+  <div class="panel"><h2>おもいでアルバム</h2><div id="album"></div></div>
+ </section>
+
+ <!-- あそびかた -->
+ <section class="sec" id="sec-help">
+  <div class="panel">
+   <h2>あそびかた</h2>
+   <p class="sub">時間がたつと、おなか・きげん・げんきが減ります（ページを閉じていても進むよ）。ごはんとおやつはコインで買います。コインはミニゲームでかせごう。</p>
+   <p class="sub">お世話やミニゲームで「なかよしレベル」が上がります。レベル20で「復活のたまご」がもらえるよ。</p>
+   <p class="sub">おなかが0のまま、だいたい3日ほうっておくと、ペットは死んでしまいます。コインや家具はそのまま残るので、新しいキャラを描いてまた育てられます。歴代のキャラはアルバムで見られるよ。</p>
+   <p class="sub">限定家具は、いっしょにいた日数・レベル・ミニゲームの記録でもらえます。ショップの下のほうで条件を見てね。</p>
+   <div class="row"><button id="resetB" style="flex:1;box-shadow:none;border-style:dashed">データをぜんぶ消して、はじめから</button></div>
+  </div>
+ </section>
+</div>
+
+<!-- ミニゲーム -->
+<div class="mg" id="mg" hidden>
+ <div class="mgh"><button id="mgClose">やめる</button><span id="mgTitle"></span><span class="mgs" id="mgScore">0</span></div>
+ <div class="mgb" id="mgBody">
+  <canvas id="mgc" width="360" height="640"></canvas>
+  <div class="ord" id="ord" hidden>
+   <canvas id="ordPet" width="96" height="96"></canvas>
+   <div class="ordmsg" id="ordMsg"></div>
+   <div class="pads" id="pads">
+    <button class="pad" data-p="0" style="background:#ff5a4e" aria-label="赤"></button><button class="pad" data-p="1" style="background:#5ab4f0" aria-label="青"></button>
+    <button class="pad" data-p="2" style="background:#ffd93d" aria-label="黄"></button><button class="pad" data-p="3" style="background:#5cc35a" aria-label="緑"></button>
+   </div>
+  </div>
+  <div class="res" id="res" hidden><div class="panel"><div id="resBody"></div><div class="row"><button class="pri" id="again" style="flex:1">もう一回</button><button id="resBack" style="flex:1">もどる</button></div></div></div>
+ </div>
+ <div class="sortbtn" id="sortBtn" hidden><button id="sL">◀</button><button id="sR">▶</button></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+<div class="dlg" id="dlg" hidden><div class="panel"><p id="dlgText"></p><div class="row"><button class="pri" id="dlgYes" style="flex:1">はい</button><button id="dlgNo" style="flex:1">やめる</button></div></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PAL=[null,'#1d1a24','#ffffff','#9a96a8','#e8453c','#ff9a3c','#ffd93d','#5cc35a','#2bb3a3','#5ab4f0','#3a62d6','#8a5ad6','#ff8fb4','#f7c9a0','#9a5a34','#5a3420'];
+const WALLS=['#ffe3ec','#fff1c9','#dff3e4','#dcecff','#ece3ff','#ffffff','#ffd9c2','#3b3550'];
+const FLOORS=['#c98d5b','#e7c79a','#8a5a3b','#d7d2cc','#9ccfb0','#a9c4e8','#f2a7b8','#4a4458'];
+const WPAT=['むじ','しま','ドット','チェック'],FPAT=['むじ','木目','タイル','じゅうたん'];
+const RW=192,RH=120,WALLH=48,COLS=24,ROWS=15;
+// 家具：名前, 絵, 値段, 種類, ひらたい(ペットの下に描く), 限定の条件
+const IT=[
+{n:'しょくぶつ',p:60,c:'base',s:["...77...",".7.77.7.",".777777.","..7777..","...77...","..eeee..","..eeee..","...ee..."]},
+{n:'ランプ',p:80,c:'base',s:["..6666..",".666666.","66666666","...ff...","...ff...","...ff...","..ffff..",".ffffff."]},
+{n:'いす',p:60,c:'base',s:[".e......",".e......",".e......",".eeeeee.",".eeeeee.",".e....e.",".e....e.",".e....e."]},
+{n:'テーブル',p:150,c:'base',s:["eeeeeeeeeeeeeeee","ffffffffffffffff",".f............f.",".f............f.",".f............f.",".f............f.",".f............f.",".f............f."]},
+{n:'ベッド',p:300,c:'base',s:["e...............","e22222..........","e22222cccccccccc","eccccccccccccccc","eccccccccccccccc","eeeeeeeeeeeeeeee","e..............e","e..............e"]},
+{n:'テレビ',p:300,c:'base',s:["..1..1..","...11...","11111111","19999991","19992991","19999991","11111111",".1....1."]},
+{n:'まど',p:120,c:'base',s:["ffffffff","f999f99f","f929f99f","ffffffff","f999f99f","f999f92f","ffffffff"]},
+{n:'ポスター',p:50,c:'base',s:[".111111.",".1cccc1.",".1c66c1.",".1c66c1.",".1cccc1.",".1cccc1.",".111111."]},
+{n:'とけい',p:80,c:'base',s:["..1111..",".122221.","12212221","12211121","12222221",".122221.","..1111.."]},
+{n:'ラグ',p:100,c:'base',f:1,s:["..cccccccccccc..",".cc4c4c4c4c4c4c.",".c4c4c4c4c4c4cc.","..cccccccccccc.."]},
+{n:'本だな',p:200,c:'base',s:["ffffffff","f4a7c56f","f4a7c56f","ffffffff","f6c9b47f","f6c9b47f","ffffffff","f......f"]},
+{n:'ボール',p:30,c:'base',s:["..4444..",".422444.",".444444.",".444444.","..4444.."]},
+{n:'お花',p:70,c:'base',s:["..c..c..",".ccc6cc.","..c66c..","..c..c..","...7....","..9999..","..9999..","...99..."]},
+{n:'クッション',p:50,c:'base',s:[".cccccc.","cc2ccccc","cccccccc",".cccccc."]},
+{n:'赤じゅうたん',p:8000,c:'castle',f:1,s:["666666666666666666666666","644444444444444444444446","644444444444444444444446","644444444444444444444446","666666666666666666666666"]},
+{n:'シャンデリア',p:12000,c:'castle',s:[".......55.......",".......55.......","...6666666666...","..6.6.6..6.6.6..","..6.6.6..6.6.6..",".66666666666666.","..2..2....2..2..","..6..6....6..6.."]},
+{n:'よろい',p:15000,c:'castle',s:["..3333..",".333333.",".311113.",".333333.","..3333..",".333333.","33333333","33.33.33","33333333","3.3333.3","..3333..","..3..3..","..3..3..",".33..33."]},
+{n:'王様のベッド',p:25000,c:'castle',s:["6..............6","66............66","6466666666666646","6422222244444446","6422222244444446","6444444444444446","6444444444444446","6464646464646466","6666666666666666","6..............6"]},
+{n:'玉座',p:50000,c:'castle',s:["....6..6....","...666666...","...644446...","...644446...","...644446...","...644446...",".6.644446.6.",".6666666666.",".6444444446.",".6444444446.",".6666666666.",".6........6.",".6........6.",".66......66."]},
+{n:'写真立て',c:'lim',why:'いっしょに7日',s:[".eeeeee.",".e9999e.",".e9cc9e.",".e9cc9e.",".e7777e.",".eeeeee.","...ee..."]},
+{n:'記念ケーキ',c:'lim',why:'いっしょに30日',s:["..4..4..","..6..6..",".222222.",".2c2c2c.",".cccccc.","22222222","eeeeeeee"]},
+{n:'金のペット像',c:'lim',why:'いっしょに100日',s:["..6666..",".666666.",".656656.",".666666.",".655556.","..6666..",".666666.","66666666",".666666.","..6666..",".333333.","33333333"]},
+{n:'星のランプ',c:'lim',why:'レベル5',s:["...6....","..666...","6666666.",".66666..",".66.66..","...f....","...f....","..fff..."]},
+{n:'にじのラグ',c:'lim',why:'レベル10',f:1,s:["..444444444444..",".45555555555554.",".56666666666665.",".67777777777776.","..999999999999.."]},
+{n:'王冠クッション',c:'lim',why:'レベル15',s:[".6.6.6..",".66666..",".66666..","cccccccc","c4cccc4c","cccccccc",".cccccc."]},
+{n:'金のトイレットペーパー像',c:'lim',why:'ぷっぷフライト30点',s:["..6666..",".655556.",".656656.",".655556.",".666666.",".666666.",".666666.",".666666.","..6666..","...33...",".333333.","33333333"]},
+{n:'水晶玉',c:'lim',why:'じゅんばんおぼえ12こ',s:["..9999..",".9a2999.","9a29999b","9999999b","999999bb",".9999bb.","..bbbb..",".eeeeee.","eeeeeeee"]},
+{n:'トロフィー',c:'lim',why:'ふりわけタワー150こ',s:["66666666","6.6666.6","6.6666.6",".666666.","..6666..","...66...","...66...","..6666..",".ffffff.",".ffffff."]}
+];
+const LIM={7:19,30:20,100:21};
+const SP={RICE:["...11...","..1221..",".122221.",".122221.","12222221","11111111","11111111"],CAKE:["...4....","...6....",".222222.",".2c2c22.",".cccccc.",".222222.",".eeeeee."],
+HEART:[".44.44.","4444444","4444444",".44444.","..444..","...4..."],POOP:["...f...","..fef..",".feeef.","feeeeef","fffffff"],DROP:[".9.","999","999",".9."],Z:["1111","..1.",".1..","1111"],BALL:[".44.","4244","4444",".44."]};
+const T16={
+blob:["................","................","................",".....111111.....","...11cccccc11...","..1cccccccccc1..",".1cccccccccccc1.",".1cc12cccc12cc1.",".1cc11cccc11cc1.",".1c44cccccc44c1.",".1cccc1cc1cccc1.",".1ccccc11ccccc1.","..1cccccccccc1..","...11cccccc11...",".....111111.....","................"],
+cat:["................","..11........11..","..151......151..","..1551....1551..","..155511115551..",".15555555555551.",".15555555555551.",".15512555512551.",".15511555511551.",".155555cc555551.",".15555511555551.",".15555555555551.","..155555555551..","...1155555511...","....1.1..1.1....","................"],
+ghost:["................",".....111111.....","...1122222211...","..122222222221..",".12222222222221.",".12221222212221.",".12221222212221.",".12c22222222c21.",".12222211222221.",".12222222222221.",".12222222222221.",".12222222222221.",".12222222222221.",".12121222121221.",".1.1.111.1.1.1..","................"]
+};
+const up2=rows=>rows.flatMap(r=>{const d=r.replace(/./g,c=>c+c).replace(/\./g,'0');return[d,d]}).join('');
+const tpl=k=>k==='blank'?'0'.repeat(1024):up2(T16[k]);
+const rowsOf=str=>Array.from({length:32},(_,i)=>str.slice(i*32,i*32+32));
+const KEY='dotpet-house-v2';
+const clamp=v=>Math.max(0,Math.min(100,v));
+const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const toHex=t=>Array.from(new TextEncoder().encode(t)).map(b=>b.toString(16).padStart(2,'0')).join('')||'0';
+const fromHex=h=>{try{if(!h||h==='0'||h.length%2)return '';return new TextDecoder().decode(new Uint8Array(h.match(/../g).map(x=>parseInt(x,16))))}catch(e){return ''}};
+const days=t=>Math.floor((Date.now()-t)/864e5);
+const need=lv=>15+lv*10;
+let s=null,tab='home',visit=null,guests=[],msgT=0,me=null;
+function newRoom(){return{wc:1,wp:2,fc:0,fp:1,items:[]}}
+function fresh(){const r=newRoom();r.items=[{i:6,x:3,y:1},{i:4,x:1,y:10},{i:9,x:9,y:12},{i:0,x:20,y:8},{i:1,x:6,y:8}];
+ return{coins:200,inv:{},rooms:[r],cur:0,pet:null,album:[],eggs:0,friends:[],vlog:{},awards:{},best:{puppu:0,order:0,sort:0},last:Date.now()}}
+function newPet(name,spr){const n=Date.now();return{name,spr,born:n,lv:1,xp:0,hunger:80,mood:80,energy:90,poops:[],poopT:40,sick:false,doses:0,sickT:0,neglect:0,sleeping:false,egg:false,dead:false,best:{puppu:0,order:0,sort:0}}}
+function save(){if(!s)return;try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function say(t,ms=3000){$('msg').textContent=t;msgT=Date.now()+ms}
+let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3200)}
+// ---------- 描画 ----------
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=a<0?0:255,k=Math.abs(a);return `rgb(${Math.round(r+(f-r)*k)},${Math.round(g+(f-g)*k)},${Math.round(b+(f-b)*k)})`}
+function spr(c,rows,x,y,flip,sc=1){for(let r=0;r<rows.length;r++){const row=rows[r];for(let k=0;k<row.length;k++){const ch=row[flip?row.length-1-k:k];if(ch==='.'||ch==='0')continue;c.fillStyle=PAL[parseInt(ch,16)];c.fillRect(x+k*sc,y+r*sc,sc,sc)}}}
+const fw=i=>Math.ceil(IT[i].s[0].length/4),fh=i=>Math.ceil(IT[i].s.length/4);
+function drawRoom(c,room,pets,t,ex){
+ c.setTransform(3,0,0,3,0,0);c.imageSmoothingEnabled=false;
+ const wc=WALLS[room.wc],fc=FLOORS[room.fc],wd=shade(wc,-.08),fd=shade(fc,-.12);
+ c.fillStyle=wc;c.fillRect(0,0,RW,WALLH);c.fillStyle=wd;
+ for(let x=0;x<RW;x++)for(let y=0;y<WALLH;y++){const p=room.wp;if((p===1&&x%8<2)||(p===2&&x%6===2&&y%6===2)||(p===3&&((x>>2)+(y>>2))%2))c.fillRect(x,y,1,1)}
+ c.fillStyle=fc;c.fillRect(0,WALLH,RW,RH-WALLH);c.fillStyle=fd;
+ for(let y=WALLH;y<RH;y++)for(let x=0;x<RW;x++){const p=room.fp,yy=y-WALLH;if((p===1&&(yy%6===0||((x+(Math.floor(yy/6)%2)*16)%32===0)))||(p===2&&((x>>3)+(yy>>3))%2)||(p===3&&x%4===1&&yy%4===1))c.fillRect(x,y,1,1)}
+ c.fillStyle=shade(wc,-.35);c.fillRect(0,WALLH-1,RW,2);
+ const ds=[];
+ room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2;if(d.f)spr(c,d.s,it.x*8,it.y*8,false,2);else ds.push({b:it.y*8+h,f:()=>spr(c,d.s,it.x*8,it.y*8,false,2)})});
+ (ex.poops||[]).forEach(p=>ds.push({b:p.y+10,f:()=>spr(c,SP.POOP,p.x,p.y,false,2)}));
+ if(ex.ball)ds.push({b:ex.ball.y+8,f:()=>spr(c,SP.BALL,Math.round(ex.ball.x),Math.round(ex.ball.y),false,2)});
+ pets.forEach(p=>ds.push({b:p.y+32,f:()=>{
+  const bob=p.sleeping?0:(Math.floor(t/400+p.ph)%2),x=Math.round(p.x),y=Math.round(p.y)+bob;
+  spr(c,p.rows,x,y,p.face<0);
+  if(p.food>0)spr(c,SP[p.foodK],x+(p.face<0?-16:32),y+16,false,2);
+  if(p.heart>0)spr(c,SP.HEART,x+9,y-14,false,2);
+  if(p.sick&&Math.floor(t/500)%2)spr(c,SP.DROP,x+28,y,false,2);
+  if(p.sleeping&&Math.floor(t/700)%2)spr(c,SP.Z,x+28,y-8,false,2);
+ }}));
+ ds.sort((a,b)=>a.b-b.b).forEach(d=>d.f());
+ if(ex.dark){c.fillStyle='rgba(20,16,40,.45)';c.fillRect(0,0,RW,RH)}
+ if(ex.grid){c.fillStyle='rgba(0,0,0,.08)';for(let x=8;x<RW;x+=8)c.fillRect(x,0,.34,RH);for(let y=8;y<RH;y+=8)c.fillRect(0,y,RW,.34)}
+}
+function mkPet(str,o={}){return Object.assign({rows:rowsOf(str),x:40+Math.random()*90,y:50+Math.random()*30,tx:80,ty:60,face:1,wait:0,ph:Math.random()*2,heart:0,food:0,foodK:'RICE'},o)}
+function thumb(i,cv){const d=IT[i];cv.width=d.s[0].length;cv.height=d.s.length;spr(cv.getContext('2d'),d.s,0,0)}
+// ---------- 時間 ----------
+function step(dt){
+ const p=s&&s.pet;if(!p||p.dead)return;
+ if(p.sleeping){p.energy+=3*dt;p.hunger-=.3*dt;if(p.energy>=100){p.energy=100;p.sleeping=false;say('おはよう！')}}
+ else{p.hunger-=.6*dt;p.mood-=(p.sick?1.2:.5)*dt;p.energy-=.4*dt;if(p.energy<=0){p.energy=0;p.sleeping=true}
+  p.poopT-=dt;if(p.poopT<=0){if(p.poops.length<4)p.poops.push({x:8+Math.random()*168|0,y:64+Math.random()*44|0});p.poopT=40+Math.random()*30}}
+ p.hunger=clamp(p.hunger);p.mood=clamp(p.mood);p.energy=clamp(p.energy);
+ if(p.poops.length>=2&&!p.sick){p.sickT+=dt;if(p.sickT>30){p.sick=true;p.doses=2;p.sickT=0;say('ぐあいが悪そう…おくすりをあげて')}}
+ if(p.hunger<=0){p.neglect+=dt;if(p.neglect>720&&!p.sick){p.sick=true;p.doses=2}}else p.neglect=0;
+ if(p.neglect>=4100)die();
+}
+function catchUp(){let m=Math.min((Date.now()-s.last)/60000,7200);while(m>1&&!(s.pet&&s.pet.dead)){step(1);m-=1}step(m);s.last=Date.now()}
+function die(){const p=s.pet;p.dead=true;p.died=Date.now();p.sleeping=false;save()}
+function addXp(n){const p=s.pet;if(!p||p.dead)return;p.xp+=n;while(p.xp>=need(p.lv)){p.xp-=need(p.lv);p.lv++;toast(`${p.name}がレベル${p.lv}になった！`);if(p.lv>=20&&!p.egg){p.egg=true;s.eggs++;setTimeout(()=>toast('「復活のたまご」をもらった！'),1600)}}checkAwards()}
+function award(id){if(s.awards[id])return;s.awards[id]=Date.now();s.inv[id]=(s.inv[id]||0)+1;setTimeout(()=>toast(`限定家具「${IT[id].n}」をゲット！`),400)}
+function checkAwards(){const p=s.pet;if(p&&!p.dead){const d=days(p.born);if(d>=7)award(19);if(d>=30)award(20);if(d>=100)award(21);if(p.lv>=5)award(22);if(p.lv>=10)award(23);if(p.lv>=15)award(24)}
+ if(s.best.puppu>=30)award(25);if(s.best.order>=12)award(26);if(s.best.sort>=150)award(27)}
+// ---------- へや ----------
+const cv=$('room'),ctx=cv.getContext('2d');
+let ball=null;
+function hearts(v){const n=Math.ceil(v/20);return '♥'.repeat(n)+`<span class="e">${'♥'.repeat(5-n)}</span>`}
+function ui(){
+ $('coins').textContent=(s?s.coins:0).toLocaleString();
+ const p=s&&s.pet;
+ $('welcome').hidden=!!p;$('care').hidden=!p||p.dead;$('deadBox').hidden=!(p&&p.dead);
+ if(!p)return;
+ if(p.dead){if(!$('deadBox').dataset.on){$('deadBox').dataset.on=1;$('deadBox').innerHTML=`<canvas width="32" height="32" id="deadPic"></canvas><h2>${esc(p.name)}は天国へ旅立った…</h2><p class="sub">いっしょに${Math.max(1,Math.round((p.died-p.born)/864e5))}日。レベル${p.lv}。コインと家具はそのまま残っているよ。</p>
+  <div class="row">${s.eggs>0?`<button class="pri" id="revive" style="flex:1">復活のたまごを使う（のこり${s.eggs}こ）</button>`:''}<button id="newPetB" style="flex:1">新しいキャラを描く</button></div>`;
+  spr($('deadPic').getContext('2d'),rowsOf(p.spr),0,0);
+  $('newPetB').onclick=()=>ask(`${p.name}をアルバムにしまって、新しいキャラを描く？`,()=>{toAlbum();setTab('chara')});
+  if($('revive'))$('revive').onclick=()=>{s.eggs--;Object.assign(p,{dead:false,died:0,hunger:60,mood:60,energy:70,neglect:0,sick:false,doses:0,poops:[],sickT:0});me=mkPet(p.spr);$('deadBox').dataset.on='';save();ui();toast(`${p.name}が生き返った！`)}}
+  $('msg').textContent='';return}
+ $('deadBox').dataset.on='';
+ $('meters').innerHTML=[['おなか',p.hunger],['きげん',p.mood],['げんき',p.energy],['きれい',100-p.poops.length*25]].map(x=>`<div class="meter"><span>${x[0]}</span><span class="hearts">${hearts(x[1])}</span></div>`).join('');
+ $('lvTag').textContent=`なかよしレベル ${p.lv}`;$('xpBar').style.width=(p.xp/need(p.lv)*100)+'%';
+ const h=Math.floor((Date.now()-p.born)/36e5);
+ $('ageTag').textContent=`${p.name}といっしょに ${Math.floor(h/24)}日と${h%24}時間${s.eggs?`　復活のたまご ${s.eggs}こ`:''}`;
+ const nd={meal:p.hunger<30,play:p.mood<30,bath:p.poops.length>0,med:p.sick,sleep:!p.sleeping&&p.energy<25};
+ document.querySelectorAll('#acts button').forEach(b=>{b.classList.toggle('need',!p.sleeping&&!!nd[b.dataset.a]);if(b.dataset.a==='sleep')b.firstChild.textContent=p.sleeping?'おこす':'ねる'});
+}
+function toAlbum(){const p=s.pet;if(!p)return;s.album.push({name:p.name,spr:p.spr,born:p.born,end:p.died||Date.now(),lv:p.lv,best:p.best,dead:!!p.dead});s.pet=null;me=null;save();ui()}
+function pay(n){if(s.coins<n){say(`コインが足りないよ（${n}コイン）`);return false}s.coins-=n;return true}
+const act={
+ meal(p){if(p.hunger>=95)return say('おなかいっぱいだって');if(!pay(5))return;p.hunger=clamp(p.hunger+30);me.food=2000;me.foodK='RICE';addXp(3);say('もぐもぐ、おいしい！')},
+ snack(p){if(p.hunger>=98)return say('いらないみたい');if(!pay(15))return;p.hunger=clamp(p.hunger+8);p.mood=clamp(p.mood+15);me.food=2000;me.foodK='CAKE';me.heart=1500;addXp(3);say('あまーい！')},
+ play(p){if(p.energy<10)return say('つかれてて遊べない…');ball={x:me.x+40,y:me.y+20,vx:(Math.random()<.5?-1:1)*.07,vy:(Math.random()-.5)*.05,n:0};p.mood=clamp(p.mood+25);p.energy=clamp(p.energy-8);addXp(5);say('ボールで遊ぼう！')},
+ bath(p){if(!p.poops.length)return say('部屋はきれいだよ');p.poops=[];p.sickT=0;me.heart=1200;addXp(3);say('ぴかぴかになった！')},
+ sleep(p){if(p.sleeping){p.sleeping=false;if(p.energy<50)p.mood=clamp(p.mood-8);return say('おはよう…まだねむそう')}if(p.energy>75)return say('まだねむくないよ');p.sleeping=true;say('おやすみ…')},
+ med(p){if(!p.sick)return say('げんきだからいらないよ');if(!pay(20))return;p.doses--;addXp(3);if(p.doses<=0){p.sick=false;p.neglect=Math.min(p.neglect,700);say('なおった！')}else say('にがい…あと1回！')}
+};
+$('acts').addEventListener('click',e=>{const b=e.target.closest('button'),p=s&&s.pet;if(!b||!p||p.dead||visit)return;if(p.sleeping&&b.dataset.a!=='sleep')return say('Zzz…寝てるよ');act[b.dataset.a](p);save();ui()});
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*RW,y:(e.clientY-r.top)/r.height*RH}}
+let lastPet=0;
+cv.addEventListener('click',e=>{
+ const q=pos(e);
+ if(tab==='deco'&&!visit)return deco(q);
+ const p=s&&s.pet;if(!me||!p||p.dead)return;
+ if(q.x>=me.x&&q.x<=me.x+32&&q.y>=me.y&&q.y<=me.y+34&&Date.now()-lastPet>1500){lastPet=Date.now();me.heart=1200;if(!p.sleeping){p.mood=clamp(p.mood+3);addXp(1);say(p.name+'はうれしそう！')}save();ui()}
+});
+function wander(p,dt){
+ if(p.sleeping)return;
+ if(p.target){p.tx=p.target.x;p.ty=p.target.y}
+ const dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy),sp=(p.target?.045:.016)*dt;
+ if(d>1){p.x+=dx/d*Math.min(sp,d);p.y+=dy/d*Math.min(sp,d);if(Math.abs(dx)>.5)p.face=dx>0?1:-1}
+ else{p.wait-=dt;if(p.wait<=0){p.tx=Math.random()*(RW-32);p.ty=26+Math.random()*60;p.wait=800+Math.random()*2500}}
+}
+function curRoom(){return visit?visit.f.rooms[visit.ri]:s?s.rooms[s.cur]:fresh().rooms[0]}
+let prevT=0;
+function loop(t){
+ const dt=Math.min(64,t-prevT||16);prevT=t;
+ if(!$('mg').hidden){requestAnimationFrame(loop);return}
+ let pets=[],ex={};const room=curRoom(),p=s&&s.pet;
+ if(visit){if(visit.ri===0)pets.push(visit.pet);if(me&&p&&!p.dead&&visit.ri===0)pets.push(me)}
+ else if(s){if(me&&p&&!p.dead&&s.cur===0){me.sleeping=p.sleeping;me.sick=p.sick;pets.push(me);ex.poops=p.poops;ex.dark=p.sleeping}if(s.cur===0)pets.push(...guests.map(g=>g.pet));ex.grid=tab==='deco'}
+ if(ball&&me){ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<2||ball.x>RW-18)ball.vx*=-1;if(ball.y<52||ball.y>RH-10)ball.vy*=-1;ball.x=Math.max(2,Math.min(RW-18,ball.x));ball.y=Math.max(52,Math.min(RH-10,ball.y));
+  me.target={x:ball.x-12,y:ball.y-24};if(Math.hypot(me.x-me.target.x,me.y-me.target.y)<4){ball.n++;me.heart=600;ball.vx=(Math.random()<.5?-1:1)*(.06+Math.random()*.05);ball.vy=(Math.random()-.5)*.07;if(ball.n>=4){ball=null;me.target=null;me.heart=1500;say('たのしかった！')}}}
+ ex.ball=ball;
+ pets.forEach(q=>{wander(q,dt);if(q.heart>0)q.heart-=dt;if(q.food>0)q.food-=dt});
+ guests=guests.filter(g=>Date.now()<g.until);
+ drawRoom(ctx,room,pets,t,ex);
+ requestAnimationFrame(loop);
+}
+function roomNav(){const n=visit?visit.f.rooms.length:s?s.rooms.length:1,i=visit?visit.ri:s?s.cur:0;$('rnav').hidden=n<2;$('rName').textContent=`へや ${i+1} / ${n}`}
+function moveRoom(d){if(visit){const n=visit.f.rooms.length;visit.ri=(visit.ri+d+n)%n}else if(s){const n=s.rooms.length;s.cur=(s.cur+d+n)%n;save();decoUI()}roomNav()}
+$('rPrev').onclick=()=>moveRoom(-1);$('rNext').onclick=()=>moveRoom(1);
+// ---------- キャラ作り ----------
+const pc=$('paint'),pctx=pc.getContext('2d'),pv=$('prev'),pvx=pv.getContext('2d');
+let draft=tpl('blob'),color=1,tool='pen',mirror=false,hist=[],painting=false;
+$('pal').innerHTML=PAL.map((c,i)=>`<button class="sw${i===0?' clear':''}${i===color?' on':''}" data-c="${i}" style="${c?'background:'+c:''}" aria-label="色${i}"></button>`).join('');
+$('pal').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;color=+b.dataset.c;if(tool==='erase')setTool('pen');document.querySelectorAll('.sw').forEach(x=>x.classList.toggle('on',x===b))});
+function setTool(t){tool=t;document.querySelectorAll('#tools [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t))}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
+$('mirror').onclick=()=>{mirror=!mirror;$('mirror').textContent='左右対称：'+(mirror?'オン':'オフ');$('mirror').classList.toggle('on',mirror);drawPaint()};
+$('undo').onclick=()=>{if(hist.length){draft=hist.pop();drawPaint()}};
+document.querySelectorAll('[data-tpl]').forEach(b=>b.onclick=()=>{hist.push(draft);draft=tpl(b.dataset.tpl);drawPaint()});
+function setPx(i,v){draft=draft.slice(0,i)+v+draft.slice(i+1)}
+function paintAt(e){
+ const r=pc.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*32),y=Math.floor((e.clientY-r.top)/r.height*32);
+ if(x<0||y<0||x>31||y>31)return;
+ const v=tool==='erase'?'0':color.toString(16);
+ if(tool==='fill'){const from=draft[y*32+x];if(from===v)return;const st=[[x,y]];while(st.length){const[a,b]=st.pop();if(a<0||b<0||a>31||b>31||draft[b*32+a]!==from)continue;setPx(b*32+a,v);if(mirror)setPx(b*32+31-a,v);st.push([a+1,b],[a-1,b],[a,b+1],[a,b-1])}}
+ else{setPx(y*32+x,v);if(mirror)setPx(y*32+31-x,v)}
+ drawPaint();
+}
+pc.addEventListener('pointerdown',e=>{hist.push(draft);if(hist.length>60)hist.shift();painting=true;try{pc.setPointerCapture(e.pointerId)}catch(_){}paintAt(e)});
+pc.addEventListener('pointermove',e=>{if(painting&&tool!=='fill')paintAt(e)});
+pc.addEventListener('pointerup',()=>painting=false);pc.addEventListener('pointercancel',()=>painting=false);
+function drawPaint(){
+ for(let y=0;y<32;y++)for(let x=0;x<32;x++){const v=parseInt(draft[y*32+x],16);pctx.fillStyle=v?PAL[v]:((x+y)%2?'#ececec':'#fafafa');pctx.fillRect(x*10,y*10,10,10)}
+ pctx.fillStyle='rgba(0,0,0,.1)';for(let i=1;i<32;i++){pctx.fillRect(i*10,0,1,320);pctx.fillRect(0,i*10,320,1)}
+ pctx.fillStyle='rgba(0,0,0,.25)';pctx.fillRect(159.5,0,1,320);pctx.fillRect(0,159.5,320,1);
+ if(mirror){pctx.fillStyle='rgba(255,90,78,.7)';pctx.fillRect(159,0,2,320)}
+}
+function drawPrev(t){pvx.setTransform(1,0,0,1,0,0);pvx.clearRect(0,0,96,96);pvx.setTransform(3,0,0,3,0,0);pvx.imageSmoothingEnabled=false;spr(pvx,rowsOf(draft),0,(Math.floor(t/400)%2));requestAnimationFrame(drawPrev)}
+// 画像の取りこみ → 32×32のドット絵に
+$('importB').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{hist.push(draft);draft=pixelize(img,$('bgCut').checked);URL.revokeObjectURL(url);drawPaint();say('ドット絵にしたよ！気になるところは手で直してね')};
+ img.onerror=()=>say('画像が読みこめなかった…');img.src=url;e.target.value=''};
+function pixelize(img,cut){
+ const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.imageSmoothingQuality='high';
+ const k=Math.min(32/img.width,32/img.height),w=img.width*k,h=img.height*k;x.drawImage(img,(32-w)/2,(32-h)/2,w,h);
+ const d=x.getImageData(0,0,32,32).data,rgb=[];
+ for(let i=0;i<1024;i++)rgb.push([d[i*4],d[i*4+1],d[i*4+2],d[i*4+3]]);
+ const pal=PAL.map(h=>h&&[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+ const dist=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+ const clear=new Array(1024).fill(false);
+ for(let i=0;i<1024;i++)if(rgb[i][3]<128)clear[i]=true;
+ if(cut){const edge=[];for(let i=0;i<32;i++)edge.push(i,992+i,i*32,i*32+31);
+  const cand=edge.filter(i=>!clear[i]).map(i=>rgb[i]);
+  if(cand.length){const bg=cand.reduce((a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],[0,0,0]).map(v=>v/cand.length);
+   const st=edge.slice();while(st.length){const i=st.pop();if(clear[i]&&!edge.includes(i))continue;if(!clear[i]&&dist(rgb[i],bg)>2400)continue;if(clear[i]===2)continue;clear[i]=2;const a=i%32,b=i/32|0;if(a>0)st.push(i-1);if(a<31)st.push(i+1);if(b>0)st.push(i-32);if(b<31)st.push(i+32)}}}
+ let o='';for(let i=0;i<1024;i++){if(clear[i]){o+='0';continue}let best=1,bd=1e9;for(let j=1;j<16;j++){const dd=dist(rgb[i],pal[j]);if(dd<bd){bd=dd;best=j}}o+=best.toString(16)}
+ return o;
+}
+$('saveChara').onclick=()=>{
+ if(!/[1-9a-f]/.test(draft))return say('なにか描いてね！');
+ const n=$('nm2').value.trim().slice(0,8)||'もち';
+ if(!s.pet||s.pet.dead){if(s.pet&&s.pet.dead)toAlbum();s.pet=newPet(n,draft);toast(`「${n}」がやってきた！`)}else{s.pet.spr=draft;s.pet.name=n;say('キャラを変えたよ！')}
+ me=mkPet(s.pet.spr);if(visit)addFriend(visit.f);save();ui();setTab('home');
+};
+// ---------- ショップ ----------
+const HOUSE=[{n:'2つめの部屋',p:3000},{n:'3つめの部屋',p:10000}];
+function shopUI(){
+ const owned=i=>(s.inv[i]||0)+s.rooms.reduce((a,r)=>a+r.items.filter(x=>x.i===i).length,0);
+ $('shopHouse').innerHTML=HOUSE.map((h,k)=>{const have=s.rooms.length>k+1,next=s.rooms.length===k+1;return `<div class="si"><canvas width="1" height="1"></canvas><div><b>${h.n}</b><span class="pr">${h.p.toLocaleString()}コイン</span></div>${have?'<span class="got">ある</span>':`<button data-house="${k}" ${!next||s.coins<h.p?'disabled':''}>買う</button>`}</div>`}).join('');
+ const card=i=>{const d=IT[i];return `<div class="si"><canvas data-th="${i}"></canvas><div><b>${d.n}</b><span class="pr">${d.c==='lim'?'条件：'+d.why:d.p.toLocaleString()+'コイン'}　持ってる ${owned(i)}</span></div>${d.c==='lim'?(s.awards[i]?'<span class="got">ゲット済</span>':'<span class="sub">まだ</span>'):`<button data-buy="${i}" ${s.coins<d.p?'disabled':''}>買う</button>`}</div>`};
+ $('shopBase').innerHTML=IT.map((d,i)=>d.c==='base'?card(i):'').join('');
+ $('shopCastle').innerHTML=IT.map((d,i)=>d.c==='castle'?card(i):'').join('');
+ $('shopLimited').innerHTML=IT.map((d,i)=>d.c==='lim'?card(i):'').join('');
+ document.querySelectorAll('#sec-shop [data-th]').forEach(c=>thumb(+c.dataset.th,c));
+ document.querySelectorAll('#shopHouse canvas').forEach(c=>{c.width=8;c.height=8;const x=c.getContext('2d');x.fillStyle='#ffd9c2';x.fillRect(1,2,6,6);x.fillStyle='#e8453c';x.fillRect(0,2,8,1);x.fillRect(1,1,6,1);x.fillRect(3,0,2,1);x.fillStyle='#9a5a34';x.fillRect(3,5,2,3)});
+}
+$('sec-shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!s)return;
+ if(b.dataset.buy){const i=+b.dataset.buy,d=IT[i];ask(`「${d.n}」を${d.p.toLocaleString()}コインで買う？`,()=>{if(!pay(d.p))return;s.inv[i]=(s.inv[i]||0)+1;save();ui();shopUI();toast(`「${d.n}」を買った！「かざる」で置けるよ`)})}
+ if(b.dataset.house){const h=HOUSE[+b.dataset.house];ask(`${h.n}を${h.p.toLocaleString()}コインでつくる？`,()=>{if(!pay(h.p))return;s.rooms.push(newRoom());save();ui();shopUI();roomNav();toast(`${h.n}ができた！部屋の下の ▶ で移動できるよ`)})}});
+// ---------- かざる ----------
+let pick=-1;
+function itemsUI(){
+ const list=IT.map((d,i)=>i).filter(i=>(s.inv[i]||0)>0);
+ if(pick>=0&&!(s.inv[pick]>0))pick=-1;
+ $('items').innerHTML=list.map(i=>`<button data-i="${i}" class="${i===pick?'on':''}"><canvas class="thumb" data-th="${i}"></canvas>${IT[i].n}<br>×${s.inv[i]}</button>`).join('')+`<button data-i="-1" class="${pick<0?'on':''}">しまう</button>`+(list.length?'':'<p class="sub" style="grid-column:1/-1;margin:0">持ち物の家具がないよ。ショップで買ってね。</p>');
+ document.querySelectorAll('#items [data-th]').forEach(c=>thumb(+c.dataset.th,c));
+}
+$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=+b.dataset.i;itemsUI()});
+function deco(q){
+ if(!s)return;const R=s.rooms[s.cur],tx=Math.floor(q.x/8),ty=Math.floor(q.y/8);
+ if(pick<0){for(let k=R.items.length-1;k>=0;k--){const it=R.items[k];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){R.items.splice(k,1);s.inv[it.i]=(s.inv[it.i]||0)+1;save();itemsUI();return say(`「${IT[it.i].n}」をしまった`)}}return say('そこには家具がないよ')}
+ if(!(s.inv[pick]>0))return;
+ if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
+ const w=fw(pick),h=fh(pick),x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w)),y=Math.max(0,Math.min(ty-h+1,ROWS-h));
+ R.items.push({i:pick,x,y});s.inv[pick]--;save();itemsUI();
+}
+function swatches(id,list){$(id).innerHTML=list.map((c,i)=>`<button class="cs" data-v="${i}" style="background:${c}" aria-label="色${i}"></button>`).join('');$(id).style.cssText='display:flex;flex-wrap:wrap;gap:8px'}
+function pats(id,list){$(id).innerHTML=list.map((c,i)=>`<button class="pt" data-v="${i}">${c}</button>`).join('');$(id).style.cssText='display:flex;flex-wrap:wrap;gap:6px'}
+swatches('wc',WALLS);swatches('fc',FLOORS);pats('wp',WPAT);pats('fp',FPAT);
+['wc','wp','fc','fp'].forEach(k=>$(k).addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!s)return;s.rooms[s.cur][k]=+b.dataset.v;save();decoUI()}));
+function decoUI(){if(!s)return;['wc','wp','fc','fp'].forEach(k=>$(k).querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===s.rooms[s.cur][k])))}
+// ---------- ともだち（リンク） ----------
+function rle(t){let o='';for(let i=0;i<t.length;){const c=t[i];let r=1;while(i+r<t.length&&t[i+r]===c&&r<21)r++;o+=c+(r>1?String.fromCharCode(101+r):'');i+=r}return o}
+function unrle(t){let o='';for(const c of t){if(/[0-9a-f]/.test(c))o+=c;else{const r=c.charCodeAt(0)-101;if(!o)return '';o+=o[o.length-1].repeat(r-1)}}return o}
+const encRoom=r=>[r.wc,r.wp,r.fc,r.fp].map(v=>v.toString(16)).join('')+r.items.map(i=>i.i.toString(16).padStart(2,'0')+i.x.toString(36)+i.y.toString(36)).join('');
+function decRoom(t){if(!/^[0-9a-f]{4}(?:[0-9a-f]{2}[0-9a-z]{2}){0,30}$/.test(t))return null;const P=i=>parseInt(t[i],16),r={wc:P(0)%8,wp:P(1)%4,fc:P(2)%8,fp:P(3)%4,items:[]};
+ for(let k=4;k+3<t.length+0;k+=4){const i=parseInt(t.slice(k,k+2),16);if(IT[i])r.items.push({i,x:Math.min(parseInt(t[k+2],36),COLS-fw(i)),y:Math.min(parseInt(t[k+3],36),ROWS-fh(i))})}return r}
+function cardOf(){const p=s.pet;return 'p-'+toHex(p.name)+'-'+rle(p.spr)+'-'+p.lv.toString(36)+'-'+s.rooms.map(encRoom).join('-')}
+function parseCard(str){
+ const m=String(str).trim().match(/p-([0-9a-f]+)-([0-9a-z]+)-([0-9a-z]{1,2})-([0-9a-z-]+)/);if(!m)return null;
+ const spr=unrle(m[2]);if(!/^[0-9a-f]{1024}$/.test(spr))return null;
+ const rooms=m[4].split('-').slice(0,3).map(decRoom);if(!rooms.length||rooms.some(r=>!r))return null;
+ const name=fromHex(m[1]).slice(0,8)||'ともだち';
+ return{name,spr,lv:parseInt(m[3],36)||1,rooms,id:(m[1]+m[2]).split('').reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7).toString(36)};
+}
+const base=()=>location.href.split('#')[0];
+function refreshShare(){const p=s&&s.pet;if(!p||p.dead){$('myLink').value='';$('myLink').placeholder='ペットがいるときにリンクを作れるよ';return}const url=base()+'#'+cardOf();$('myLink').value=url;$('lineBtn').href='https://line.me/R/msg/text/?'+encodeURIComponent(`${p.name}の家に遊びにきてね！\n${url}`)}
+$('copyLink').onclick=async()=>{if(!$('myLink').value)return;try{await navigator.clipboard.writeText($('myLink').value);$('copyMsg').textContent='コピーしました'}catch(e){$('myLink').select();$('copyMsg').textContent='選択したので、長押しでコピーしてね'}};
+function addFriend(f){if(!s)return;const i=s.friends.findIndex(x=>x.id===f.id);const rec={id:f.id,name:f.name,spr:f.spr,lv:f.lv,rooms:f.rooms,at:Date.now()};if(i>=0)s.friends[i]=rec;else{if(s.friends.length>=30)s.friends.shift();s.friends.push(rec)}save()}
+function bonus(id,amt){const p=s&&s.pet;if(!p||p.dead)return '';const last=s.vlog[id]||0;if(Date.now()-last<3*36e5)return '';s.vlog[id]=Date.now();p.mood=clamp(p.mood+amt);addXp(10);save();ui();return `${p.name}のきげんがアップ！`}
+function goVisit(f){
+ visit={f,ri:0,pet:mkPet(f.spr)};if(me){me.x=20;me.y=60}
+ const b=bonus(f.id,25);
+ $('visitBar').hidden=false;$('visitBar').innerHTML=`<b>${esc(f.name)}（Lv${f.lv}）の家</b>に遊びに来ています。${b} <button id="backHome" style="margin-left:6px;min-height:38px;font-size:14px;padding:2px 10px">家にかえる</button>`;
+ $('backHome').onclick=leaveVisit;setTab('home');roomNav();say(`${f.name}「いらっしゃい！」`);scrollTo(0,0);
+}
+function leaveVisit(){if(!visit)return;visit=null;$('visitBar').hidden=true;try{history.replaceState(null,'',base())}catch(e){}roomNav();say('ただいま！')}
+function invite(f){const p=s.pet;if(!p||p.dead)return say('ペットがいないと呼べないよ');s.cur=0;guests=guests.filter(g=>g.id!==f.id);guests.push({id:f.id,pet:mkPet(f.spr,{x:150,y:60}),until:Date.now()+90000});const b=bonus(f.id,20);setTab('home');roomNav();say(`${f.name}が遊びに来た！${b}`)}
+function friendsUI(){
+ const L=s.friends;
+ $('friends').innerHTML=L.length?L.slice().reverse().map(f=>`<div class="fr"><canvas width="32" height="32" data-s="${f.id}"></canvas><div><b style="font-weight:400">${esc(f.name)}</b> <span class="sub">Lv${f.lv||1}</span><div class="bt"><button data-go="${f.id}">家に行く</button><button data-inv="${f.id}">うちに呼ぶ</button><button data-del="${f.id}">けす</button></div></div></div>`).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。友だちのリンクを開くと、ここに追加されます。</p>';
+ $('friends').querySelectorAll('canvas').forEach(c=>spr(c.getContext('2d'),rowsOf(L.find(f=>f.id===c.dataset.s).spr),0,0));
+}
+$('friends').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!s)return;const f=s.friends.find(x=>x.id===(b.dataset.go||b.dataset.inv||b.dataset.del));if(!f)return;
+ if(b.dataset.go)goVisit(f);if(b.dataset.inv)invite(f);
+ if(b.dataset.del)ask(`${f.name}をともだち帳からけす？`,()=>{s.friends=s.friends.filter(x=>x!==f);save();friendsUI()})});
+const isMine=f=>s&&s.pet&&f.spr===s.pet.spr&&f.name===s.pet.name;
+$('codeGo').onclick=()=>{const f=parseCard($('codeIn').value);if(!f)return $('codeMsg').textContent='リンクが読みこめませんでした';if(isMine(f))return $('codeMsg').textContent='それは自分のリンクだよ';$('codeMsg').textContent='';addFriend(f);goVisit(f)};
+// ---------- アルバム ----------
+function albumUI(){
+ const L=s.album;
+ $('album').innerHTML=L.length?L.slice().reverse().map((a,k)=>`<div class="fr"><canvas width="32" height="32" data-k="${L.length-1-k}"></canvas><div><b style="font-weight:400">${esc(a.name)}</b><br><span class="sub">いっしょに${Math.max(1,Math.round((a.end-a.born)/864e5))}日・レベル${a.lv}${a.dead?'・天国へ':''}<br>ぷっぷ ${a.best.puppu}点／じゅんばん ${a.best.order}こ／ふりわけ ${a.best.sort}こ</span></div></div>`).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。歴代のキャラはここに残ります。</p>';
+ $('album').querySelectorAll('canvas').forEach(c=>spr(c.getContext('2d'),rowsOf(L[+c.dataset.k].spr),0,0));
+}
+// ---------- ミニゲーム ----------
+const mg={cur:null};let actx=null;
+function snd(f,d,type='triangle',v=.08){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function fart(){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();const t=actx.currentTime,dur=.14+Math.random()*.12,b=70+Math.random()*60,o=actx.createOscillator(),og=actx.createGain(),l=actx.createOscillator(),lg=actx.createGain(),lp=actx.createBiquadFilter();
+ o.type='sawtooth';o.frequency.setValueAtTime(b*1.5,t);o.frequency.exponentialRampToValueAtTime(b*.7,t+dur);l.type='square';l.frequency.value=20+Math.random()*20;lg.gain.value=b*.45;l.connect(lg).connect(o.frequency);lp.type='lowpass';lp.frequency.value=700;
+ og.gain.setValueAtTime(.001,t);og.gain.exponentialRampToValueAtTime(.4,t+.015);og.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(lp).connect(og).connect(actx.destination);o.start(t);l.start(t);o.stop(t+dur+.02);l.stop(t+dur+.02)}catch(e){}}
+const MG={puppu:{t:'ぷっぷフライト',mul:5,u:'点'},order:{t:'じゅんばんおぼえ',mul:10,u:'こ'},sort:{t:'30秒ふりわけタワー',mul:1,u:'こ'}};
+const mc=$('mgc'),mx=mc.getContext('2d');
+function petRows(){return rowsOf(s.pet&&!s.pet.dead?s.pet.spr:(s.album.length?s.album[s.album.length-1].spr:tpl('blob')))}
+function openGame(k){mg.cur=k;$('mg').hidden=false;$('mgTitle').textContent=MG[k].t;$('res').hidden=true;$('mgScore').textContent='0';
+ $('mgc').hidden=k==='order';$('ord').hidden=k!=='order';$('sortBtn').hidden=k!=='sort';
+ ({puppu:puppuStart,order:orderStart,sort:sortStart})[k]()}
+function closeGame(){mg.cur=null;mg.run=false;$('mg').hidden=true;clearTimeout(mg.timer);ui()}
+$('mgClose').onclick=closeGame;$('resBack').onclick=closeGame;$('again').onclick=()=>openGame(mg.cur);
+document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>openGame(b.dataset.g));
+function finishGame(score){
+ mg.run=false;const k=mg.cur,G=MG[k],coins=score*G.mul;
+ s.coins+=coins;let nb=false;if(score>s.best[k]){s.best[k]=score;nb=true}
+ const p=s.pet;if(p&&!p.dead){if(score>p.best[k])p.best[k]=score;p.mood=clamp(p.mood+10);p.energy=clamp(p.energy-5);addXp(8)}
+ checkAwards();save();
+ $('resBody').innerHTML=`<h2>${G.t}</h2><div class="big">${score}<span style="font-size:22px">${G.u}</span></div><p style="margin:4px 0">+${coins.toLocaleString()}コイン</p>${nb?'<p style="color:var(--acc);margin:0">自己ベスト更新！</p>':`<p class="sub" style="margin:0">ベスト ${s.best[k]}${G.u}</p>`}`;
+ $('res').hidden=false;$('again').disabled=true;setTimeout(()=>$('again').disabled=false,700);
+}
+// ぷっぷフライト
+let P={};const BUB=30;
+function puppuStart(){P={y:280,vy:0,tw:[],puffs:[],score:0,speed:150,state:'ready',dist:0,last:0};mg.run=true;P.rows=petRows();requestAnimationFrame(puppuLoop)}
+function flap(){if(mg.cur!=='puppu'||!mg.run)return;if(P.state==='ready')P.state='play';if(P.state!=='play')return;P.vy=-430;fart();for(let i=0;i<3;i++)P.puffs.push({x:70,y:P.y+40,r:6+Math.random()*6,vx:-60-Math.random()*60,vy:(Math.random()-.5)*60,l:0})}
+mc.addEventListener('pointerdown',e=>{e.preventDefault();flap()});
+addEventListener('keydown',e=>{if(mg.cur==='puppu'&&(e.code==='Space'||e.code==='ArrowUp')){e.preventDefault();flap()}});
+function puppuLoop(ts){
+ if(mg.cur!=='puppu'||!mg.run)return;
+ const dt=Math.min(.033,(ts-(P.last||ts))/1000);P.last=ts;
+ if(P.state==='play'){P.vy+=1400*dt;P.y+=P.vy*dt;P.dist+=P.speed*dt;
+  if(!P.tw.length||P.tw[P.tw.length-1].x<360-230){const gap=Math.max(140,190-P.score*2);P.tw.push({x:P.tw.length?380:560,gy:110+Math.random()*(380-gap),gap,ok:false})}
+  P.tw.forEach(t=>{t.x-=P.speed*dt;if(!t.ok&&t.x+60<60){t.ok=true;P.score++;$('mgScore').textContent=P.score;snd(880,.08);P.speed=Math.min(260,150+P.score*4)}});
+  P.tw=P.tw.filter(t=>t.x>-80);
+  // 当たり判定：シャボン玉（中心 80, P.y+20、半径 R）と塔の四角
+  const cx=80,cy=P.y+20,R=BUB-3;
+  const hitRect=(x,y,w,h)=>{const nx=Math.max(x,Math.min(cx,x+w)),ny=Math.max(y,Math.min(cy,y+h));return (cx-nx)**2+(cy-ny)**2<R*R};
+  const hit=cy-R<0||cy+R>590||P.tw.some(t=>hitRect(t.x,0,60,t.gy)||hitRect(t.x,t.gy+t.gap,60,590-t.gy-t.gap));
+  if(hit){P.state='over';P.pop=0;fart();setTimeout(()=>finishGame(P.score),700)}}
+ else if(P.state==='ready'){P.y=280+Math.sin(ts/300)*8}
+ P.puffs.forEach(f=>{f.l+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.r+=20*dt});P.puffs=P.puffs.filter(f=>f.l<.7);
+ const c=mx;c.setTransform(1,0,0,1,0,0);
+ const g=c.createLinearGradient(0,0,0,640);g.addColorStop(0,'#7cc8f2');g.addColorStop(1,'#fff1c9');c.fillStyle=g;c.fillRect(0,0,360,640);
+ c.fillStyle='#ffffffcc';for(let i=0;i<4;i++){const x=((i*130-P.dist*.3)%520+520)%520-80;c.beginPath();c.ellipse(x,90+i*60,40,14,0,0,7);c.fill()}
+ P.tw.forEach(t=>{[[0,t.gy],[t.gy+t.gap,590-t.gy-t.gap]].forEach(([y,h])=>{c.fillStyle='#fff';c.fillRect(t.x,y,60,h);c.fillStyle='#e6e1d8';for(let yy=y+((t.x|0)%2);yy<y+h;yy+=22)c.fillRect(t.x,yy,60,3);c.strokeStyle='#2b2236';c.lineWidth=3;c.strokeRect(t.x,y,60,h)})});
+ c.fillStyle='#8a5a3b';c.fillRect(0,590,360,50);c.fillStyle='#5cc35a';c.fillRect(0,590,360,8);
+ P.puffs.forEach(f=>{c.globalAlpha=Math.max(0,.7-f.l);c.fillStyle='#c9d98a';c.beginPath();c.arc(f.x,f.y,f.r,0,7);c.fill()});c.globalAlpha=1;
+ c.save();c.translate(80,P.y+20);c.rotate(Math.max(-.4,Math.min(.6,P.vy/900)));c.imageSmoothingEnabled=false;spr(c,P.rows,-24,-24,false,1.5);c.restore();
+ // おならのシャボン玉（この丸が当たり判定）
+ if(P.state!=='over'){c.beginPath();c.arc(80,P.y+20,BUB,0,7);c.fillStyle='rgba(200,230,140,.22)';c.fill();c.lineWidth=3;c.strokeStyle='rgba(90,140,40,.9)';c.stroke();
+  c.beginPath();c.arc(70,P.y+8,7,0,7);c.fillStyle='rgba(255,255,255,.75)';c.fill()}
+ else{P.pop=(P.pop||0)+dt;c.strokeStyle=`rgba(90,140,40,${Math.max(0,1-P.pop*3)})`;c.lineWidth=3;for(let k=0;k<8;k++){const a=k*Math.PI/4,r1=BUB+P.pop*60,r2=r1+10;c.beginPath();c.moveTo(80+Math.cos(a)*r1,P.y+20+Math.sin(a)*r1);c.lineTo(80+Math.cos(a)*r2,P.y+20+Math.sin(a)*r2);c.stroke()}
+  if(P.pop<.5){c.fillStyle='#e8453c';c.font='30px DotGothic16';c.textAlign='center';c.fillText('パチン！',180,200)}}
+ if(P.state==='ready'){c.fillStyle='#2b2236cc';c.fillRect(30,400,300,70);c.fillStyle='#fff';c.font='22px DotGothic16';c.textAlign='center';c.fillText('タップでスタート！',180,443)}
+ requestAnimationFrame(puppuLoop);
+}
+// じゅんばんおぼえ
+let O={};
+function orderStart(){O={seq:[],i:0,lock:true,score:0};mg.run=true;const c=$('ordPet').getContext('2d');c.clearRect(0,0,96,96);c.imageSmoothingEnabled=false;spr(c,petRows(),0,0,false,3);$('ordMsg').textContent='よく見ててね';mg.timer=setTimeout(nextRound,800)}
+const TONE=[330,392,494,587];
+function lit(k,ms){const b=document.querySelector(`.pad[data-p="${k}"]`);b.classList.add('lit');snd(TONE[k],ms/1000,'sine',.15);setTimeout(()=>b.classList.remove('lit'),ms)}
+function nextRound(){if(!mg.run)return;O.seq.push(Math.random()*4|0);O.i=0;O.lock=true;$('ordMsg').textContent=`${O.seq.length}こ目　よく見て…`;
+ const sp=Math.max(260,520-O.seq.length*20);O.seq.forEach((k,j)=>{mg.timer=setTimeout(()=>{if(mg.run)lit(k,sp*.75)},400+j*sp)});
+ mg.timer=setTimeout(()=>{if(!mg.run)return;O.lock=false;$('ordMsg').textContent='同じ順番でタップ！'},400+O.seq.length*sp)}
+$('pads').addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b||mg.cur!=='order'||O.lock||!mg.run)return;e.preventDefault();const k=+b.dataset.p;lit(k,200);
+ if(k!==O.seq[O.i]){O.lock=true;snd(150,.4,'sawtooth',.12);$('ordMsg').textContent='ざんねん！';setTimeout(()=>finishGame(O.score),700);return}
+ O.i++;if(O.i===O.seq.length){O.score=O.seq.length;$('mgScore').textContent=O.score;O.lock=true;$('ordMsg').textContent='せいかい！';mg.timer=setTimeout(nextRound,800)}});
+// ふりわけタワー
+let F={};
+const FOOD8=r=>r.map(x=>x.replace(/\./g,'0'));
+function sortStart(){
+ const pr=petRows(),fr=s.friends.length?rowsOf(s.friends[Math.random()*s.friends.length|0].spr):rowsOf(up2(T16.ghost)),fn=s.friends.length?'ともだち':'おばけ';
+ const ST=[{n:`じぶん と ${fn}`,A:{r:pr,sc:2,c:'#ffc4d3',d:'#e8456b',n:'じぶん'},B:{r:fr,sc:2,c:'#c6e2ff',d:'#3a7bd6',n:fn},bg:'#fff6ea'},
+  {n:'おにぎり と ケーキ',A:{r:SP.RICE,sc:8,c:'#e9f7d8',d:'#4f9a2f',n:'おにぎり'},B:{r:SP.CAKE,sc:8,c:'#ffd6e6',d:'#e8456b',n:'ケーキ'},bg:'#fff6ea'},
+  {n:'ボール と おはな',A:{r:IT[11].s,sc:8,c:'#ffd9cf',d:'#e8453c',n:'ボール'},B:{r:IT[12].s,sc:8,c:'#d6f0ff',d:'#2f86c9',n:'おはな'},bg:'#fff6ea'}];
+ const st=ST[Math.random()*ST.length|0];
+ F={st,side:Math.random()<.5?{L:'A',R:'B'}:{L:'B',R:'A'},q:[],score:0,state:'ready',t0:0,left:30,freeze:0,drop:0,fly:[],last:0,miss:0};
+ for(let i=0;i<40;i++)F.q.push(nextItem());
+ $('sL').style.background=st[F.side.L].c;$('sR').style.background=st[F.side.R].c;$('sL').textContent='◀ '+st[F.side.L].n;$('sR').textContent=st[F.side.R].n+' ▶';$('sL').style.fontSize=$('sR').style.fontSize='22px';
+ mg.run=true;requestAnimationFrame(sortLoop)}
+function nextItem(){const l=F.q.length?F.q[F.q.length-1]:'A';return Math.random()<.55?(l==='A'?'B':'A'):l}
+function sortPress(d){if(mg.cur!=='sort'||!mg.run||F.state==='over')return;const now=performance.now()/1000;if(F.state==='ready'){F.state='play';F.t0=now}if(now<F.freeze)return;
+ if(F.q[0]===F.side[d]){const t=F.q.shift();F.q.push(nextItem());F.score++;$('mgScore').textContent=F.score;F.fly.push({t,x:180,y:500,vx:d==='L'?-900:900,vy:-300,l:0,r:0});F.drop=Math.min(F.drop+1,6);snd(600+(F.score%16)*30,.04)}
+ else{F.miss++;F.freeze=now+.3;F.shake=.3;snd(150,.2,'sawtooth',.12);try{navigator.vibrate&&navigator.vibrate(90)}catch(e){}}}
+['L','R'].forEach(d=>$('s'+d).addEventListener('pointerdown',e=>{e.preventDefault();sortPress(d)}));
+mc.addEventListener('pointerdown',e=>{if(mg.cur!=='sort')return;const r=mc.getBoundingClientRect();sortPress(e.clientX<r.left+r.width/2?'L':'R')});
+addEventListener('keydown',e=>{if(mg.cur!=='sort')return;const d={ArrowLeft:'L',KeyF:'L',ArrowRight:'R',KeyJ:'R'}[e.code];if(d&&!e.repeat){e.preventDefault();sortPress(d)}});
+function plate(c,x,y,w,h,fill,line){c.beginPath();c.roundRect(x,y,w,h,14);c.fillStyle=fill;c.fill();c.lineWidth=4;c.strokeStyle=line;c.stroke()}
+function drawIt(c,t,x,y,sc){const it=F.st[t],w=it.r[0].length*it.sc*sc,h=it.r.length*it.sc*sc;spr(c,it.r,Math.round(x-w/2),Math.round(y-h/2),false,it.sc*sc)}
+function sortLoop(ts){
+ if(mg.cur!=='sort'||!mg.run)return;
+ const t=ts/1000,dt=Math.min(.05,t-(F.last||t));F.last=t;
+ if(F.state==='play'){F.left=Math.max(0,30-(t-F.t0));if(F.left<=0){F.state='over';snd(880,.3,'sine',.15);setTimeout(()=>finishGame(F.score),300)}}
+ F.drop*=Math.exp(-dt*28);
+ const c=mx,miss=performance.now()/1000<F.freeze;c.setTransform(1,0,0,1,0,0);c.imageSmoothingEnabled=false;
+ F.shake=Math.max(0,(F.shake||0)-dt);
+ c.fillStyle=F.st.bg;c.fillRect(0,0,360,640);
+ const sx=F.shake>0?Math.sin(t*90)*8:0;
+ // 上：細い帯（ステージ名と残り時間）
+ c.fillStyle='#2b2236';c.fillRect(0,0,360,44);c.fillStyle='#fff';c.font='14px DotGothic16';c.textAlign='left';c.fillText(F.st.n,10,28);
+ const left=F.state==='ready'?30:F.left;c.textAlign='right';c.font='24px DotGothic16';c.fillStyle=left<=5?'#ff8f7a':'#fff';c.fillText(left.toFixed(1)+' 秒',350,31);c.textAlign='center';
+ // 左右の送り先カード（いまのぶんと同じ高さ）
+ const baseY=500;
+ for(const d of ['L','R']){const it=F.st[F.side[d]],x=d==='L'?6:262;
+  plate(c,x,baseY-90,92,170,it.c,it.d);c.fillStyle=it.d;c.font='24px DotGothic16';c.fillText(d==='L'?'◀':'▶',x+46,baseY-60);
+  drawIt(c,F.side[d],x+46,baseY+2,.85);c.font='17px DotGothic16';c.fillText(it.n,x+46,baseY+66)}
+ // まん中：カードのタワー（上にたくさん見える。いちばん上はうすく消える）
+ const gap=80,top=96;
+ for(let i=Math.min(F.q.length,8)-1;i>=0;i--){const y=baseY-(i-F.drop)*gap;if(y<top-gap)continue;const it=F.st[F.q[i]],front=i===0,sz=front?92:74,x=180+(front?sx:0);
+  c.globalAlpha=front?1:Math.max(0,Math.min(.9,(y-top+gap)/(gap*1.6)));
+  plate(c,x-sz/2,y-sz/2,sz,sz,it.c,front?(miss?'#e8453c':'#2b2236'):'#2b223666');drawIt(c,F.q[i],x,y,front?1.15:.9);c.globalAlpha=1}
+ c.fillStyle='#2b2236';c.font='15px DotGothic16';c.fillText('いまのぶん',180,baseY+66);
+ // 飛んでいくキャラ（くるくる回る）
+ F.fly.forEach(f=>{f.l+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=2400*dt;f.r+=(f.vx<0?-1:1)*12*dt});F.fly=F.fly.filter(f=>f.l<.3);
+ F.fly.forEach(f=>{c.save();c.globalAlpha=1-f.l/.3;c.translate(f.x,f.y);c.rotate(f.r);drawIt(c,f.t,0,0,.9);c.restore()});c.globalAlpha=1;
+ if(miss){c.strokeStyle='#e8453c';c.lineWidth=10;c.strokeRect(5,49,350,586);c.fillStyle='#e8453c';c.font='34px DotGothic16';c.fillText('ちがう！',180,612)}
+ else if(F.state==='ready'){c.fillStyle='#2b2236';c.font='17px DotGothic16';c.fillText('同じ仲間がいる方のボタンを押してね',180,600);c.font='15px DotGothic16';c.fillText('押したらスタート',180,624)}
+ else{c.fillStyle='#2b2236';c.font='24px DotGothic16';c.fillText(F.score+' こ',180,612)}
+ requestAnimationFrame(sortLoop);
+}
+// ---------- 共通 ----------
+let dlgFn=null;
+function ask(t,fn){$('dlgText').textContent=t;dlgFn=fn;$('dlg').hidden=false}
+$('dlgYes').onclick=()=>{$('dlg').hidden=true;dlgFn&&dlgFn()};$('dlgNo').onclick=()=>{$('dlg').hidden=true};
+function setTab(t){
+ if(!s)return;
+ if((t==='deco'||t==='shop')&&visit)leaveVisit();
+ tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+t));
+ $('roomWrap').style.display=(t==='home'||t==='deco')?'':'none';
+ if(t==='chara'){const alive=s.pet&&!s.pet.dead;$('charaTitle').textContent=alive?'キャラをなおす（32×32ドット）':'新しいキャラをつくる（32×32ドット）';draft=alive?s.pet.spr:tpl('blob');$('nm2').value=alive?s.pet.name:'';hist=[];drawPaint()}
+ if(t==='deco'){decoUI();itemsUI()}
+ if(t==='shop')shopUI();
+ if(t==='friend'){refreshShare();friendsUI()}
+ if(t==='album')albumUI();
+ if(t==='play'){$('bPuppu').textContent=s.best.puppu;$('bOrder').textContent=s.best.order;$('bSort').textContent=s.best.sort}
+ roomNav();ui();
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
+$('startB').onclick=()=>setTab('chara');
+$('resetB').onclick=()=>ask('ペット・コイン・家具・ともだち帳がぜんぶ消えます。いい？',()=>{try{localStorage.removeItem(KEY)}catch(e){}s=fresh();me=null;guests=[];leaveVisit();save();setTab('home');say('新しくはじめよう！')});
+setInterval(()=>{if(!s)return;const n=Date.now(),p=s.pet;step((n-s.last)/60000);s.last=n;if(p&&!p.dead)checkAwards();save();if($('mg').hidden)ui();
+ if(msgT&&n>msgT&&!visit&&p){$('msg').textContent=p.dead?'':p.sleeping?'Zzz…':p.sick?'ぐあいが悪そう…':p.hunger<30?'おなかすいた…':p.mood<30?'かまってほしそう':p.poops.length?'うんちが落ちてる':'';msgT=0}},1000);
+// 起動
+const saved=load();
+if(saved&&saved.rooms){s=saved;['inv','vlog','awards'].forEach(k=>s[k]=s[k]||{});['album','friends'].forEach(k=>s[k]=s[k]||[]);catchUp();if(s.pet&&!s.pet.dead){me=mkPet(s.pet.spr);say('おかえり！'+s.pet.name+'が待ってたよ')}save()}
+else{s=fresh();save();say('ようこそ！')}
+setTab('home');drawPaint();
+const hf=location.hash.length>1?parseCard(location.hash):null;
+if(hf&&!isMine(hf)){addFriend(hf);goVisit(hf)}
+requestAnimationFrame(loop);requestAnimationFrame(drawPrev);
+}
+</script>
+</body>
+</html>

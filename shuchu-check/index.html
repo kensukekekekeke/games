@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>集中力チェック</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE an innocent, calm "focus test" that turns into a jump scare
+   IDEA a clean quiz page, then a sudden full-screen face
+   PICTURE concentric target with a red dot; the scare is an original drawn ghoul face
+   COLOUR white + soft blue for the bait; black and blood red for the scare
+   TYPE Noto Sans JP
+   LAYOUT one centred column, fits one phone screen */
+:root{color-scheme:light;--bg:#f6f8fc;--ink:#1b2333;--blue:#3a6df0}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+.page{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px 16px;text-align:center}
+h1{font-size:clamp(26px,6vw,36px);margin:0;font-weight:900;line-height:1.2}
+p{margin:0;color:#4b5670;max-width:30em}
+.target{width:min(62vw,280px);aspect-ratio:1}
+.target svg{width:100%;height:100%;display:block}
+.count{font-size:15px;color:#4b5670;min-height:1.7em}
+button{font:700 17px "Noto Sans JP",sans-serif;min-height:52px;padding:0 30px;border-radius:999px;border:0;background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{background:#aab7d6;cursor:default}
+button:focus-visible{outline:3px solid #ffb800;outline-offset:3px}
+.opt{font-size:14px;color:#4b5670;display:flex;align-items:center;gap:8px}
+.opt input{width:20px;height:20px}
+#scare{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:9}
+#scare.on{display:flex}
+#face{width:100%;height:100%}
+#scare.shake #face{animation:shake .09s linear infinite}
+#scare .again{position:absolute;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#2a0000;color:#ffb3b3;border:1px solid #6b0000;opacity:0;transition:opacity .6s}
+#scare.calm .again{opacity:1}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:10}
+@keyframes shake{0%{transform:translate(0,0) scale(1.06)}25%{transform:translate(-14px,8px) scale(1.08)}50%{transform:translate(12px,-10px) scale(1.05)}75%{transform:translate(-8px,-6px) scale(1.09)}100%{transform:translate(0,0) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){#scare.shake #face{animation:none}}
+.small{font-size:13px;color:#7a849b}
+</style>
+</head>
+<body>
+<main class="page" id="page">
+  <h1>10秒 集中力チェック</h1>
+  <p>まん中の赤い点から目をはなさずに見つめてください。カウントが0になったらボタンを押すと、隠れていた絵が見えてきます。</p>
+  <div class="target" aria-hidden="true">
+    <svg viewBox="0 0 200 200">
+      <g fill="none" stroke="#3a6df0">
+        <circle cx="100" cy="100" r="92" stroke-width="2" opacity=".25"/>
+        <circle cx="100" cy="100" r="72" stroke-width="2" opacity=".35"/>
+        <circle cx="100" cy="100" r="52" stroke-width="2" opacity=".5"/>
+        <circle cx="100" cy="100" r="32" stroke-width="2" opacity=".7"/>
+      </g>
+      <circle id="dot" cx="100" cy="100" r="7" fill="#e53935"/>
+    </svg>
+  </div>
+  <div class="count" id="count">準備ができたらスタートを押してください</div>
+  <button id="go">スタート</button>
+  <label class="opt"><input type="checkbox" id="snd" checked>音あり（おすすめ）</label>
+  <p class="small">いたずら用のびっくりページです。心臓の弱い方や小さなお子さんには使わないでください。</p>
+</main>
+
+<div id="scare" aria-hidden="true">
+  <svg id="face" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <radialGradient id="skin" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#cfd3c4"/><stop offset=".65" stop-color="#7d8576"/><stop offset="1" stop-color="#1c1f1a"/></radialGradient>
+      <radialGradient id="hole" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000"/><stop offset=".7" stop-color="#0a0000"/><stop offset="1" stop-color="#3a0d0d"/></radialGradient>
+      <radialGradient id="vig" cx=".5" cy=".45" r=".7"><stop offset=".45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000"/></radialGradient>
+      <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="14"/></filter>
+    </defs>
+    <rect width="400" height="500" fill="#050000"/>
+    <g filter="url(#rough)">
+      <path d="M200 40 C 310 40 345 140 340 240 C 335 350 280 470 200 480 C 120 470 65 350 60 240 C 55 140 90 40 200 40Z" fill="url(#skin)"/>
+      <path d="M70 120 C 90 40 310 30 335 130 C 300 70 250 60 200 75 C 150 60 100 70 70 120Z" fill="#0b0b0b"/>
+      <path d="M62 140 C 40 260 50 380 85 470 L 110 470 C 80 360 78 250 98 150Z" fill="#0b0b0b"/>
+      <path d="M338 140 C 360 260 350 380 315 470 L 290 470 C 320 360 322 250 302 150Z" fill="#0b0b0b"/>
+      <ellipse cx="140" cy="215" rx="44" ry="54" fill="url(#hole)"/>
+      <ellipse cx="260" cy="215" rx="44" ry="54" fill="url(#hole)"/>
+      <circle cx="146" cy="222" r="6" fill="#ff2a2a"/>
+      <circle cx="254" cy="222" r="6" fill="#ff2a2a"/>
+      <path d="M190 270 L200 300 L210 270" fill="none" stroke="#2a2a22" stroke-width="5"/>
+      <ellipse cx="200" cy="375" rx="62" ry="78" fill="url(#hole)"/>
+      <g fill="#d8d2b8"><path d="M152 330 l10 26 l10 -28Z"/><path d="M176 322 l8 24 l8 -25Z"/><path d="M208 322 l8 25 l8 -24Z"/><path d="M228 328 l10 28 l10 -26Z"/><path d="M160 430 l10 -22 l10 24Z"/><path d="M220 432 l10 -24 l10 22Z"/></g>
+      <g stroke="#8b0000" stroke-width="4" stroke-linecap="round" fill="none"><path d="M128 266 C 126 300 132 330 124 370"/><path d="M272 266 C 276 296 268 320 278 360"/><path d="M262 104 l-20 40 l14 18 l-16 30"/></g>
+    </g>
+    <rect width="400" height="500" fill="url(#vig)"/>
+  </svg>
+  <button class="again" id="again">もう一回</button>
+</div>
+<div id="flash"></div>
+
+<script>
+{
+  const go=document.getElementById('go');
+  const count=document.getElementById('count');
+  const scare=document.getElementById('scare');
+  const flash=document.getElementById('flash');
+  const snd=document.getElementById('snd');
+  let ctx=null,timer=null,stage='idle';
+
+  const scream=()=>{
+    if(!snd.checked) return;
+    try{
+      ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();
+      const t=ctx.currentTime;
+      const master=ctx.createGain();master.gain.setValueAtTime(.0001,t);master.gain.exponentialRampToValueAtTime(.9,t+.03);master.gain.exponentialRampToValueAtTime(.0001,t+1.8);master.connect(ctx.destination);
+      [0,7,13].forEach(d=>{
+        const o=ctx.createOscillator();o.type='sawtooth';
+        o.frequency.setValueAtTime(900+d*20,t);o.frequency.exponentialRampToValueAtTime(260+d*8,t+1.6);
+        const lfo=ctx.createOscillator();lfo.frequency.value=28+d;const lg=ctx.createGain();lg.gain.value=60;lfo.connect(lg);lg.connect(o.frequency);
+        o.connect(master);o.start(t);lfo.start(t);o.stop(t+1.8);lfo.stop(t+1.8);
+      });
+      const len=ctx.sampleRate*1.2,buf=ctx.createBuffer(1,len,ctx.sampleRate),ch=buf.getChannelData(0);
+      for(let i=0;i<len;i++) ch[i]=(Math.random()*2-1)*(1-i/len);
+      const n=ctx.createBufferSource();n.buffer=buf;const ng=ctx.createGain();ng.gain.value=.5;n.connect(ng);ng.connect(master);n.start(t);
+    }catch(e){}
+  };
+
+  const show=()=>{
+    stage='scare';
+    scream();
+    flash.style.transition='none';flash.style.opacity='1';
+    scare.classList.add('on','shake');
+    requestAnimationFrame(()=>{flash.style.transition='opacity .25s';flash.style.opacity='0'});
+    setTimeout(()=>{scare.classList.remove('shake');scare.classList.add('calm')},1400);
+  };
+
+  const reset=()=>{
+    scare.classList.remove('on','shake','calm');
+    stage='idle';go.disabled=false;go.textContent='スタート';
+    count.textContent='準備ができたらスタートを押してください';
+  };
+
+  go.addEventListener('click',()=>{
+    if(stage==='idle'){
+      try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}
+      stage='count';go.disabled=true;let n=10;
+      count.textContent='赤い点を見つめて… '+n;
+      timer=setInterval(()=>{
+        n--;
+        if(n>0){count.textContent='赤い点を見つめて… '+n}
+        else{clearInterval(timer);count.textContent='ボタンを押して、絵を見てみよう';go.disabled=false;go.textContent='隠れた絵を見る';stage='ready'}
+      },1000);
+    }else if(stage==='ready'){show()}
+  });
+  document.getElementById('again').addEventListener('click',reset);
+}
+</script>
+</body>
+</html>
