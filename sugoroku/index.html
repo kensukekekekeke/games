@@ -245,41 +245,54 @@ const rnd=n=>Math.floor(Math.random()*n);
 const COURSE=[
  {area:'school',sq:[
   {t:'start',txt:'スタート'},
-  {t:'choice',txt:'放課後どうする？',opts:[['図書館で勉強',{chi:1}],['部活でへとへと',{tai:1}],['マンガを読みふける',{sen:1}]]},
+  {t:'choice',txt:'放課後どうする？',opts:[['図書館で勉強',{chi:1}],['公園でサッカー',{tai:1}],['マンガを描く',{sen:1}]]},
+  {t:'quiz',txt:'なぞとき大会',ok:{money:1000,chi:1}},
   {t:'gain',v:500,txt:'おこづかいアップ'},
-  {t:'grow',v:1,txt:'写生大会で金賞'},
-  {t:'lose',v:300,txt:'お年玉をむだづかい'},
+  {t:'choice',txt:'習いごと、なにする？',opts:[['塾に通う',{money:-1000,chi:1}],['スイミング',{money:-1000,tai:1}],['ピアノ教室',{money:-1000,sen:1}]]},
   {t:'try',stat:'tai',txt:'マラソン大会',ok:{money:1000,tai:1},ng:{}},
+  {t:'haya',txt:'早口言葉大会',ok:{money:2000},ng:{}},
   {t:'choice',txt:'夏休みの自由研究',opts:[['ロボットを作る',{chi:1}],['虫とりで山を走る',{tai:1}],['絵日記を描く',{sen:1}]]},
   {t:'skip',txt:'インフルエンザで1回休み'},
   {t:'grow',v:1,txt:'運動会でリレー選手'},
   {t:'lucky',txt:'ラッキーマス！'},
+  {t:'chi',v:1,txt:'読書感想文で入賞'},
+  {t:'choice',txt:'中学の部活どうする？',opts:[['科学部',{chi:1}],['運動部',{tai:1}],['美術部',{sen:1}]]},
+  {t:'quiz',txt:'学力テスト',ok:{money:2000,chi:1}},
+  {t:'lose',v:300,txt:'お年玉をむだづかい'},
   {t:'choice',txt:'文化祭でなにする？',opts:[['クイズ大会を開く',{chi:1}],['劇の主役',{sen:1}],['模擬店で売りまくる',{money:1000}]]},
-  {t:'gain',v:1000,txt:'はじめてのバイト代'},
-  {t:'grow',v:1,txt:'模試でいい点'}
+  {t:'choice',txt:'高3の夏、どうする？',opts:[['受験勉強に集中',{chi:2,money:-2000}],['バイトでかせぐ',{money:3000}],['部活に全力',{tai:1,sen:1}]]},
+  {t:'gain',v:1000,txt:'はじめてのバイト代'}
  ]},
  {fork:'進路の分かれ道',
-  a:{name:'大学コース',note:'入学金がかかるけど、いい仕事につきやすい',fx:{edu:true},area:'campus',sq:[
-   {t:'lose',v:5000,txt:'大学の入学金'},
-   {t:'grow',v:1,txt:'ゼミで発表'},
+  a:{name:'大学コース',note:'受験に受かれば、大卒だけの仕事につける。落ちたら浪人',fx:{},area:'campus',sq:[
+   {t:'exam',stat:'chi',txt:'大学受験！',ok:{edu:true}},
+   {t:'lose',v:3000,txt:'大学の入学金'},
    {t:'choice',txt:'サークルどうする？',opts:[['テニスサークル',{tai:1}],['軽音サークル',{sen:1}],['勉強会',{chi:1}]]},
-   {t:'lose',v:2000,txt:'教科書代'},
+   {t:'quiz',txt:'期末テスト',ok:{money:2000,chi:1}},
+   {t:'lose',v:1000,txt:'教科書代'},
    {t:'try',stat:'chi',txt:'奨学金の試験',ok:{money:5000},ng:{money:-1000}},
+   {t:'haya',txt:'新歓コンパで早口言葉',ok:{money:2000},ng:{money:-1000}},
    {t:'lucky',txt:'ラッキーマス！'},
-   {t:'grow',v:2,txt:'卒業論文が高評価'},
+   {t:'choice',txt:'インターンどうする？',opts:[['大手企業でインターン',{chi:1}],['ベンチャーで修行',{sen:1}],['バイトに明け暮れる',{money:3000}]]},
    {t:'skip',txt:'単位を落として1回休み'},
+   {t:'grow',v:2,txt:'卒業論文が高評価'},
    {t:'job',txt:'就職活動！'}]},
-  b:{name:'就職コース',note:'すぐに働いてお金がたまる',fx:{},area:'office',sq:[
+  b:{name:'就職コース',note:'すぐに働いて給料がもらえる。大卒だけの仕事にはつけない',fx:{},area:'office',sq:[
    {t:'job',txt:'就職！'},
    {t:'pay',txt:'給料日'},
    {t:'try',stat:'tai',txt:'大口の契約をとれるか',ok:{money:4000},ng:{money:-1000}},
-   {t:'grow',v:1,txt:'現場できたえられる'},
+   {t:'haya',txt:'朝礼で早口言葉',ok:{money:2000},ng:{money:-1000}},
    {t:'pay',txt:'給料日'},
+   {t:'grow',v:1,txt:'現場できたえられる'},
    {t:'lose',v:1000,txt:'同期と飲み会'},
-   {t:'raise',v:500,txt:'早めの昇給'}]}},
+   {t:'pay',txt:'給料日'},
+   {t:'raise',v:500,txt:'早めの昇給'},
+   {t:'quiz',txt:'昇格テスト',ok:{raise:500}},
+   {t:'pay',txt:'給料日'}]}},
  {area:'city',sq:[
   {t:'pay',txt:'給料日'},
   {t:'gain',v:3000,txt:'ボーナス！'},
+  {t:'quiz',txt:'飲み会のクイズ大会',ok:{money:3000}},
   {t:'lose',v:2000,txt:'ひとり暮らしの引っ越し'},
   {t:'choice',txt:'休みの日はどうする？',opts:[['資格の勉強',{chi:1}],['ジムに通う',{tai:1}],['美術館めぐり',{sen:1}]]},
   {t:'allplus',v:1000,txt:'誕生日！みんなから1000円ずつ'},
@@ -291,7 +304,7 @@ const COURSE=[
   {t:'lucky',txt:'ラッキーマス！'},
   {t:'lose',v:4000,txt:'結婚式の費用'},
   {t:'pay',txt:'給料日'},
-  {t:'fwd',v:3,txt:'仕事が絶好調！3マス進む'},
+  {t:'haya',txt:'大事なプレゼン。かまずに言える？',ok:{money:4000},ng:{money:-2000}},
   {t:'try',stat:'chi',txt:'資格試験',ok:{raise:800},ng:{money:-2000}},
   {t:'skip',txt:'残業続きで1回休み'},
   {t:'pay',txt:'給料日'}
@@ -320,6 +333,7 @@ const COURSE=[
   {t:'pay',txt:'給料日'},
   {t:'house',txt:'マイホームを買う？'},
   {t:'allminus',v:500,txt:'旅行のおみやげ。みんなに500円ずつ'},
+  {t:'haya',txt:'子どもと早口言葉対決',ok:{money:3000},ng:{money:-1000}},
   {t:'kid',txt:'子どもが生まれた！'},
   {t:'perkid',v:2000,txt:'子どもの塾代（1人2000円）'},
   {t:'pay',txt:'給料日'},
@@ -353,7 +367,7 @@ const COURSE=[
   {t:'pct',v:30,txt:'税務署がやってきた！所持金の30%をはらう'},
   {t:'try',stat:'chi',txt:'老後の資産運用',ok:{money:20000},ng:{money:-15000}},
   {t:'allminus',v:3000,txt:'孫たちにお年玉。みんなに3000円ずつ'},
-  {t:'lucky',txt:'ラッキーマス！'},
+  {t:'quiz',txt:'脳トレクイズ',ok:{money:8000}},
   {t:'steal',v:20000,txt:'遺産相続でもめた！いちばんお金持ちの人から20000円もらう'},
   {t:'lose',v:15000,txt:'入院費'},
   {t:'back',v:2,txt:'道に迷った。2マス戻る'},
@@ -364,7 +378,7 @@ const COURSE=[
   {t:'gain',v:20000,txt:'自伝がベストセラー'},
   {t:'back',v:4,txt:'ぎっくり腰。4マス戻る'},
   {t:'allplus',v:5000,txt:'長寿のお祝い。みんなから5000円ずつ'},
-  {t:'fwd',v:2,txt:'元気なおじいちゃん。2マス進む'},
+  {t:'haya',txt:'入れ歯で早口言葉',ok:{money:6000},ng:{money:-3000}},
   {t:'back',v:6,txt:'家に忘れ物！6マス戻る'},
   {t:'pay',txt:'給料日'},
   {t:'goal',txt:'ゴール！'}
@@ -372,24 +386,67 @@ const COURSE=[
 ];
 // 職業（need をみたす仕事だけがルーレットに入る）
 const JOBS=[
- {n:'フリーター',s:1500},{n:'会社員',s:3000},{n:'パン屋さん',s:2800,need:{sen:2}},{n:'先生',s:3500,need:{chi:2}},{n:'消防士',s:3800,need:{tai:2}},
+ {n:'フリーター',s:1500},{n:'会社員',s:3000},{n:'パン屋さん',s:2800,need:{sen:2}},{n:'消防士',s:3800,need:{tai:2}},
  {n:'YouTuber',s:4200,need:{sen:3}},{n:'エンジニア',s:4500,need:{chi:3}},{n:'スポーツ選手',s:6000,need:{tai:3}},{n:'デザイナー',s:5000,need:{sen:4}},
- {n:'パイロット',s:6500,need:{tai:2,chi:2},edu:1},{n:'医者',s:7000,need:{chi:4},edu:1},{n:'社長',s:8000,need:{chi:3,tai:2,sen:2},edu:1}
+ // 就職コースだけ（高卒・すぐ働く人の仕事）
+ {n:'美容師',s:3600,need:{sen:2},hs:1},{n:'料理人',s:4400,need:{sen:3},hs:1},{n:'大工の親方',s:5200,need:{tai:3},hs:1},{n:'トラック運転手',s:4000,need:{tai:2},hs:1},
+ // 大卒だけ
+ {n:'先生',s:4800,need:{chi:2},edu:1},{n:'商社マン',s:6500,need:{chi:2,sen:2},edu:1},{n:'研究者',s:6200,need:{chi:4},edu:1},
+ {n:'パイロット',s:7000,need:{tai:2,chi:2},edu:1},{n:'医者',s:7500,need:{chi:4},edu:1},{n:'弁護士',s:8000,need:{chi:5},edu:1},{n:'社長',s:9000,need:{chi:3,tai:2,sen:2},edu:1}
 ];
+// クイズ（[問題, 正解, はずれ, はずれ, はずれ]）
+const QUIZ=[
+ ['日本でいちばん高い山は？','富士山','北岳','槍ヶ岳','御嶽山'],
+ ['うるう年じゃない1年は何日？','365日','360日','366日','364日'],
+ ['水がこおる温度は？','0℃','10℃','-10℃','4℃'],
+ ['太陽系でいちばん大きい惑星は？','木星','土星','地球','海王星'],
+ ['サッカーは1チーム何人？','11人','9人','10人','12人'],
+ ['野球の守備は1チーム何人？','9人','11人','10人','8人'],
+ ['1ダースはいくつ？','12','10','20','6'],
+ ['日本の都道府県の数は？','47','45','48','50'],
+ ['オリンピックの輪はいくつ？','5つ','4つ','6つ','7つ'],
+ ['ひらがなの「あ」のもとになった漢字は？','安','阿','愛','亜'],
+ ['1時間は何秒？','3600秒','360秒','6000秒','1800秒'],
+ ['世界でいちばん広い海は？','太平洋','大西洋','インド洋','北極海'],
+ ['日本でいちばん長い川は？','信濃川','利根川','石狩川','木曽川'],
+ ['日本でいちばん大きい湖は？','琵琶湖','霞ヶ浦','猪苗代湖','浜名湖'],
+ ['『ハムレット』を書いたのは？','シェイクスピア','ゲーテ','ダンテ','トルストイ'],
+ ['円周率を小数第2位まで言うと？','3.14','3.16','3.12','3.41'],
+ ['日本では虹は何色と言われる？','7色','5色','6色','8色'],
+ ['1円玉の重さは？','1g','2g','0.5g','3g'],
+ ['タコの足は何本？','8本','10本','6本','12本'],
+ ['イカの足は何本？','10本','8本','12本','6本'],
+ ['日本の国鳥は？','キジ','トキ','ツル','スズメ'],
+ ['将棋の盤のマスはいくつ？','81','64','100','72'],
+ ['大人の骨の数はおよそ？','約200','約100','約300','約500'],
+ ['富士山がまたがっている県は？','静岡と山梨','静岡と神奈川','山梨と長野','静岡と長野'],
+ ['光は1秒で地球を何周する？','約7周半','約3周','約10周','約1周'],
+ ['いちばん小さい素数は？','2','1','3','0'],
+ ['金の元素記号は？','Au','Ag','Fe','Go'],
+ ['2024年からの1万円札の人は？','渋沢栄一','福沢諭吉','北里柴三郎','津田梅子'],
+ ['日本でいちばん面積が大きい都道府県は？','北海道','岩手県','長野県','新潟県'],
+ ['パンダのふるさとの国は？','中国','インド','タイ','日本'],
+ ['1kmは何m？','1000m','100m','10000m','500m'],
+ ['「ありがとう」を英語で言うと？','Thank you','Sorry','Hello','Please']
+];
+const HAYA=['生麦 生米 生卵','東京特許許可局','隣の客はよく柿食う客だ','赤巻紙 青巻紙 黄巻紙','バスガス爆発','坊主が屏風に上手に坊主の絵を描いた','新春シャンソンショー','骨粗鬆症訴訟勝訴','除雪車除雪作業中','庭には二羽鶏がいる','抜きにくい釘 引き抜きにくい釘','カエルぴょこぴょこ三ぴょこぴょこ'];
 const LUCKY=[1000,2000,3000,5000,2000,10000,1000,20000];
 const BIG=[20000,-8000,5000,-5000,30000,-15000,0,10000];
 const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
 const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000]];
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500,GOAL_BONUS=[10000,6000,3000,1000,500,0];
-const STOPS=new Set(['job','marry','house','goal','fork']);
-const ASK=new Set(['choice','house','job','lucky','big','fork','grow','try']);
+const STOPS=new Set(['job','marry','house','goal','fork','exam']);
+const ASK=new Set(['choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
 const STAT_N={chi:'知力',tai:'体力',sen:'センス',all:'総合'};
 const statOf=(p,k)=>k==='all'?Math.round((p.chi+p.tai+p.sen)/3):p[k];
 const okCount=v=>Math.min(9,3+Math.round(v*1.5));
+// 受験の合格率：知力×20%＋浪人1回ごとに+20%（最大90%）
+const examCount=p=>Math.min(9,p.chi*2+(p.ronin||0)*2);
+const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
-const SQ_COLOR={start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const SQ_COLOR={exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
 const yen=v=>v<1000?v+'円':(v/1000)+'千';
-function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負'}[q.t]}
+function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',haya:'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
@@ -433,11 +490,11 @@ function applyFx(p,fx,lines){
  if(fx.money){p.money+=fx.money;lines.push([fx.money>0?'+':'-',(fx.money>0?'+':'')+fmt(fx.money)])}
  ['chi','tai','sen'].forEach(k=>{if(fx[k]){p[k]+=fx[k];lines.push(['+',`${{chi:'知力',tai:'体力',sen:'センス'}[k]} +${fx[k]}（${p[k]}）`])}});
  if(fx.raise){p.salary+=fx.raise;lines.push(['+',`給料が ${fmt(p.salary)} になった`])}
- if(fx.edu){p.edu=true;lines.push(['','大学に進学した'])}
+ if(fx.edu){p.edu=true;lines.push(['+','大学に合格！大卒の仕事をめざせる'])}
 }
 function jobSegs(p){
  // フリーター1マス＋なれる仕事（給料の高い順にくり返して）5マス
- const ok=JOBS.filter(j=>j.n!=='フリーター'&&(!j.edu||p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v)).sort((a,b)=>b.s-a.s).slice(0,5);
+ const ok=JOBS.filter(j=>j.n!=='フリーター'&&(!j.edu||p.edu)&&(!j.hs||!p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v)).sort((a,b)=>b.s-a.s).slice(0,5);
  const segs=[['フリーター',1500]];for(let k=0;segs.length<6;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
  return segs.sort(()=>Math.random()-.5);
 }
@@ -469,7 +526,10 @@ function land(s,p,lines,path,depth){
   case 'fork':return{kind:'fork',node:p.pos};
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
-  case 'try':{const k=okCount(statOf(p,q.stat)),segs=Array.from({length:10},(_,i)=>i<k?1:0).sort(()=>Math.random()-.5);return{kind:'try',node:p.pos,segs}}
+  case 'quiz':return{kind:'quiz',node:p.pos,qi:rnd(QUIZ.length),ord:[1,2,3,4].sort(()=>Math.random()-.5)};
+  case 'haya':return{kind:'judge',node:p.pos,wi:rnd(HAYA.length)};
+  case 'exam':
+  case 'try':{const k=rateOf(p,q),segs=Array.from({length:10},(_,i)=>i<k?1:0).sort(()=>Math.random()-.5);return{kind:'try',node:p.pos,segs}}
   case 'house':if(p.house){lines.push(['','もう家がある']);break}return{kind:'house',node:p.pos};
   case 'job':return{kind:'job',node:p.pos,segs:jobSegs(p)};
   case 'lucky':return{kind:'lucky',node:p.pos,segs:LUCKY.slice().sort(()=>Math.random()-.5)};
@@ -499,7 +559,15 @@ function resolve(st,ans){
  const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[];let title=q.txt,pick='',spin=null;
  if(pd.kind==='fork'){const o=q.opts[ans];p.route=p.route||{};p.route['f'+pd.node]=ans;pick=o.n;applyFx(p,o.fx,lines)}
  if(pd.kind==='grow'){const o=growOpts(q.v)[ans];pick=o[0];applyFx(p,o[1],lines)}
- if(pd.kind==='try'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'成功':'失敗');pick=ok?'成功':'失敗';lines.push([ok?'+':'-',ok?'成功！':'失敗…']);applyFx(p,ok?q.ok:q.ng,lines);if(!ok&&!Object.keys(q.ng||{}).length)lines.push(['','ざんねん'])}
+ if(pd.kind==='try'&&q.t==='exam'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'合格':'不合格');pick=ok?'合格':'不合格';
+  if(ok){lines.push(['+','合格！']);applyFx(p,q.ok,lines)}
+  else{p.ronin=(p.ronin||0)+1;p.chi+=1;p.money-=3000;const pr=prevOf(p,p.pos);if(pr!=null)p.pos=pr;
+   lines.push(['-',`不合格…${p.ronin}浪することに`]);lines.push(['-','予備校代 -3,000円']);lines.push(['+',`知力 +1（${p.chi}）`]);lines.push(['',`次の番でもう一度受験（合格率 ${examCount(p)*10}%）`])}
+ }else if(pd.kind==='try'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'成功':'失敗');pick=ok?'成功':'失敗';lines.push([ok?'+':'-',ok?'成功！':'失敗…']);applyFx(p,ok?q.ok:q.ng,lines);if(!ok&&!Object.keys(q.ng||{}).length)lines.push(['','ざんねん'])}
+ if(pd.kind==='quiz'){const Q=QUIZ[pd.qi],ok=ans===1;pick=Q[ans];title=`クイズ：${Q[0]}`;
+  if(ok){lines.push(['+',`正解！「${Q[1]}」`]);applyFx(p,q.ok,lines)}else{lines.push(['-',`ざんねん…正解は「${Q[1]}」`]);applyFx(p,q.ng,lines)}}
+ if(pd.kind==='judge'){const ok=ans===1;pick=ok?'成功':'失敗';title=`早口言葉「${HAYA[pd.wi]}」`;
+  if(ok){lines.push(['+','みんなの判定：言えた！']);applyFx(p,q.ok,lines)}else{lines.push(['-','みんなの判定：かんだ…']);applyFx(p,q.ng,lines);if(!q.ng||!Object.keys(q.ng).length)lines.push(['','ざんねん'])}}
  if(pd.kind==='choice'){const o=q.opts[ans];pick=o[0];applyFx(p,o[1],lines);if(!lines.length)lines.push(['','のんびりすごした'])}
  if(pd.kind==='house'){const h=HOUSES[ans];if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
  if(pd.kind==='job'){const j=pd.segs[ans];spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push(['+',`${j[0]}に決定！給料 ${fmt(j[1])}`])}
@@ -511,6 +579,13 @@ function resolve(st,ans){
  // 分かれ道で止まったあと、同じ番の続きはしない（次の人へ）
  endTurn(s,p,lines);
  return s;
+}
+// 早口言葉：ほかの人の判定（過半数で決まる）
+function castVote(st,id,v){
+ const s=clone(st),pd=s.pending;if(!pd||pd.kind!=='judge')return s;
+ pd.votes=pd.votes||{};pd.votes[id]=v;
+ const n=s.players.length-1;let ok=0,ng=0;Object.values(pd.votes).forEach(x=>x?ok++:ng++);
+ if(ok*2>n)return resolve(s,1);if(ng*2>=n)return resolve(s,0);return s;
 }
 function endTurn(s,p,lines){
  if(p.pos===GOAL&&!p.done){p.done=true;p.rank=s.players.filter(o=>o.done).length;const b=GOAL_BONUS[p.rank-1]||0;p.money+=b;lines.push(['+',`${p.rank}位でゴール！ボーナス +${fmt(b)}`]);if(p.notes){const c=p.notes*NOTE_BACK;p.money-=c;lines.push(['-',`約束手形${p.notes}枚を利息つきで返した -${fmt(c)}`]);p.notes=0}}
@@ -579,6 +654,7 @@ async function act(fn,guard){
 const roll=()=>{const r=1+rnd(10);return act(s=>doTurn(s,r),cur=>!cur.pending&&cur.players[cur.turn].id===myId)};
 const answer=a=>act(s=>resolve(s,a),cur=>cur.pending&&cur.pending.pid===myId);
 const skip=()=>act(skipTurn,()=>true);
+const vote=v=>act(s=>castVote(s,myId,v),cur=>cur.pending&&cur.pending.kind==='judge'&&cur.pending.pid!==myId&&!(cur.pending.votes||{})[myId]);
 async function again(){
  const ps=Net.room.state.players.map(p=>({id:p.id,name:p.name}));
  if(Net.mode==='local'){Net.room.state=newGame(ps);shown=0;onRoom();return}
@@ -734,7 +810,7 @@ function renderLobby(){
 }
 function renderChips(live){
  const s=Net.room.state,act=s.pending?s.players.findIndex(p=>p.id===s.pending.pid):s.turn;
- $('chips').innerHTML=s.players.map((p,i)=>`<div data-chip="${p.id}" class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+yen(p.salary):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
+ $('chips').innerHTML=s.players.map((p,i)=>`<div data-chip="${p.id}" class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+yen(p.salary):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.edu?'大卒':'',p.ronin&&!p.edu?p.ronin+'浪':'',p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
  if(animating&&!live)return;
  let big=0;
  s.players.forEach(p=>{const was=moneyShown[p.id];moneyShown[p.id]=p.money;if(was==null||was===p.money)return;const diff=p.money-was,ch=document.querySelector(`[data-chip="${p.id}"]`),mn=document.querySelector(`[data-mn="${p.id}"]`);if(!ch)return;
@@ -751,19 +827,30 @@ function renderGame(){
  if(s.phase==='end'){renderEnd();return}
  const pd=s.pending,actor=pd?s.players.find(p=>p.id===pd.pid):s.players[s.turn],mine=Net.mode==='local'||actor.id===myId;
  const tag=Net.mode==='local'?esc(actor.name)+'：':'';
+ if(pd&&pd.kind==='judge'){
+  const w=HAYA[pd.wi],vs=pd.votes||{},okN=Object.values(vs).filter(x=>x).length,ngN=Object.values(vs).length-okN;
+  const head=`<div class="ask">${who(actor)} の早口言葉チャレンジ！<br><span class="dela" style="font-size:22px;color:#d8362b">「${esc(w)}」</span><br><span class="sub">3回つづけて言えたら成功！</span></div>`;
+  if(Net.mode==='local'){$('act').innerHTML=head+`<div class="row" style="margin-top:0"><button class="pri" data-j="1">言えた！</button><button data-j="0">かんだ…</button></div>`}
+  else if(actor.id===myId){$('act').innerHTML=head+`<div class="wait" style="min-height:40px">通話で言ってね！みんなの判定待ち（OK ${okN}／ダメ ${ngN}）</div>`}
+  else if(vs[myId]!=null){$('act').innerHTML=head+`<div class="wait" style="min-height:40px">判定しました（OK ${okN}／ダメ ${ngN}）</div>`}
+  else{$('act').innerHTML=head+`<div class="row" style="margin-top:0"><button class="pri" data-j="1">OK！言えてた</button><button data-j="0">ダメ！かんだ</button></div>`}
+  $('act').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const v=+b.dataset.j;(Net.mode==='local'?answer(v):vote(v)).catch(()=>{})});
+  return}
+ if(pd&&pd.kind==='quiz'&&!mine){$('act').innerHTML=`<div class="ask">${who(actor)} がクイズに挑戦中！<br>${esc(QUIZ[pd.qi][0])}</div>`;return}
  if(!mine){$('act').innerHTML=`<div class="wait"><span>${who(actor)} が${pd?'選んでいます…':'の番です'}${isHost()&&Net.mode==='fb'&&!Net.online[actor.id]?` <button id="btnSkip" style="min-height:40px;margin-left:6px">とばす</button>`:''}</span></div>`;if($('btnSkip'))$('btnSkip').onclick=()=>skip();return}
  if(!pd){$('act').innerHTML=`<button class="pri big" id="btnRoll">${tag}ルーレットを回す</button>`;$('btnRoll').onclick=()=>{$('btnRoll').disabled=true;roll().catch(()=>$('btnRoll').disabled=false)};return}
  const q=N[pd.node];let h='';
  if(pd.kind==='fork')h=`<div class="ask">${tag}${esc(q.txt)}！どっちに進む？</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o.n)}</span><small>${esc(o.note)}</small></button>`).join('')}</div>`;
  if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
- if(pd.kind==='try'){const v=statOf(actor,q.stat),k=okCount(v);h=`<div class="ask">${tag}${esc(q.txt)}（${STAT_N[q.stat]}勝負）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${STAT_N[q.stat]} ${v} → 成功率 ${k*10}%　成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}</p><button class="pri big" data-a="spin">勝負ルーレットを回す！</button>`}
+ if(pd.kind==='quiz'){const Q=QUIZ[pd.qi];h=`<div class="ask">${tag}${esc(q.txt)}！<br><span style="font-size:19px">${esc(Q[0])}</span></div><div class="opts" style="grid-template-columns:1fr 1fr">${pd.ord.map(i=>`<button data-a="${i}" style="justify-content:center">${esc(Q[i])}</button>`).join('')}</div>`}
+ if(pd.kind==='try'){const v=statOf(actor,q.stat),k=rateOf(actor,q),ex=q.t==='exam';h=`<div class="ask">${tag}${esc(q.txt)}（${ex?'知力で合格率が決まる':STAT_N[q.stat]+'勝負'}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${ex?'合格率':STAT_N[q.stat]+' '+v+' → 成功率'} ${k*10}%　${ex?`${(actor.ronin?actor.ronin+'浪中・':'')}合格で大卒／不合格だと浪人して次の番にもう一度`:`成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}`}</p><button class="pri big" data-a="spin">${ex?'合否ルーレットを回す！':'勝負ルーレットを回す！'}</button>`}
  if(pd.kind==='choice')h=`<div class="ask">${tag}${esc(q.txt)}</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>${fxText(o[1])}</small></button>`).join('')}</div>`;
  if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${HOUSES.map((x,i)=>`<button data-a="${i}"><span>${x[0]}</span><small>${fmt(x[1])}で買う／ゴールで${fmt(x[2])}</small></button>`).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
  if(pd.kind==='job'||pd.kind==='lucky'||pd.kind==='big')h=`<div class="ask">${tag}${esc(q.txt)}</div><button class="pri big" data-a="spin">${{job:'職業ルーレット',lucky:'ラッキールーレット',big:'一発勝負ルーレット'}[pd.kind]}を回す！</button>`;
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
 }
-const TYPE_NAME={start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+const TYPE_NAME={exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
 function descOf(q){
  const v=q.v;
  switch(q.t){
@@ -774,7 +861,7 @@ function descOf(q){
   case 'lose':return `<p>${fmt(v)}はらう。</p>`;
   case 'skip':return '<p>次の自分の番がお休みになる。</p>';
   case 'fwd':return `<p>さらに${v}マス進む（とちゅうに止まるマスがあればそこで止まる）。</p>`;
-  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+(q.area==='campus'?'<p>大学コースなので、医者・パイロット・社長も入る。</p>':'')+'<ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・大学卒':''}</li>`).join('')+'</ul>';
+  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}</li>`).join('')+'</ul>';
   case 'raise':return `<p>給料が${fmt(v)}上がる。</p>`;
   case 'promo':return `<p>知力・体力・センスの合計が6以上なら、給料が${fmt(v)}上がる。</p>`;
   case 'marry':return '<p>結婚する。ほかの全員から2,000円ずつご祝儀がもらえる。</p>';
@@ -794,6 +881,9 @@ function descOf(q){
   case 'pct':return `<p>所持金の${v}%をはらう。お金を持っているほどたくさん取られる。</p>`;
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
   case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
+  case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 知力×20%（最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
+  case 'quiz':return `<p>4択クイズに答える。正解すると ${fxText(q.ok)}。</p>`;
+  case 'haya':return `<p>画面に出た早口言葉を、通話で3回つづけて言う。ほかの人が「OK／ダメ」で判定して、多いほうで決まる。</p><p>成功：${fxText(q.ok)}<br>失敗：${fxText(q.ng)}</p>`;
   case 'fork':return '<p>ここで必ず止まって、進むルートを選ぶ。</p><ul>'+q.opts.map(o=>`<li><b>${esc(o.n)}</b>：${esc(o.note)}</li>`).join('')+'</ul>';
  }
  return '';
@@ -814,7 +904,7 @@ function wheelSVG(labels){
  const n=labels.length,R=140,a=2*Math.PI/n;let o='';
  labels.forEach((t,i)=>{const a0=-Math.PI/2+i*a,a1=a0+a,x0=150+R*Math.cos(a0),y0=150+R*Math.sin(a0),x1=150+R*Math.cos(a1),y1=150+R*Math.sin(a1),am=a0+a/2,deg=am*180/Math.PI+90;
   const fs=String(t).length>5?12:String(t).length>3?15:22;
-  o+=`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${t==='成功'?'#5cd18a':t==='失敗'?'#cfc8c1':WCOL[i%WCOL.length]}" stroke="#2a1d14" stroke-width="2.5"/>
+  o+=`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${t==='成功'||t==='合格'?'#5cd18a':t==='失敗'||t==='不合格'?'#cfc8c1':WCOL[i%WCOL.length]}" stroke="#2a1d14" stroke-width="2.5"/>
   <text transform="translate(${(150+R*.64*Math.cos(am)).toFixed(1)} ${(150+R*.64*Math.sin(am)).toFixed(1)}) rotate(${deg.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="800" fill="#2a1d14" font-family="M PLUS Rounded 1c">${esc(t)}</text>`});
  return `<div class="wheel"><svg viewBox="0 0 300 300"><circle cx="150" cy="154" r="146" fill="#2a1d1455"/><g class="spin" id="wsp">${o}</g><circle cx="150" cy="150" r="143" fill="none" stroke="#2a1d14" stroke-width="5"/>${Array.from({length:20},(_,i)=>{const a=i/20*Math.PI*2;return `<circle class="bulb b${i%2+1}" cx="${(150+143*Math.cos(a)).toFixed(1)}" cy="${(150+143*Math.sin(a)).toFixed(1)}" r="5"/>`}).join('')}<circle cx="150" cy="150" r="22" fill="#ffd23f" stroke="#2a1d14" stroke-width="4"/>${star(150,150,1.1)}</svg><div class="ptr"></div></div>`;
 }
@@ -828,7 +918,7 @@ function spinWheel(labels,idx,head,done){
  let lastSeg=-1,run=true;const seg=360/n;
  const tk=()=>{if(!run)return;const m=getComputedStyle(el).transform;if(m&&m!=='none'){const v=m.match(/matrix\(([^)]+)\)/);if(v){const p=v[1].split(',').map(Number);let a=Math.atan2(p[1],p[0])*180/Math.PI;a=(a+360)%360;const sg=Math.floor(a/seg);if(sg!==lastSeg){if(lastSeg>=0)sfx('tick');lastSeg=sg}}}requestAnimationFrame(tk)};requestAnimationFrame(tk);
  setTimeout(()=>{run=false;wh.classList.remove('fast');const r=$('wres');const t=labels[idx];r.textContent=t;r.classList.add('pop');flash();
-  const neg=t==='失敗'||t==='はずれ'||/^-/.test(String(t));sfx(neg?'bad':'pop');if(!neg&&(t==='成功'||/^\+/.test(String(t))||t===10||t===labels[labels.length-1]))confetti(50);
+  const neg=t==='失敗'||t==='不合格'||t==='はずれ'||/^-/.test(String(t));sfx(neg?'bad':'pop');if(!neg&&(t==='成功'||t==='合格'||/^\+/.test(String(t))||t===10||t===labels[labels.length-1]))confetti(50);
   setTimeout(done,950)},3100);
 }
 function card(head,title,lines,done){
@@ -851,7 +941,7 @@ function play(s){
    const step=()=>{if(j>=path.length){setTimeout(()=>card(head,ev.title,ev.lines,finish),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
   spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish));
- }else card(head,`「${ev.pick}」をえらんだ`,ev.lines,finish);
+ }else card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish);
 }
 function renderEnd(){
  const s=Net.room.state,ps=s.players.slice().sort((a,b)=>score(b)-score(a));
