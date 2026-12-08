@@ -533,8 +533,8 @@ function raceSegs(P,stat){const tot=P.reduce((a,p)=>a+Math.max(1,p[stat]),0);con
 const STAT_N={chi:'知力',tai:'体力',sen:'センス',all:'総合'};
 const statOf=(p,k)=>k==='all'?Math.round((p.chi+p.tai+p.sen)/3):p[k];
 const okCount=v=>Math.min(9,3+Math.round(v*1.5));
-// 受験の合格率：知力×20%＋浪人1回ごとに+20%（最大90%）
-const examCount=p=>Math.min(9,p.chi*2+(p.ronin||0)*2);
+// 受験の合格率：30%＋知力×10%＋浪人1回ごとに+20%（最大90%）
+const examCount=p=>Math.min(9,3+p.chi+(p.ronin||0)*2);
 const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
 const SQ_COLOR={treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
@@ -1036,7 +1036,7 @@ function descOf(q){
   case 'pct':return `<p>所持金の${v}%をはらう。お金を持っているほどたくさん取られる。</p>`;
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
   case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
-  case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 知力×20%（最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
+  case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 30%＋知力×10%（知力1で40%、知力3で60%、最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
