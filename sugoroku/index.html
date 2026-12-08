@@ -266,7 +266,15 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;ba
    Firebaseの登録がすんだら、ここに設定をはりつけます。
    null のままだと「1台であそぶ」だけ使えます。
    ========================================================= */
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCLfauUG2MYLpQ5rxqMpkKiWFp-pQjHhxw",
+  authDomain: "sugoroku-1aaa9.firebaseapp.com",
+  databaseURL: "https://sugoroku-1aaa9-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "sugoroku-1aaa9",
+  storageBucket: "sugoroku-1aaa9.firebasestorage.app",
+  messagingSenderId: "439006164114",
+  appId: "1:439006164114:web:f2c32cf66d829df96ce24b"
+};
 
 {
 const $=id=>document.getElementById(id);
