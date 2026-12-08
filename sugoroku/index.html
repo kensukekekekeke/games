@@ -431,7 +431,7 @@ const COURSE=[
 ];
 // 職業（need をみたす仕事だけがルーレットに入る）
 const JOBS=[
- {n:'フリーター',s:1500},{n:'会社員',s:3000},{n:'パン屋さん',s:2800,need:{sen:2}},{n:'消防士',s:3800,need:{tai:2}},
+ {n:'フリーター',s:1500},{n:'ギャンブラー',s:4000,gamble:1},{n:'会社員',s:3000},{n:'パン屋さん',s:2800,need:{sen:2}},{n:'消防士',s:3800,need:{tai:2}},
  {n:'YouTuber',s:4200,need:{sen:3}},{n:'エンジニア',s:4500,need:{chi:3}},{n:'スポーツ選手',s:6000,need:{tai:3}},{n:'デザイナー',s:5000,need:{sen:4}},
  // 就職コースだけ（高卒・すぐ働く人の仕事）
  {n:'美容師',s:3600,need:{sen:2},hs:1},{n:'料理人',s:4400,need:{sen:3},hs:1},{n:'大工の親方',s:5200,need:{tai:3},hs:1},{n:'トラック運転手',s:4000,need:{tai:2},hs:1},
@@ -581,16 +581,20 @@ function applyFx(p,fx,lines){
  if(fx.raise){p.salary+=fx.raise;lines.push(['+',`給料が ${fmt(p.salary)} になった`])}
  if(fx.edu){p.edu=true;lines.push(['+','大学に合格！大卒の仕事をめざせる'])}
 }
+// ギャンブラーの給料のぶれ（平均0）→ 給料4,000円なら -8,000〜+19,000円
+const GAMBLE=[-12000,-9000,-6000,-4000,-2000,0,2000,6000,10000,15000];
+function payOf(p){return p.job==='ギャンブラー'?p.salary+GAMBLE[rnd(GAMBLE.length)]:p.salary}
+function payLine(p,v,pass){const g=p.job==='ギャンブラー';return[v>0?'+':v<0?'-':'',`${g?'🎰 ギャンブラーの':''}給料日${pass?'を通過':'！'} ${v>=0?'+':''}${fmt(v)}${g?(v>=15000?' 大当たり！':v<0?' 大負け…':''):''}`]}
 function jobSegs(p){
  // フリーター1マス＋なれる仕事（給料の高い順にくり返して）5マス
- const ok=JOBS.filter(j=>j.n!=='フリーター'&&(!j.edu||p.edu)&&(!j.hs||!p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v)).sort((a,b)=>b.s-a.s).slice(0,5);
- const segs=[['フリーター',1500]];for(let k=0;segs.length<6;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
+ const ok=JOBS.filter(j=>j.n!=='フリーター'&&!j.gamble&&(!j.edu||p.edu)&&(!j.hs||!p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v)).sort((a,b)=>b.s-a.s).slice(0,5);
+ const segs=[['フリーター',1500],['ギャンブラー',4000]];for(let k=0;segs.length<6;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
  return segs.sort(()=>Math.random()-.5);
 }
 function walk(p,steps,path,lines){
  let pos=p.pos;
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
-  if(q.t==='pay'&&steps>0&&p.salary){p.money+=p.salary;lines.push(['+',`給料日を通過 +${fmt(p.salary)}`])}
+  if(q.t==='pay'&&steps>0&&p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,1))}
   if(STOPS.has(q.t))break}
  p.pos=pos;
 }
@@ -598,7 +602,7 @@ function walk(p,steps,path,lines){
 function land(s,p,lines,path,depth){
  const q=N[p.pos],P=s.players;
  switch(q.t){
-  case 'pay':if(p.salary){p.money+=p.salary;lines.push(['+',`給料日！+${fmt(p.salary)}`])}else lines.push(['','まだ仕事がない…']);break;
+  case 'pay':if(p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,0))}else lines.push(['','まだ仕事がない…']);break;
   case 'gain':p.money+=q.v;lines.push(['+','+'+fmt(q.v)]);break;
   case 'treasure':return{kind:'treasure',node:p.pos,segs:TREASURE.map((_,i)=>i)};
   case 'lose':p.money-=q.v;lines.push(['-','-'+fmt(q.v)]);break;
@@ -922,7 +926,7 @@ function renderLobby(){
 }
 function renderChips(live){
  const s=Net.room.state,act=s.pending?s.players.findIndex(p=>p.id===s.pending.pid):s.turn;
- $('chips').innerHTML=s.players.map((p,i)=>`<div data-chip="${p.id}" class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+yen(p.salary):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.edu?'大卒':'',p.ronin&&!p.edu?p.ronin+'浪':'',p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',(p.items||[]).length?'お宝'+p.items.length:'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
+ $('chips').innerHTML=s.players.map((p,i)=>`<div data-chip="${p.id}" class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+(p.job==='ギャンブラー'?'🎰'+yen(p.salary)+'±':yen(p.salary)):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.edu?'大卒':'',p.ronin&&!p.edu?p.ronin+'浪':'',p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',(p.items||[]).length?'お宝'+p.items.length:'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
  if(animating&&!live)return;
  let big=0;
  s.players.forEach(p=>{const was=moneyShown[p.id];moneyShown[p.id]=p.money;if(was==null||was===p.money)return;const diff=p.money-was,ch=document.querySelector(`[data-chip="${p.id}"]`),mn=document.querySelector(`[data-mn="${p.id}"]`);if(!ch)return;
@@ -975,7 +979,7 @@ function descOf(q){
   case 'lose':return `<p>${fmt(v)}はらう。</p>`;
   case 'skip':return '<p>次の自分の番がお休みになる。</p>';
   case 'fwd':return `<p>さらに${v}マス進む（とちゅうに止まるマスがあればそこで止まる）。</p>`;
-  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}</li>`).join('')+'</ul>';
+  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}${j.gamble?'・<b>給料日ごとに -8,000〜+19,000円（平均4,000円）</b>':''}</li>`).join('')+'</ul>';
   case 'raise':return `<p>給料が${fmt(v)}上がる。</p>`;
   case 'promo':return `<p>知力・体力・センスの合計が6以上なら、給料が${fmt(v)}上がる。</p>`;
   case 'marry':return '<p>結婚する。ほかの全員から2,000円ずつご祝儀がもらえる。</p>';
