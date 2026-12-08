@@ -162,6 +162,10 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;ba
 .bigtitle{font-family:"Dela Gothic One",sans-serif;font-size:54px;line-height:1.1;margin:40px 0;color:#ffd23f;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;animation:bigIn .7s cubic-bezier(.2,1.8,.4,1),wob 1.2s ease-in-out .7s infinite}
 @keyframes bigIn{0%{transform:scale(.2) rotate(-20deg);opacity:0}}
 @keyframes wob{50%{transform:rotate(-3deg) scale(1.05)}}
+.awbig{font-family:"Dela Gothic One",sans-serif;font-size:34px;margin:18px 0 6px;color:var(--acc);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;animation:bigIn .6s cubic-bezier(.2,1.8,.4,1)}
+.awwho{margin:22px 0 10px;font-size:24px;font-weight:800;min-height:90px}
+.awwho .dots{animation:blink .4s steps(2) infinite;color:#7a6a5a}
+.awwho .pop{animation:valPop .5s cubic-bezier(.2,2,.4,1)}
 .stagehead{font-size:24px;margin:22px 0 8px}
 .rv{text-align:left;padding:8px 10px;margin:6px 0;border:3px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--ink);animation:rvIn .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes rvIn{0%{transform:translateY(20px) scale(.8);opacity:0}}
@@ -478,13 +482,13 @@ const TREASURE=[
 // ゴール後の年金ルーレット
 const RETIRE=[-3000,-2000,-1000,0,1000,1000,2000,2000,3000,5000];
 // 最後のボーナス（毎回ランダムに3つ）
-const END_BONUS_V=3000;
+const END_BONUS_V=5000;
 const END_BONUS=[
  ['知力王','知力がいちばん高い',p=>p.chi],['体力王','体力がいちばん高い',p=>p.tai],['センス王','センスがいちばん高い',p=>p.sen],
  ['子だくさん賞','子どもがいちばん多い',p=>p.kids],['お宝コレクター賞','お宝をいちばん多く持っている',p=>(p.items||[]).length],
  ['大会荒らし賞','大会でいちばん優勝した',p=>p.wins||0],['浪人がんばった賞','いちばん浪人した',p=>p.ronin||0],
  ['借金の常連賞','約束手形をいちばん使った',p=>p.noteUsed||0],['クイズ王','クイズにいちばん正解した',p=>p.quizOk||0],
- ['早口名人賞','早口言葉にいちばん成功した',p=>p.hayaOk||0],['どん底からの声援賞','いま最下位の人をはげます',p=>-score(p),'min']];
+ ['早口名人賞','早口言葉にいちばん成功した',p=>p.hayaOk||0],['大損賞','お金をいちばん減らされた',p=>p.lost||0],['どん底からの声援賞','いま最下位の人をはげます',p=>-score(p),'min']];
 const itemSum=p=>(p.items||[]).reduce((a,x)=>a+x.v,0);
 const HAYA=['生麦 生米 生卵','東京特許許可局','隣の客はよく柿食う客だ','赤巻紙 青巻紙 黄巻紙','バスガス爆発','坊主が屏風に上手に坊主の絵を描いた','新春シャンソンショー','骨粗鬆症訴訟勝訴','除雪車除雪作業中','庭には二羽鶏がいる','抜きにくい釘 引き抜きにくい釘','カエルぴょこぴょこ三ぴょこぴょこ'];
 const LUCKY=[1000,2000,3000,5000,2000,10000,1000,20000];
@@ -690,6 +694,7 @@ function endBonus(s){
 }
 function nextTurn(s){
  const P=s.players,n=P.length;
+ P.forEach(p=>{const pr=p.lastM==null?START_MONEY:p.lastM;if(p.money<pr)p.lost=(p.lost||0)+(pr-p.money);p.lastM=p.money});
  s.hist=(s.hist||[]).concat([P.map(p=>score(p))]);
  if(P.every(p=>p.done)){s.phase='end';endBonus(s);s.hist=s.hist.concat([P.map(p=>score(p))]);return}
  let i=s.turn;
@@ -964,7 +969,7 @@ function descOf(q){
  const v=q.v;
  switch(q.t){
   case 'start':return '<p>みんなここからスタート。最初の所持金は'+fmt(START_MONEY)+'。</p><p>お金が足りなくなったら、自動で約束手形（1枚'+fmt(NOTE)+'の借金）をもらう。ゴールのとき1枚'+fmt(NOTE_BACK)+'で返す。</p>';
-  case 'goal':return '<p>ゴールした順にボーナスがもらえる。ゴールしたあとも自分の番には「年金ルーレット」（-3,000〜+5,000円）を回せる。</p><p>全員ゴールしたら、毎回ランダムな3つの賞（知力王・子だくさん賞など）でそれぞれ+3,000円。お宝の値段もここでわかる。</p><ul>'+GOAL_BONUS.slice(0,4).map((b,i)=>`<li>${i+1}位：+${fmt(b)}</li>`).join('')+'</ul><p>約束手形を持っていたら、ここで1枚'+fmt(NOTE_BACK)+'ずつ返す。</p><p>全員ゴールしたら、所持金＋家を売ったお金＋子ども1人'+fmt(KID_BONUS)+'＋能力1ポイント'+fmt(PARAM_BONUS)+'で順位が決まる。</p>';
+  case 'goal':return '<p>ゴールした順にボーナスがもらえる。ゴールしたあとも自分の番には「年金ルーレット」（-3,000〜+5,000円）を回せる。</p><p>全員ゴールしたら、毎回ランダムな3つの賞（知力王・子だくさん賞など）でそれぞれ+5,000円。お宝の値段もここでわかる。</p><ul>'+GOAL_BONUS.slice(0,4).map((b,i)=>`<li>${i+1}位：+${fmt(b)}</li>`).join('')+'</ul><p>約束手形を持っていたら、ここで1枚'+fmt(NOTE_BACK)+'ずつ返す。</p><p>全員ゴールしたら、所持金＋家を売ったお金＋子ども1人'+fmt(KID_BONUS)+'＋能力1ポイント'+fmt(PARAM_BONUS)+'で順位が決まる。</p>';
   case 'pay':return '<p>止まっても、通りすぎても給料がもらえる。まだ仕事がないともらえない。</p>';
   case 'gain':return `<p>${fmt(v)}もらえる。</p>`;
   case 'lose':return `<p>${fmt(v)}はらう。</p>`;
@@ -1098,24 +1103,26 @@ async function revealRes(s,fast){
  const finish=()=>{if(tok!==resTok)return;eb.className='ev good res final';eb.innerHTML=resultFinal(s);flash();sfx('fan');confetti(220,true);
   $('btnClose').onclick=()=>ov.hidden=true;$('btnHome').onclick=leave;if($('btnAgain'))$('btnAgain').onclick=()=>{ov.hidden=true;again()}};
  try{
-  // 0. タイトル
-  st.innerHTML=`<div class="bigtitle">けっか<br>発表！</div>`;sfx('drum');await sleep(1700);if(!alive())return finish();
   // 1. お宝鑑定
   const owners=s.players.filter(p=>(p.items||[]).length);
-  if(owners.length){st.innerHTML=`<div class="dela stagehead">💎 お宝鑑定</div><div id="trl"></div>`;sfx('pop');await sleep(700);
+  if(owners.length){st.innerHTML=`<div class="dela stagehead">💎 お宝鑑定</div><div class="sub">ゴールまで持っていたお宝の値段は…</div><div id="trl"></div>`;sfx('pop');await sleep(1000);
    for(const p of owners)for(const it of p.items){if(!alive())return finish();
-    const row=document.createElement('div');row.className='rv';row.innerHTML=`${who(p)}の<b>${esc(it.n)}</b>… <span class="val">鑑定中</span>`;$('trl').appendChild(row);sfx('drum');await sleep(1000);if(!alive())return finish();
+    const row=document.createElement('div');row.className='rv';row.innerHTML=`${who(p)}の<b>${esc(it.n)}</b>… <span class="val">鑑定中</span>`;$('trl').appendChild(row);row.scrollIntoView({block:'nearest'});sfx('drum');await sleep(1000);if(!alive())return finish();
     const v=row.querySelector('.val');v.textContent=it.v?fmt(it.v):'0円…ガラクタ';v.className='val pop '+(it.v>=10000?'big':it.v?'ok':'zero');
     if(it.v>=10000){sfx('fan');confetti(60)}else if(it.v)sfx('coin');else sfx('bad');await sleep(it.v>=10000?1300:700)}
-   await sleep(700)}
+   await sleep(900)}
   if(!alive())return finish();
-  // 2. ボーナス賞
-  if((s.bonus||[]).length){st.innerHTML=`<div class="dela stagehead">🎖 ボーナス賞</div><div class="sub">今回えらばれた3つの賞（各 +${fmt(END_BONUS_V)}）</div><div id="bnl"></div>`;sfx('pop');await sleep(800);
-   for(const b of s.bonus){if(!alive())return finish();const B=END_BONUS[b.i];const row=document.createElement('div');row.className='rv award';
-    row.innerHTML=`<div class="aw">${B[0]}</div><div class="sub">${B[1]}</div><div>${b.ids.map(id=>who(s.players.find(p=>p.id===id))).join('、')} <b style="color:#1f9a4f">+${fmt(END_BONUS_V)}</b></div>`;$('bnl').appendChild(row);sfx('good');confetti(30);await sleep(1300)}
-   await sleep(500)}
+  // 2. ボーナス賞（1つずつ発表）
+  const BN=s.bonus||[];
+  for(let k=0;k<BN.length;k++){if(!alive())return finish();const b=BN[k],B=END_BONUS[b.i];
+   st.innerHTML=`<div class="dela stagehead">🎖 ボーナス賞 ${k+1}／${BN.length}</div><div class="awbig">${B[0]}</div><div class="sub" style="font-size:15px">${B[1]}人に +${fmt(END_BONUS_V)}</div><div class="awwho"><span class="dots">だれだ…？</span></div>`;
+   sfx('pop');await sleep(900);if(!alive())return finish();sfx('drum');await sleep(1300);if(!alive())return finish();
+   st.querySelector('.awwho').innerHTML=`<div class="pop">${b.ids.map(id=>who(s.players.find(p=>p.id===id))).join('<br>')}</div><div class="pop" style="color:#1f9a4f;font-family:'Dela Gothic One',sans-serif;font-size:24px">+${fmt(END_BONUS_V)}</div>`;
+   flash();sfx('good');confetti(60);await sleep(2000)}
   if(!alive())return finish();
-  // 3. 順位（下から）
+  // 3. けっか発表
+  st.innerHTML=`<div class="bigtitle">けっか<br>発表！</div>`;sfx('drum');await sleep(1800);if(!alive())return finish();
+  // 4. 順位（下から）
   const ps=s.players.slice().sort((a,b)=>score(b)-score(a));
   st.innerHTML=`<div class="dela stagehead">🏆 順位発表</div><div id="rkl"></div>`;await sleep(500);
   for(let i=ps.length-1;i>=1;i--){if(!alive())return finish();const p=ps[i],row=document.createElement('div');row.className='rv rk';
