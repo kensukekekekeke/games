@@ -66,7 +66,7 @@ input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:3px solid 
 .info .tag{display:inline-block;font-size:12px;font-weight:800;border:2px solid var(--ink);border-radius:99px;padding:0 10px;margin:0 4px 4px 0}
 .info p{margin:6px 0}
 .info ul{list-style:disc;padding-left:1.3em;font-weight:500;text-align:left}
-.bar{padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);border-top:3px solid var(--ink);background:var(--card)}
+.bar{padding:10px 12px calc(env(safe-area-inset-bottom) + 64px);border-top:3px solid var(--ink);background:var(--card)}
 .bar .last{font-size:14px;min-height:1.5em;margin-bottom:8px;text-align:center}
 .bar .big{width:100%;min-height:58px;font-size:20px}
 .wait{text-align:center;font-weight:800;min-height:58px;display:grid;place-items:center}
@@ -196,6 +196,8 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;ba
 .lens button{display:flex;flex-direction:column;align-items:center;gap:0;padding:8px 4px;min-height:58px;font-size:16px}
 .lens button.sel{background:#fff1b8;box-shadow:0 4px 0 var(--ink),0 0 0 4px var(--acc)}
 .lens button span{font-size:12px;font-weight:600;opacity:.8}
+body{padding-bottom:0}
+.wrap{padding-bottom:70px}
 </style>
 </head>
 <body>
@@ -720,7 +722,8 @@ function score(p){return itemSum(p)+p.money-(p.notes||0)*NOTE_BACK+(p.house?p.ho
    つなぎ役：1台モードとオンライン（Firebase）
    ========================================================= */
 let myId=null;try{myId=sessionStorage.getItem('sg-id')}catch(e){}
-if(!myId){myId=Math.random().toString(36).slice(2,10);try{sessionStorage.setItem('sg-id',myId)}catch(e){}}
+if(!myId)myId=Math.random().toString(36).slice(2,10);
+function saveId(){try{sessionStorage.setItem('sg-id',myId)}catch(e){}}saveId();
 const Net={mode:null,code:null,room:null,online:{}};
 let db=null;
 function loadFirebase(){
@@ -743,13 +746,19 @@ async function joinRoom(code,name){
  await loadFirebase();
  const v=(await db.ref(`rooms/${code}`).once('value')).val();
  if(!v)throw new Error('その合言葉の部屋がありません');
- if(v.phase!=='lobby'&&!(v.players&&v.players[myId]))throw new Error('その部屋はもう始まっています');
+ // この端末で前に入っていた部屋なら、同じ人として戻る（その人がいま接続していない時だけ）
+ try{const old=localStorage.getItem('sg-room-'+code);if(old&&old!==myId&&v.players&&v.players[old]&&!(v.online||{})[old]){myId=old;saveId()}}catch(e){}
+ if(v.phase!=='lobby'&&!(v.players&&v.players[myId])){
+  const ps=(v.state&&v.state.players)||[];if(!ps.length)throw new Error('その部屋はもう始まっています');
+  const same=ps.filter(p=>p.name===name);
+  if(same.length===1){myId=same[0].id;saveId();Net.code=code;listen();return}
+  const e=new Error('pick');e.pick={code,ps,online:v.online||{}};throw e}
  const r=await db.ref(`rooms/${code}/players`).transaction(cur=>{cur=cur||{};if(cur[myId])return cur;if(Object.keys(cur).length>=6)return;cur[myId]={name,joined:Date.now()};return cur});
  if(!r.committed)throw new Error('部屋がいっぱいです（6人まで）');
  Net.code=code;listen();
 }
 function listen(){
- Net.mode='fb';
+ Net.mode='fb';try{localStorage.setItem('sg-room-'+Net.code,myId)}catch(e){}
  const on=ref('online/'+myId);on.set(true);on.onDisconnect().remove();
  db.ref('.info/connected').on('value',s=>{if(s.val()===true){on.set(true);on.onDisconnect().remove()}});
  ref().on('value',snap=>{const v=snap.val();if(!v)return;Net.room=v;Net.online=v.online||{};onRoom()});
@@ -1152,7 +1161,11 @@ function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を�
 renderLocalLen();setSndBtn();$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
-$('btnJoin').onclick=async()=>{const n=needName();if(!n)return;const c=$('joinCode').value.trim();if(!/^\d{4}$/.test(c))return $('homeMsg').textContent='合言葉は4ケタの数字です';$('homeMsg').textContent='入っています…';try{await joinRoom(c,n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
+function showRejoin(pk){
+ $('homeMsg').innerHTML=`<div style="color:var(--ink);font-weight:800;margin:6px 0">ゲームの途中です。だれとして戻る？</div>`+pk.ps.map(p=>`<button data-rj="${p.id}" style="margin:4px 4px 0 0;min-height:44px;padding:4px 14px" ${pk.online[p.id]?'':'class="pri"'}>${esc(p.name)}${pk.online[p.id]?'（接続中）':''}</button>`).join('')+`<div class="sub" style="margin-top:6px">落ちてしまった人を選んでね（接続中の人を選ぶと、その人と同じ画面になります）</div>`;
+ $('homeMsg').querySelectorAll('[data-rj]').forEach(b=>b.onclick=()=>{myId=b.dataset.rj;saveId();Net.code=pk.code;$('homeMsg').textContent='';listen()});
+}
+$('btnJoin').onclick=async()=>{const n=needName();if(!n)return;const c=$('joinCode').value.trim();if(!/^\d{4}$/.test(c))return $('homeMsg').textContent='合言葉は4ケタの数字です';$('homeMsg').textContent='入っています…';try{await joinRoom(c,n);$('homeMsg').textContent=''}catch(e){if(e.pick)showRejoin(e.pick);else $('homeMsg').textContent=e.message||'つながりませんでした'}};
 $('btnStart').onclick=()=>startGame();
 $('btnLeave').onclick=leave;
 $('btnCopy').onclick=async()=>{const url=location.href.split('#')[0]+'#room'+Net.code;try{await navigator.clipboard.writeText(url);$('lobbyMsg').textContent='コピーしました'}catch(e){$('lobbyMsg').textContent=url}};
