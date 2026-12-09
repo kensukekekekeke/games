@@ -253,7 +253,7 @@ body{padding-bottom:0}
 </div>
 
 <div class="game" id="scrGame" hidden>
- <div class="top"><b>ともだちライフすごろく</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnSnd">音ON</button></span></div>
+ <div class="top"><b>ともだちライフすごろく</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnSync" title="画面がずれたら押す">↻</button><button class="snd" id="btnSnd">音ON</button></span></div>
  <div class="chips" id="chips"></div>
  <div class="boardwrap" id="boardWrap"><div class="board" id="board"></div></div>
  <div class="bar"><div class="last" id="last"></div><div id="act"></div></div>
@@ -890,7 +890,10 @@ async function startGame(){
 async function act(fn,guard){
  if(Net.mode==='local'){Net.room.state=fn(Net.room.state);onRoom();return}
  const seq=Net.room.state.seq;
- await ref('state').transaction(cur=>{if(!cur||cur.seq!==seq||cur.phase!=='play'||!guard(cur))return;return fn(cur)});
+ let r=null;
+ try{r=await ref('state').transaction(cur=>{if(!cur||cur.seq!==seq||cur.phase!=='play'||!guard(cur))return;return fn(cur)})}catch(e){console.error(e)}
+ // 送れなかった（画面が古かった・通信エラー）ときは、最新の状態を読み直して画面を合わせる
+ if(!r||!r.committed){try{const v=(await ref().once('value')).val();if(v)Net.room=v}catch(e){}resync()}
 }
 const roll=()=>{const r=1+rnd(10);return act(s=>doTurn(s,r),cur=>!cur.pending&&cur.players[cur.turn].id===myId)};
 const answer=a=>act(s=>resolve(s,a),cur=>cur.pending&&cur.pending.pid===myId);
@@ -1186,18 +1189,32 @@ function card(head,title,lines,done){
  eb.innerHTML=`${tone==='good'?'<div class="rays"></div>':''}${head}${tone?`<div class="ribbon">${goal?'ゴール！':tone==='good'?'ラッキー！':'ざんねん…'}</div>`:''}<h3>${esc(title)}</h3><ul>${(lines||[]).map(l=>`<li class="${l[0]==='+'?'plus':l[0]==='-'?'minus':''}">${esc(l[1])}</li>`).join('')}</ul><p class="sub" style="margin:10px 0 0">タップでとじる</p>`;
  let fin=false;const end=()=>{if(fin)return;fin=true;$('ov').hidden=true;$('ov').onclick=null;eb.className='ev';done()};$('ov').onclick=end;setTimeout(end,goal?3800:3000);
 }
+// ずれ・固まり対策：再生が長すぎたら打ち切って、最新の状態に合わせ直す
+let playTok=0,playStart=0;
+function resync(){
+ playTok++;animating=false;resTok++;$('ov').hidden=true;$('ov').onclick=null;
+ const s=Net.room&&Net.room.state;if(!s)return;
+ shown=s.seq;disp={};s.players.forEach(p=>disp[p.id]=p.pos);moneyShown={};
+ if(Net.room.phase==='lobby'){renderLobby();return}
+ renderGame();
+}
+setInterval(()=>{if(animating&&Date.now()-playStart>20000)resync()},3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Net.room&&Net.room.state&&!$('scrGame').hidden){const s=Net.room.state;if(animating||s.seq!==shown)resync()}});
 function play(s){
- animating=true;const ev=s.ev,p=s.players.find(x=>x.id===ev.pid),head=`<div class="who">${who(p)}</div>`;
- const finish=()=>{animating=false;shown=ev.seq;onRoom()};
+ animating=true;playStart=Date.now();const tok=++playTok;const ev=s.ev,p=s.players.find(x=>x.id===ev.pid),head=`<div class="who">${who(p)}</div>`;
+ const finish=()=>{if(tok!==playTok)return;animating=false;shown=ev.seq;s.players.forEach(x=>disp[x.id]=x.pos);onRoom()};
+ try{
  $('act').innerHTML='<div class="wait">…</div>';renderChips();
  if(ev.type==='move'){
   s.players.forEach(x=>{if(x.id!==ev.pid)disp[x.id]=x.pos});disp[ev.pid]=ev.from;renderPieces(ev.pid);
   const path=ev.path||[];
   spinWheel([1,2,3,4,5,6,7,8,9,10],ev.roll-1,head+'<div class="sub">ルーレット</div>',()=>{$('ov').hidden=true;let j=0;
-   const step=()=>{if(j>=path.length){setTimeout(()=>card(head,ev.title,ev.lines,finish),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
+   const step=()=>{if(tok!==playTok)return;if(j>=path.length){setTimeout(()=>card(head,ev.title,ev.lines,finish),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
   spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish),ev.cols);
  }else card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish);
+ if(ev.type!=='move'){s.players.forEach(x=>disp[x.id]=x.pos);renderPieces()}
+ }catch(e){console.error(e);resync()}
 }
 // 資産のうつりかわりグラフ
 function assetChart(s){
@@ -1275,7 +1292,7 @@ async function revealRes(s,fast){
 function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.setItem('sg-name',n)}catch(e){}return n}
 try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
 function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
-renderLocalLen();setSndBtn();$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
+renderLocalLen();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
 function showRejoin(pk){
