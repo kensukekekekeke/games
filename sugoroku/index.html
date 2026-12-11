@@ -642,9 +642,9 @@ const okCount=v=>Math.min(9,3+Math.round(v*1.5));
 const examCount=p=>Math.min(9,3+p.chi+(p.ronin||0)*2);
 const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
-const SQ_COLOR={robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
-const yen=v=>v<1000?v+'円':(v/1000)+'千';
-function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
+const SQ_COLOR={warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const yen=v=>v<1000?v+'円':v>=10000?(+(v/10000).toFixed(1))+'万':(v/1000)+'千';
+function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
@@ -692,10 +692,23 @@ function variantSq0(sq,area,len){
 const ITEM_N={school:2,campus:1,office:1,city:2,safe:1,challenge:1,family:2,sea:1,mount:1,elder:1};
 function addItems(sq,area){const n=ITEM_N[area]||0,out=sq.slice(),fixedEnd=out.length&&out[out.length-1].t==='goal'?2:0;
  for(let i=0;i<n;i++){const room=out.length-fixedEnd;out.splice(Math.max(1,Math.round((i+1)*room/(n+1))+(i%2)),0,{t:'item',txt:'アイテムゲット'})}return out}
+// ひみつの島（家族エリアの終わりのワープマスにぴったり止まった人だけが行ける。海・山の代わりに通る）
+const SECRET=[
+ {t:'gain',v:20000,txt:'ひみつの島に上陸！歓迎のごちそう'},
+ {t:'treasure',txt:'海賊の宝箱'},
+ {t:'gain',v:30000,txt:'金塊を発見！'},
+ {t:'lucky',txt:'島のラッキーマス！'},
+ {t:'treasure',txt:'黄金の遺跡'},
+ {t:'gain',v:40000,txt:'石油がわいた！'},
+ {t:'treasure',txt:'伝説の秘宝'},
+ {t:'gain',v:25000,txt:'島のリゾートで大もうけ'},
+ {t:'treasure',txt:'人魚の真珠'}];
+// 島のマスは通るだけでも金貨が拾える
+const SECRET_COIN=3000;
 let N=[],ZONE=[],GOAL=0,MH=0,PREV=[],CUR_LEN=null;
 function buildCourse(len){
  if(CUR_LEN===len)return false;CUR_LEN=len;N=[];ZONE=[];
- const V=(sq,a)=>addItems(variantSq(sq,a,len),a);
+ const V=(sq,a)=>{const out=addItems(variantSq(sq,a,len),a);if(a==='family')out.splice(Math.max(1,out.length-2),0,{t:'warp',txt:'ひみつの島へのワープ'});return out};
  const C=COURSE.map(seg=>seg.sq?Object.assign({},seg,{sq:V(seg.sq,seg.area)}):Object.assign({},seg,{a:Object.assign({},seg.a,{sq:V(seg.a.sq,seg.a.area)}),b:Object.assign({},seg.b,{sq:V(seg.b.sq,seg.b.area)})}));
  let y=58,prevEnd=[];
  const link=(ids,to)=>ids.forEach(i=>N[i].next.push(to));
@@ -712,7 +725,12 @@ function buildCourse(len){
    const ends=[];
    [seg.a,seg.b].forEach((r,ri)=>{const n=r.sq.length,step=(L-1)*gap/Math.max(1,n-1);let last=f;
     r.sq.forEach((q,k)=>{const id=add(q,ri?272:88,ys+k*step,r.area);N[id].lane={fork:f,side:ri};link([last],id);last=id});ends.push(last)});
-   ZONE.push({k:'fork',a:seg.a,b:seg.b,y0:fy-40,y1:ys+(L-1)*gap+40});
+   // 海・山の分かれ道なら、まん中にひみつの島の道をつくる
+   const w=N.findIndex(n=>n.t==='warp');let secZ=null;
+   if(seg.a.area==='sea'&&w>=0){const n=Math.max(3,Math.min(SECRET.length,L)),sq=SECRET.slice(0,n),st2=(L-1)*gap/Math.max(1,n-1);let last=null;
+    sq.forEach((q,k)=>{const id=add(q,MW/2,ys+k*st2,'secret');N[id].lane={fork:f,side:2};if(last==null)N[w].to=id;else link([last],id);last=id});ends.push(last);
+    secZ={y0:ys,y1:ys+(L-1)*gap}}
+   ZONE.push({k:'fork',a:seg.a,b:seg.b,y0:fy-40,y1:ys+(L-1)*gap+40,secret:secZ});
    prevEnd=ends;y=ys+(L-1)*gap+86;
   }
  });
@@ -763,6 +781,7 @@ function walk(p,steps,path,lines){
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
   if(q.t==='pay'&&steps>0&&p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,1))}
   if(q.t==='item')giveCard(p,pos,lines);
+  if(q.area==='secret'&&steps>0){p.money+=SECRET_COIN;lines.push(['+',`🪙 島で金貨を拾った +${fmt(SECRET_COIN)}`])}
   if(isStop(q))break}
  p.pos=pos;
 }
@@ -798,6 +817,7 @@ function land(s,p,lines,path,depth){
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
   case 'item':break;
+  case 'warp':{if(q.to==null)break;p.pos=q.to;p.route=p.route||{};p.route['f'+N[q.to].lane.fork]=2;path.push(q.to);p.money+=10000;lines.push(['+','✨ ぴったり止まった！ひみつの島へワープ！ +10,000円']);lines.push(['','海・山のかわりに、お宝とお金だらけの島を通る']);break}
   case 'change':return{kind:'change',node:p.pos,segs:jobSegs(p)};
   case 'race':return{kind:'race',node:p.pos,segs:raceSegs(P,q.stat)};
   case 'quiz':{let used=s.qUsed||[];if(used.length>=QUIZ.length)used=[];const free=QUIZ.map((_,i)=>i).filter(i=>!used.includes(i)),qi=free[rnd(free.length)];s.qUsed=used.concat([qi]);return{kind:'quiz',node:p.pos,qi,ord:[1,2,3,4].sort(()=>Math.random()-.5)}}
@@ -1029,7 +1049,7 @@ function flyMoney(chip,diff){const r=chip.getBoundingClientRect(),d=document.cre
    地図を描く
    ========================================================= */
 let seed=7;const sr=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const THEME={school:{n:'こども時代',g:'#c6ec9e'},campus:{n:'大学コース',g:'#cfe6ff'},office:{n:'就職コース',g:'#e4e2ec'},city:{n:'都会ではたらく',g:'#dfe3ee'},
+const THEME={secret:{n:'ひみつの島',g:'#fff1b8'},school:{n:'こども時代',g:'#c6ec9e'},campus:{n:'大学コース',g:'#cfe6ff'},office:{n:'就職コース',g:'#e4e2ec'},city:{n:'都会ではたらく',g:'#dfe3ee'},
  safe:{n:'安定ルート',g:'#d6f0d0'},challenge:{n:'チャレンジルート',g:'#ffe1a8'},family:{n:'家族ができる',g:'#ffe2b8'},sea:{n:'海辺ルート',g:'#a9dcf6'},mount:{n:'山ルート',g:'#d9c8ef'},elder:{n:'ゆうやけの老後',g:'#f6cdd8'}};
 function tree(x,y,s=1){return `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2.5" y="2" width="5" height="10" fill="#8a5a3b"/><circle r="11" cy="-2" fill="#5cbf5c" stroke="#2a1d14" stroke-width="2"/><circle r="4" cx="-4" cy="-6" fill="#8ee08a"/></g>`}
 function house(x,y,c){return `<g transform="translate(${x} ${y})"><rect x="-13" y="-6" width="26" height="18" fill="#fff8ee" stroke="#2a1d14" stroke-width="2"/><path d="M-17 -5 L0 -19 L17 -5Z" fill="${c}" stroke="#2a1d14" stroke-width="2" stroke-linejoin="round"/><rect x="-4" y="3" width="8" height="9" fill="#9a5a34"/></g>`}
@@ -1071,14 +1091,18 @@ function buildBoard(){
   if(z.k==='lin'){o+=`<rect x="0" y="${y0}" width="${MW}" height="${y1-y0}" fill="${THEME[z.area].g}"/>`}
   else{o+=`<rect x="0" y="${y0}" width="${MW/2}" height="${y1-y0}" fill="${THEME[z.a.area].g}"/><rect x="${MW/2}" y="${y0}" width="${MW/2}" height="${y1-y0}" fill="${THEME[z.b.area].g}"/>`}
  });
+ {const z=ZONE.find(z=>z.secret);if(z){const sy0=z.secret.y0-34,sy1=z.secret.y1+34;o+=`<rect x="${MW/2-38}" y="${sy0}" width="76" height="${sy1-sy0}" rx="38" fill="#ffe680" stroke="#e0a800" stroke-width="3" stroke-dasharray="8 6"/>`;for(let y=sy0+40;y<sy1-20;y+=70)o+=`<text x="${MW/2+30}" y="${y}" font-size="14">✨</text>`}}
  if(ZONE.some(z=>z.k==='fork'&&z.a.area==='sea')){const z=ZONE.find(z=>z.k==='fork'&&z.a.area==='sea');for(let y=z.y0+20;y<z.y1;y+=26)o+=`<path d="M8 ${y} q8 -5 16 0 t16 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".7"/>`}
  // かざり
  ZONE.forEach(z=>{
   if(z.k==='lin'){for(let y=z.y0+96;y<z.y1-10;y+=RH){for(let k=0;k<3;k++)o+=deco(z.area,90+k*90+(sr()*20-10),y+(sr()*8-4))}}
-  else{for(let y=z.y0+70;y<z.y1-20;y+=58){o+=deco(z.a.area,24+sr()*6,y)+deco(z.b.area,336-sr()*6,y);if(y>z.y0+90)o+=(sr()<.5?deco(z.a.area,150,y+20):deco(z.b.area,210,y+20))}}
+  else{for(let y=z.y0+70;y<z.y1-20;y+=58){o+=deco(z.a.area,24+sr()*6,y)+deco(z.b.area,336-sr()*6,y);if(y>z.y0+90&&!z.secret)o+=(sr()<.5?deco(z.a.area,150,y+20):deco(z.b.area,210,y+20))}}
  });
  // 道
- let road='';N.forEach(a=>a.next.forEach(b=>road+=edge(a,N[b])+' '));
+ let road='',gold='',warpL='';N.forEach(a=>a.next.forEach(b=>{if(a.area==='secret')gold+=edge(a,N[b])+' ';else road+=edge(a,N[b])+' '}));
+ N.forEach(a=>{if(a.t==='warp'&&a.to!=null){const b=N[a.to];warpL+=`M${a.x} ${a.y} Q${(a.x+b.x)/2+60} ${(a.y+b.y)/2} ${b.x} ${b.y} `}});
+ if(warpL)o+=`<path d="${warpL}" fill="none" stroke="#e0a800" stroke-width="5" stroke-dasharray="2 10" stroke-linecap="round" opacity=".9"/>`;
+ if(gold)o+=`<path d="${gold}" fill="none" stroke="#2a1d14" stroke-width="34" stroke-linecap="round"/><path d="${gold}" fill="none" stroke="#ffd23f" stroke-width="27" stroke-linecap="round"/>`;
  o+=`<path d="${road}" fill="none" stroke="#2a1d14" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="#f6ead2" stroke-width="27" stroke-linecap="round" stroke-linejoin="round"/><path d="${road}" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="7 9" stroke-linecap="round"/>`;
  // 看板
  ZONE.forEach((z,zi)=>{if(z.k==='lin')o+=sign(MW/2,(zi===0?0:z.y0)+14,THEME[z.area].n,true);else{o+=sign(88,z.y0+54+20,THEME[z.a.area].n)+sign(272,z.y0+54+20,THEME[z.b.area].n)}});
@@ -1087,7 +1111,7 @@ function buildBoard(){
  // マス
  N.forEach(q=>{const big=q.t==='start'||q.t==='goal'||q.t==='fork',R=big?27:22,stop=isStop(q)&&q.t!=='goal'&&q.t!=='fork';
   const lb=label(q),num=/^[+-]/.test(lb),two=!num&&lb.length>3,f=num?(lb.length>4?10:11.5):lb.length>4?9.5:11,fc=q.t==='fork'?'#fff':'#2a1d14';
-  o+=`<g id="sq${q.id}" class="${q.t==='lucky'?'lucky':''}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><title>${esc(q.txt)}</title>
+  o+=`<g id="sq${q.id}" class="${q.t==='lucky'||q.t==='warp'||q.area==='secret'?'lucky':''}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><title>${esc(q.txt)}</title>
    <circle r="${R+3}" cy="3" fill="#2a1d1455"/><circle class="ring" r="${R}" fill="${SQ_COLOR[q.t]}" stroke="#2a1d14" stroke-width="3"/><ellipse cx="${-R*.25}" cy="${-R*.45}" rx="${R*.5}" ry="${R*.25}" fill="#fff" opacity=".45" transform="rotate(-20)"/>
    ${q.t==='lucky'?star(0,-R+2,.7):''}
    <text y="${two?-1:4}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${two?esc(lb.slice(0,Math.ceil(lb.length/2))):esc(lb)}</text>${two?`<text y="${f+1}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${esc(lb.slice(Math.ceil(lb.length/2)))}</text>`:''}
@@ -1198,7 +1222,7 @@ function renderGame(){
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
 }
-const TYPE_NAME={robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+const TYPE_NAME={warp:'ワープマス',robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
 function descOf(q){
  const v=q.v;
  switch(q.t){
@@ -1231,6 +1255,7 @@ function descOf(q){
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
   case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
   case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 30%＋知力×10%（知力1で40%、知力3で60%、最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
+  case 'warp':return '<p>ここに<b>ぴったり止まった人だけ</b>、+10,000円もらってひみつの島へワープできる。島は海・山ルートのかわりに通る道で、お宝とお金がもらえるマスだらけで、通るだけでも金貨（+3,000円）が拾える。島を出ると老後エリアに合流する。</p><p>通りすぎた人は何も起きない。</p>';
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
   case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
