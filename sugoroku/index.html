@@ -492,7 +492,7 @@ const COURSE=[
   {t:'gain',v:20000,txt:'自伝がベストセラー'},
   {t:'back',v:4,txt:'ぎっくり腰。4マス戻る'},
   {t:'allplus',v:5000,txt:'長寿のお祝い。みんなから5000円ずつ'},
-  {t:'race',stat:'sen',v:10000,txt:'老人会のカラオケ大会'},
+  {t:'fest',txt:'人生最後の大運動会'},
   {t:'back',v:6,txt:'家に忘れ物！6マス戻る'},
   {t:'pay',txt:'給料日'},
   {t:'goal',txt:'ゴール！'}
@@ -674,6 +674,17 @@ const CARD_MAX=3;
 // 海の釣りルーレット（マイナスなし・こまめ）と、山の採掘ルーレット（当たれば大きい）
 const FISH=[['小魚',1000],['アジ',2000],['長ぐつ',0],['タイ',5000],['小魚',1000],['ブリ',8000],['マグロ',15000],['アジ',2000]];
 const DIG=[['石ころ',0],['石ころ',0],['銅',2000],['銀',6000],['石ころ',0],['金',20000],['お宝','treasure'],['大金脈',40000]];
+// 人生最後の大運動会：だれかが最初に通ったら全員参加で開催（1回だけ）
+// 知力・体力・センスの合計が高い人ほど上位に入りやすい
+const FEST_PRIZE=[30000,15000,7500,3000,0];
+const festPrize=n=>FEST_PRIZE.slice(0,Math.min(n,5)-1).concat([0]).concat(Array(Math.max(0,n-5)).fill(0));
+function runFest(s,p,lines){
+ s.festDone=true;const pool=s.players.slice(),order=[];
+ while(pool.length){const w=pool.map(o=>Math.max(1,o.chi+o.tai+o.sen)**2),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t,k=0;while((r-=w[k])>0&&k<pool.length-1)k++;order.push(pool.splice(k,1)[0])}
+ const pr=festPrize(order.length);s.fest=order.map(o=>o.id);
+ lines.push(['+',`🏃 ${p.name}が会場に着いて、人生最後の大運動会が始まった！（知力・体力・センスの合計が高いほど有利）`]);
+ order.forEach((o,i)=>{o.money+=pr[i];lines.push([pr[i]?'+':'',`${['🥇','🥈','🥉'][i]||(i+1)+'位'} ${o.name}（能力${o.chi+o.tai+o.sen}）${pr[i]?' +'+fmt(pr[i]):''}`])});
+}
 const HAYA=['お綾や母親にお謝り','李も桃も桃のうち','肩たたき機','老若男女','東京都特許許可局長','新人シャンソン歌手による新春シャンソンショー','分子分母分母分子','魔術師魔術修行中','赤パジャマ青パジャマ黄パジャマ','打者　走者　勝者　走者一掃','生麦 生米 生卵','東京特許許可局','隣の客はよく柿食う客だ','赤巻紙 青巻紙 黄巻紙','バスガス爆発','坊主が屏風に上手に坊主の絵を描いた','新春シャンソンショー','骨粗鬆症訴訟勝訴','除雪車除雪作業中','庭には二羽鶏がいる','抜きにくい釘 引き抜きにくい釘','カエルぴょこぴょこ三ぴょこぴょこ'];
 // ラッキールーレット：お宝・昇給・アイテム・5千〜1万円
 const LUCKY=['treasure','raise','item',5000,'treasure','raise','item',7000,8000,10000];
@@ -700,14 +711,14 @@ const okCount=v=>Math.min(9,3+Math.round(v*1.5));
 const examCount=p=>Math.min(9,3+p.chi+(p.ronin||0)*2);
 const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
-const SQ_COLOR={fish:'#8fd9ff',dig:'#d9b38c',warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const SQ_COLOR={fest:'#ff9f43',fish:'#8fd9ff',dig:'#d9b38c',warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
 const yen=v=>v<1000?v+'円':v>=10000?(+(v/10000).toFixed(1))+'万':(v/1000)+'千';
 // マスの大きさ：0=小（お金の増減など）1=ふつう 2=大事（止まるマス・大勝負など）3=スタート・ゴール・分かれ道
 const SQ_SMALL=new Set(['gain','lose','chi','skip','fwd','back','allminus','allplus','steal','robin']);
-const SQ_BIG=new Set(['job','exam','marry','house','warp','big','change']);
+const SQ_BIG=new Set(['fest','job','exam','marry','house','warp','big','change']);
 function sqTier(q){if(['start','goal','fork'].includes(q.t))return 3;if(q.area==='secret')return 2;if(SQ_BIG.has(q.t)||isStop(q))return 2;if(SQ_SMALL.has(q.t))return 0;return 1}
-const SQ_ICON={fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',haya:'👅',lucky:'⭐',pct:'💸'};
-function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
+const SQ_ICON={fest:'🏃',fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',haya:'👅',lucky:'⭐',pct:'💸'};
+function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fest:'大運動会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
@@ -809,7 +820,7 @@ function buildCourse(len){
  // 老後の「◯マス戻る」の戻り先は、一発逆転か大ピンチ（所持金の20〜30%）にする
  const TRAPS=[{t:'big',late:1,txt:'一発逆転チャレンジ！'},{t:'pct',v:20,txt:'大ピンチ！所持金の20%を失う'},{t:'pct',v:30,txt:'大ピンチ！所持金の30%を失う'},{t:'big',late:1,txt:'一発逆転チャレンジ！'}];
  let k=0;N.slice().reverse().forEach(q=>{if(q.t!=='back'||q.area!=='elder')return;let t=q.id;for(let i=0;i<q.v;i++){const pr=PREV[t];if(!pr||!pr.length)return;t=pr[0]}
-  const tq=N[t];if(t===q.id||isStop(tq)||['start','fork','goal','pay'].includes(tq.t))return;
+  const tq=N[t];if(t===q.id||isStop(tq)||['start','fork','goal','pay','fest'].includes(tq.t))return;
   ['opts','ok','ng','stat','v','late'].forEach(f=>delete tq[f]);Object.assign(tq,len==='short'?TRAPS[0]:TRAPS[k++%TRAPS.length])});
  return true;
 }
@@ -846,11 +857,12 @@ function jobSegs(p){
  const segs=[['フリーター',1500],['ギャンブラー',4000]];for(let k=0;segs.length<6;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
  return segs.sort(()=>Math.random()-.5);
 }
-function walk(p,steps,path,lines){
+function walk(p,steps,path,lines,s){
  let pos=p.pos;
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
   if(q.t==='pay'&&steps>0&&p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,1))}
   if(q.t==='item')giveCard(p,pos,lines);
+  if(q.t==='fest'&&s&&!s.festDone)runFest(s,p,lines);
   if(q.area==='secret'&&steps>0){p.money+=SECRET_COIN;lines.push(['+',`🪙 島で金貨を拾った +${fmt(SECRET_COIN)}`])}
   if(isStop(q))break}
  p.pos=pos;
@@ -884,12 +896,13 @@ function land(s,p,lines,path,depth){
   case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから合計 +${fmt(g)}`]);break}
   case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
   case 'skip':if(useCharm(p,lines))break;p.skip=1;lines.push(['','次の番はお休み']);break;
-  case 'fwd':if(depth===0){walk(p,q.v,path,lines);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
+  case 'fwd':if(depth===0){walk(p,q.v,path,lines,s);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
   case 'back':if(depth===0&&useCharm(p,lines))break;if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
   case 'fork':return{kind:'fork',node:p.pos};
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
   case 'item':break;
+  case 'fest':if(s.festDone&&!lines.some(l=>/大運動会が始まった/.test(l[1])))lines.push(['','大運動会はもう終わっている']);break;
   case 'warp':{if(q.to==null)break;p.pos=q.to;p.route=p.route||{};p.route['f'+N[q.to].lane.fork]=2;path.push(q.to);p.money+=10000;lines.push(['+','✨ ぴったり止まった！ひみつの島へワープ！ +10,000円']);lines.push(['','海・山のかわりに、お宝とお金だらけの島を通る']);break}
   case 'change':return{kind:'change',node:p.pos,segs:jobSegs(p)};
   case 'fish':return{kind:'fish',node:p.pos,segs:FISH.map((_,i)=>i)};
@@ -928,7 +941,7 @@ function doTurn(st,roll,opt){
  if(p.done){const idx=(roll-1)%RETIRE.length,v=RETIRE[idx];p.money+=v;lines.push([v>0?'+':v<0?'-':'',v>0?'+'+fmt(v):v<0?fmt(v):'0円（なにもなし）']);
   s.seq++;s.ev={seq:s.seq,type:'spin',kind:'retire',pid:p.id,title:'年金ルーレット',pick:'',spin:RETIRE.map(x=>(x>0?'+':'')+(x/1000)+'千'),idx,lines};
   s.log=[`${p.name}：年金ルーレット ${v>=0?'+':''}${fmt(v)}`].concat(s.log||[]).slice(0,20);nextTurn(s);return s}
- walk(p,roll,path,lines);
+ walk(p,roll,path,lines,s);
  const pend=land(s,p,lines,path,0);
  settle(s,p,lines);
  s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;
@@ -1394,7 +1407,7 @@ function renderGame(){
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
 }
-const TYPE_NAME={fish:'釣りマス',dig:'採掘マス',warp:'ワープマス',robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+const TYPE_NAME={fest:'大運動会マス',fish:'釣りマス',dig:'採掘マス',warp:'ワープマス',robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
 function descOf(q){
  const v=q.v;
  switch(q.t){
@@ -1429,6 +1442,7 @@ function descOf(q){
   case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 30%＋知力×10%（知力1で40%、知力3で60%、最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
   case 'fish':return '<p>釣りルーレットを回す。'+FISH.map(f=>f[0]+(f[1]?' +'+fmt(f[1]):'（0円）')).filter((v,i,a)=>a.indexOf(v)===i).join('、')+'。マイナスはない。</p>';
   case 'dig':return '<p>採掘ルーレットを回す。'+DIG.map(d=>d[0]+(d[1]==='treasure'?'（お宝1つ）':d[1]?' +'+fmt(d[1]):'（0円）')).filter((v,i,a)=>a.indexOf(v)===i).join('、')+'。石ころが多いけど、当たれば大きい。</p>';
+  case 'fest':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>だれかが<b>最初に通るか止まったとき</b>に、全員参加で1回だけ開かれる。知力・体力・センスの合計が高い人ほど上位に入りやすい。</p><p>賞金（'+n+'人）：'+festPrize(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'</p>'+(s&&s.festDone?'<p class="sub">もう開催された</p>':'')}
   case 'warp':return '<p>ここに<b>ぴったり止まった人だけ</b>、+10,000円もらってひみつの島へワープできる。島は海・山ルートのかわりに通る道で、お宝とお金がもらえるマスだらけで、通るだけでも金貨（+3,000円）が拾える。島を出ると老後エリアに合流する。</p><p>通りすぎた人は何も起きない。</p>';
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
   case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
