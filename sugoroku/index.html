@@ -460,14 +460,14 @@ const COURSE=[
   {t:'gain',v:10000,txt:'投資に成功！'}
  ]},
  {fork:'第二の人生',
-  a:{name:'海辺ルート',note:'のんびり安定。マイナスなしで、釣りでこまめにかせぐ',fx:{},area:'sea',sq:[
+  a:{name:'海辺ルート',note:'センス勝負。マイナスなしで、釣りとセンスでこまめにかせぐ',fx:{},area:'sea',sq:[
    {t:'fish',txt:'のんびり釣り'},
    {t:'allplus',v:1000,txt:'BBQにみんなを招待'},
-   {t:'gain',v:4000,txt:'海の家が繁盛'},
+   {t:'try',stat:'sen',txt:'海の家の新メニュー開発',ok:{money:8000},ng:{}},
    {t:'pay',txt:'給料日'},
    {t:'fish',txt:'船で沖釣りに出る'},
    {t:'lucky',txt:'ラッキーマス！'},
-   {t:'race',stat:'tai',v:6000,txt:'サーフィン大会'}]},
+   {t:'race',stat:'sen',v:6000,txt:'砂の城コンテスト'}]},
   b:{name:'山ルート',note:'体力勝負。大もうけか大損か',fx:{},area:'mount',sq:[
    {t:'try',stat:'tai',txt:'山頂アタック',ok:{money:12000},ng:{money:-4000}},
    {t:'dig',txt:'金鉱を掘る'},
@@ -731,8 +731,8 @@ const EXTRA2={
  safe:[{t:'pay',txt:'給料日'},{t:'quiz',txt:'社内テスト',ok:{money:3000}}],
  challenge:[{t:'race',stat:'tai',v:8000,txt:'起業家マラソン'},{t:'lose',v:5000,txt:'機械が故障'}],
  family:[{t:'pay',txt:'給料日'},{t:'change',txt:'子育てしながら転職？'},{t:'treasure',txt:'実家の大そうじでお宝'},{t:'race',stat:'tai',v:6000,txt:'家族対抗リレー'},{t:'lose',v:5000,txt:'車の車検'},{t:'pay',txt:'給料日'}],
- sea:[{t:'change',txt:'海の仕事に転職？'},{t:'race',stat:'tai',v:5000,txt:'遠泳大会'},{t:'pay',txt:'給料日'}],
- mount:[{t:'change',txt:'山の仕事に転職？'},{t:'race',stat:'sen',v:5000,txt:'山の写真コンテスト'},{t:'pay',txt:'給料日'}],
+ sea:[{t:'change',txt:'海の仕事に転職？'},{t:'race',stat:'sen',v:5000,txt:'サンドアート大会'},{t:'pay',txt:'給料日'}],
+ mount:[{t:'change',txt:'山の仕事に転職？'},{t:'race',stat:'tai',v:5000,txt:'トレイルラン大会'},{t:'pay',txt:'給料日'}],
  elder:[{t:'haya',txt:'老人会で早口言葉',ok:{money:6000},ng:{money:-2000}},{t:'race',stat:'sen',v:10000,txt:'俳句コンテスト'},{t:'treasure',txt:'庭を掘ったらお宝'},{t:'quiz',txt:'クイズ大会で優勝なるか',ok:{money:10000}}]
 };
 const CUTTABLE=new Set(['gain','lose','lucky','fwd','back','skip','choice','grow','try','allminus','allplus','pct','steal','chi','quiz','haya']);
