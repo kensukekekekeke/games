@@ -53,7 +53,7 @@ input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:3px solid 
 .boardwrap{flex:1;overflow-y:auto;padding:4px 10px 14px;position:relative}
 .board{position:relative;border:3px solid var(--ink);border-radius:18px;overflow:hidden;box-shadow:0 5px 0 var(--ink)}
 .board svg{display:block;width:100%;height:auto}
-.board .here .ring{stroke:#ff5a4e;stroke-width:5;animation:blink 1s steps(2) infinite}
+.board .here .ring{stroke:#ff5a4e;stroke-width:3.5}
 @keyframes blink{50%{stroke:#fff}}
 .board .lucky .ring{animation:glow 1.4s ease-in-out infinite}
 @keyframes glow{50%{fill:#fff6b0}}
@@ -225,7 +225,7 @@ body{padding-bottom:0}
 .pc i::after{content:"";position:absolute;inset:3px;border-radius:50%;border:2px solid #ffffffaa}
 .pc b{position:absolute;left:0;top:0;width:30px;height:30px;display:grid;place-items:center;font-size:13px;font-weight:800;text-shadow:0 1px 0 #2a1d14aa}
 .pc.turn{z-index:4}
-.pc.turn::before{content:"";position:absolute;left:3px;top:31px;width:24px;height:10px;border-radius:50%;background:var(--c);opacity:.55;animation:pcHalo 1s ease-in-out infinite}
+.pc.turn::before{content:"";position:absolute;left:5px;top:32px;width:20px;height:7px;border-radius:50%;background:#2a1d14;opacity:.25}
 @keyframes pcHalo{50%{transform:scale(1.6);opacity:.15}}
 .cpick{display:flex;flex-wrap:wrap;gap:8px}
 .cpick button{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink)}
