@@ -715,6 +715,11 @@ function buildCourse(len){
  });
  GOAL=N.length-1;MH=N[GOAL].y+70;
  PREV=N.map(n=>N.filter(m=>m.next.includes(n.id)).map(m=>m.id));
+ // 老後の「◯マス戻る」の戻り先は、一発逆転か大ピンチ（所持金の20〜30%）にする
+ const TRAPS=[{t:'big',late:1,txt:'一発逆転チャレンジ！'},{t:'pct',v:20,txt:'大ピンチ！所持金の20%を失う'},{t:'pct',v:30,txt:'大ピンチ！所持金の30%を失う'},{t:'big',late:1,txt:'一発逆転チャレンジ！'}];
+ let k=0;N.forEach(q=>{if(q.t!=='back'||q.area!=='elder')return;let t=q.id;for(let i=0;i<q.v;i++){const pr=PREV[t];if(!pr||!pr.length)return;t=pr[0]}
+  const tq=N[t];if(t===q.id||isStop(tq)||['start','fork','goal','pay'].includes(tq.t))return;
+  ['opts','ok','ng','stat','v','late'].forEach(f=>delete tq[f]);Object.assign(tq,TRAPS[k++%TRAPS.length])});
  return true;
 }
 buildCourse('normal');
@@ -1208,7 +1213,7 @@ function descOf(q){
   case 'sen':return `<p>センスが${v}上がる。</p>`;
   case 'choice':return '<p>止まったら、次のどれかを選ぶ。</p><ul>'+q.opts.map(o=>`<li>${esc(o[0])}：${fxText(o[1])}</li>`).join('')+'</ul>';
   case 'lucky':return '<p>ラッキールーレットを回す。出た金額がもらえる。</p><p class="sub">'+LUCKY.slice().sort((a,b)=>a-b).map(x=>'+'+fmt(x)).join('、')+'</p>';
-  case 'back':return `<p>${v}マス戻る。戻った先のマスの効果も、もう一度起きる。</p>`;
+  case 'back':return `<p>${v}マス戻る。戻った先のマスの効果も、もう一度起きる。</p>`+(q.area==='elder'?'<p>老後の戻るマスの戻り先は、一発逆転チャレンジか大ピンチ（所持金の20〜30%を失う）になっている。</p>':'');
   case 'pct':return `<p>所持金の${v}%をはらう。お金を持っているほどたくさん取られる。</p>`;
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
   case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
