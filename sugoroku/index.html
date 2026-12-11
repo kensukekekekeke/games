@@ -492,7 +492,7 @@ const COURSE=[
   {t:'gain',v:20000,txt:'自伝がベストセラー'},
   {t:'back',v:4,txt:'ぎっくり腰。4マス戻る'},
   {t:'allplus',v:5000,txt:'長寿のお祝い。みんなから5000円ずつ'},
-  {t:'haya',txt:'入れ歯で早口言葉',ok:{money:6000},ng:{money:-3000}},
+  {t:'race',stat:'sen',v:10000,txt:'老人会のカラオケ大会'},
   {t:'back',v:6,txt:'家に忘れ物！6マス戻る'},
   {t:'pay',txt:'給料日'},
   {t:'goal',txt:'ゴール！'}
@@ -735,7 +735,7 @@ const EXTRA2={
  family:[{t:'pay',txt:'給料日'},{t:'race',stat:'sen',v:6000,txt:'家族写真コンテスト'},{t:'treasure',txt:'実家の大そうじでお宝'},{t:'race',stat:'tai',v:6000,txt:'家族対抗リレー'},{t:'lose',v:5000,txt:'車の車検'},{t:'pay',txt:'給料日'}],
  sea:[{t:'change',txt:'海の仕事に転職？'},{t:'race',stat:'sen',v:5000,txt:'サンドアート大会'},{t:'pay',txt:'給料日'}],
  mount:[{t:'change',txt:'山の仕事に転職？'},{t:'race',stat:'tai',v:5000,txt:'トレイルラン大会'},{t:'pay',txt:'給料日'}],
- elder:[{t:'haya',txt:'老人会で早口言葉',ok:{money:6000},ng:{money:-2000}},{t:'race',stat:'sen',v:10000,txt:'俳句コンテスト'},{t:'treasure',txt:'庭を掘ったらお宝'},{t:'quiz',txt:'クイズ大会で優勝なるか',ok:{money:10000}}]
+ elder:[{t:'fish',txt:'のんびり老後の釣り'},{t:'race',stat:'sen',v:10000,txt:'俳句コンテスト'},{t:'treasure',txt:'庭を掘ったらお宝'},{t:'quiz',txt:'クイズ大会で優勝なるか',ok:{money:10000}}]
 };
 const CUTTABLE=new Set(['gain','lose','lucky','fwd','back','skip','choice','grow','try','allminus','allplus','pct','steal','chi','quiz','haya']);
 // 転職マス：ふつう＝都会に1つ、ながめ＝都会と家族に1つずつ（とことんはEXTRA2で4つ・必ず止まる）
