@@ -644,6 +644,11 @@ const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
 const SQ_COLOR={warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
 const yen=v=>v<1000?v+'円':v>=10000?(+(v/10000).toFixed(1))+'万':(v/1000)+'千';
+// マスの大きさ：0=小（お金の増減など）1=ふつう 2=大事（止まるマス・大勝負など）3=スタート・ゴール・分かれ道
+const SQ_SMALL=new Set(['gain','lose','chi','skip','fwd','back','allminus','allplus','steal','robin']);
+const SQ_BIG=new Set(['job','exam','marry','house','warp','big','change']);
+function sqTier(q){if(['start','goal','fork'].includes(q.t))return 3;if(q.area==='secret')return 2;if(SQ_BIG.has(q.t)||isStop(q))return 2;if(SQ_SMALL.has(q.t))return 0;return 1}
+const SQ_ICON={job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',haya:'👅',lucky:'⭐',pct:'💸'};
 function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
@@ -721,7 +726,7 @@ function buildCourse(len){
    prevEnd=[N.length-1];y+=rows*RH+10;
   }else{
    const fy=y;const f=add({t:'fork',txt:seg.fork,opts:[seg.a,seg.b].map(r=>({n:r.name,note:r.note,fx:r.fx}))},MW/2,fy,'fork');link(prevEnd,f);
-   const L=Math.max(seg.a.sq.length,seg.b.sq.length),gap=66,ys=fy+74;
+   const L=Math.max(seg.a.sq.length,seg.b.sq.length),gap=66,ys=fy+92;
    const ends=[];
    [seg.a,seg.b].forEach((r,ri)=>{const n=r.sq.length,step=(L-1)*gap/Math.max(1,n-1);let last=f;
     r.sq.forEach((q,k)=>{const id=add(q,ri?272:88,ys+k*step,r.area);N[id].lane={fork:f,side:ri};link([last],id);last=id});ends.push(last)});
@@ -1109,11 +1114,11 @@ function buildBoard(){
  // ゴールのお城
  const g=N[GOAL];o+=`<g transform="translate(${g.x+(g.x>MW/2?-62:62)} ${g.y-4})"><rect x="-22" y="-26" width="44" height="40" fill="#fff4d8" stroke="#2a1d14" stroke-width="2.5"/>${[-22,-6,10].map(x=>`<rect x="${x}" y="-32" width="12" height="8" fill="#fff4d8" stroke="#2a1d14" stroke-width="2"/>`).join('')}<path d="M-6 14 V0 Q0 -8 6 0 V14Z" fill="#9a5a34"/><rect x="-1" y="-58" width="2.5" height="28" fill="#2a1d14"/><path d="M1.5 -58 L20 -51 L1.5 -44Z" fill="#ff5a4e" stroke="#2a1d14" stroke-width="1.5"/></g>`;
  // マス
- N.forEach(q=>{const big=q.t==='start'||q.t==='goal'||q.t==='fork',R=big?27:22,stop=isStop(q)&&q.t!=='goal'&&q.t!=='fork';
-  const lb=label(q),num=/^[+-]/.test(lb),two=!num&&lb.length>3,f=num?(lb.length>4?10:11.5):lb.length>4?9.5:11,fc=q.t==='fork'?'#fff':'#2a1d14';
+ N.forEach(q=>{const tier=sqTier(q),big=tier===3,R=[16,21,25,28][tier],stop=isStop(q)&&q.t!=='goal'&&q.t!=='fork',ic=SQ_ICON[q.t];
+  const lb=label(q),num=/^[+-]/.test(lb),two=!num&&lb.length>3,f=(num?(lb.length>4?10:11.5):lb.length>4?9.5:11)*(tier===0?.82:tier===2?1.08:1),fc=q.t==='fork'?'#fff':'#2a1d14';
   o+=`<g id="sq${q.id}" class="${q.t==='lucky'||q.t==='warp'||q.area==='secret'?'lucky':''}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><title>${esc(q.txt)}</title>
-   <circle r="${R+3}" cy="3" fill="#2a1d1455"/><circle class="ring" r="${R}" fill="${SQ_COLOR[q.t]}" stroke="#2a1d14" stroke-width="3"/><ellipse cx="${-R*.25}" cy="${-R*.45}" rx="${R*.5}" ry="${R*.25}" fill="#fff" opacity=".45" transform="rotate(-20)"/>
-   ${q.t==='lucky'?star(0,-R+2,.7):''}
+   ${tier===2?`<circle r="${R+6}" fill="${SQ_COLOR[q.t]}" opacity=".35"/>`:''}<circle r="${R+3}" cy="${tier===0?2:3}" fill="#2a1d1455"/><circle class="ring" r="${R}" fill="${SQ_COLOR[q.t]}" stroke="#2a1d14" stroke-width="${tier===0?2.5:tier===2?3.5:3}"/><ellipse cx="${-R*.25}" cy="${-R*.45}" rx="${R*.5}" ry="${R*.25}" fill="#fff" opacity=".45" transform="rotate(-20)"/>
+   ${q.t==='lucky'?star(0,-R+2,.7):''}${ic&&tier>=2?`<g transform="translate(${-R+3} ${-R+3})"><circle r="10" fill="#fffdf8" stroke="#2a1d14" stroke-width="2"/><text y="4.5" text-anchor="middle" font-size="12">${ic}</text></g>`:''}
    <text y="${two?-1:4}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${two?esc(lb.slice(0,Math.ceil(lb.length/2))):esc(lb)}</text>${two?`<text y="${f+1}" text-anchor="middle" font-size="${f}" font-weight="800" fill="${fc}">${esc(lb.slice(Math.ceil(lb.length/2)))}</text>`:''}
    ${stop?`<g transform="translate(${R-3} ${-R+3})"><circle r="9" fill="#ff5a4e" stroke="#2a1d14" stroke-width="2"/><text y="3.5" text-anchor="middle" font-size="8" font-weight="800" fill="#fff">止</text></g>`:''}</g>`});
  o+='</svg>';
