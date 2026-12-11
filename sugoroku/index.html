@@ -628,6 +628,7 @@ const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
 const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000]];
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500,GOAL_BONUS=[10000,6000,3000,1000,500,0];
 const STOPS=new Set(['job','marry','house','goal','fork','exam']);
+const isStop=q=>STOPS.has(q.t)||!!q.stop;
 const ASK=new Set(['item','change','treasure','choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
 // みんなの能力の割合でルーレットを分ける（12マス、1人最低1マス）
 function raceSegs(P,stat){const tot=P.reduce((a,p)=>a+Math.max(1,p[stat]),0);const sh=P.map(p=>{const x=Math.max(1,p[stat])/tot*12;return{id:p.id,k:Math.floor(x),r:x%1}});let left=12-sh.reduce((a,b)=>a+b.k,0);sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});sh.forEach(o=>{if(o.k<1){const big=sh.reduce((a,b)=>b.k>a.k?b:a);big.k--;o.k=1}});const out=[];sh.forEach(o=>{for(let i=0;i<o.k;i++)out.push(o.id)});return out}
@@ -671,7 +672,15 @@ const EXTRA2={
  elder:[{t:'haya',txt:'老人会で早口言葉',ok:{money:6000},ng:{money:-2000}},{t:'race',stat:'sen',v:10000,txt:'俳句コンテスト'},{t:'treasure',txt:'庭を掘ったらお宝'},{t:'quiz',txt:'クイズ大会で優勝なるか',ok:{money:10000}}]
 };
 const CUTTABLE=new Set(['gain','lose','lucky','fwd','back','skip','choice','grow','try','allminus','allplus','pct','steal','chi','quiz','haya']);
+// 転職マス：ふつう＝都会に1つ、ながめ＝都会と家族に1つずつ（とことんはEXTRA2で4つ・必ず止まる）
+const CHANGE_AT={normal:['city'],long:['city','family']};
 function variantSq(sq,area,len){
+ const out=variantSq0(sq,area,len).slice();
+ if((CHANGE_AT[len]||[]).includes(area)){const at=Math.round(out.length*0.6);out.splice(at,0,{t:'change',txt:area==='city'?'転職のチャンス':'子育てしながら転職？'})}
+ if(len==='xlong')return out.map(q=>q.t==='change'?Object.assign({},q,{stop:true}):q);
+ return out;
+}
+function variantSq0(sq,area,len){
  if(len==='short'){let k=0;return sq.filter(q=>{if(!CUTTABLE.has(q.t))return true;return (k++)%2===1})}
  if(len==='long'||len==='xlong'){const ex=(EXTRA[area]||[]).concat(len==='xlong'?(EXTRA2[area]||[]).concat((EXTRA[area]||[]).map(q=>Object.assign({},q))):[]),out=sq.slice(),fixedEnd=out.length&&(out[out.length-1].t==='goal')?2:0;
   ex.forEach((q,i)=>{const room=out.length-fixedEnd;const at=Math.max(1,Math.round((i+1)*room/(ex.length+1)));out.splice(at,0,q)});return out}
@@ -745,7 +754,7 @@ function walk(p,steps,path,lines){
  let pos=p.pos;
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
   if(q.t==='pay'&&steps>0&&p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,1))}
-  if(STOPS.has(q.t))break}
+  if(isStop(q))break}
  p.pos=pos;
 }
 // 止まったマスの効果。たずねる必要があれば pending を返す
@@ -767,7 +776,7 @@ function land(s,p,lines,path,depth){
   case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
   case 'skip':if(useCharm(p,lines))break;p.skip=1;lines.push(['','次の番はお休み']);break;
   case 'fwd':if(depth===0){walk(p,q.v,path,lines);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
-  case 'back':if(depth===0&&useCharm(p,lines))break;if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(STOPS.has(q2.t)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
+  case 'back':if(depth===0&&useCharm(p,lines))break;if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
   case 'fork':return{kind:'fork',node:p.pos};
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
@@ -1051,7 +1060,7 @@ function buildBoard(){
  // ゴールのお城
  const g=N[GOAL];o+=`<g transform="translate(${g.x+(g.x>MW/2?-62:62)} ${g.y-4})"><rect x="-22" y="-26" width="44" height="40" fill="#fff4d8" stroke="#2a1d14" stroke-width="2.5"/>${[-22,-6,10].map(x=>`<rect x="${x}" y="-32" width="12" height="8" fill="#fff4d8" stroke="#2a1d14" stroke-width="2"/>`).join('')}<path d="M-6 14 V0 Q0 -8 6 0 V14Z" fill="#9a5a34"/><rect x="-1" y="-58" width="2.5" height="28" fill="#2a1d14"/><path d="M1.5 -58 L20 -51 L1.5 -44Z" fill="#ff5a4e" stroke="#2a1d14" stroke-width="1.5"/></g>`;
  // マス
- N.forEach(q=>{const big=q.t==='start'||q.t==='goal'||q.t==='fork',R=big?27:22,stop=STOPS.has(q.t)&&q.t!=='goal'&&q.t!=='fork';
+ N.forEach(q=>{const big=q.t==='start'||q.t==='goal'||q.t==='fork',R=big?27:22,stop=isStop(q)&&q.t!=='goal'&&q.t!=='fork';
   const lb=label(q),num=/^[+-]/.test(lb),two=!num&&lb.length>3,f=num?(lb.length>4?10:11.5):lb.length>4?9.5:11,fc=q.t==='fork'?'#fff':'#2a1d14';
   o+=`<g id="sq${q.id}" class="${q.t==='lucky'?'lucky':''}" transform="translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})"><title>${esc(q.txt)}</title>
    <circle r="${R+3}" cy="3" fill="#2a1d1455"/><circle class="ring" r="${R}" fill="${SQ_COLOR[q.t]}" stroke="#2a1d14" stroke-width="3"/><ellipse cx="${-R*.25}" cy="${-R*.45}" rx="${R*.5}" ry="${R*.25}" fill="#fff" opacity=".45" transform="rotate(-20)"/>
@@ -1197,7 +1206,7 @@ function descOf(q){
   case 'big':return '<p>一発勝負ルーレットを回す。大もうけか大損か。</p><p class="sub">'+(q.late?BIG_LATE:BIG).slice().sort((a,b)=>b-a).map(x=>x===0?'はずれ':(x>0?'+':'')+fmt(x)).join('、')+'</p>';
   case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 30%＋知力×10%（知力1で40%、知力3で60%、最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
   case 'item':return '<p>アイテムルーレットで1つもらえる（持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
-  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>';
+  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
@@ -1212,7 +1221,7 @@ function showInfo(id){
  const q=N[id],s=Net.room&&Net.room.state;
  const here=s?s.players.filter(p=>(disp[p.id]??p.pos)===id):[];
  $('ov').hidden=false;$('evBox').className='ev';
- $('evBox').innerHTML=`<div class="info"><div><span class="tag" style="background:${SQ_COLOR[q.t]};color:${q.t==='fork'?'#fff':'#2a1d14'}">${TYPE_NAME[q.t]}</span>${q.t==='fork'?'':`<span class="tag">${esc(areaName(q))}</span>`}${STOPS.has(q.t)&&q.t!=='goal'?'<span class="tag" style="background:#ff5a4e;color:#fff">かならず止まる</span>':''}</div>
+ $('evBox').innerHTML=`<div class="info"><div><span class="tag" style="background:${SQ_COLOR[q.t]};color:${q.t==='fork'?'#fff':'#2a1d14'}">${TYPE_NAME[q.t]}</span>${q.t==='fork'?'':`<span class="tag">${esc(areaName(q))}</span>`}${isStop(q)&&q.t!=='goal'?'<span class="tag" style="background:#ff5a4e;color:#fff">かならず止まる</span>':''}</div>
   <h3 style="margin:6px 0">${esc(q.txt)}</h3>${descOf(q)}${here.length?`<p class="sub">いまここにいる人：${here.map(p=>who(p)).join('　')}</p>`:''}<p class="sub" style="text-align:center;margin:10px 0 0">タップでとじる</p></div>`;
  $('ov').onclick=()=>{$('ov').hidden=true;$('ov').onclick=null};
 }
