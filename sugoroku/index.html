@@ -260,6 +260,9 @@ body{padding-bottom:0}
 .title h1.logo img{width:100%;max-width:420px;height:auto;filter:drop-shadow(0 6px 0 #2a1d1422)}
 @keyframes logoIn{0%{transform:scale(.6) rotate(-6deg);opacity:0}}
 .top b{font-size:18px;letter-spacing:.02em}
+.fpct{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin-bottom:6px}
+.fpct span{font-size:13px;font-weight:700;border-left:6px solid var(--c);padding:1px 6px;background:#fff;border-radius:6px}
+.fpct b{font-size:15px}
 </style>
 </head>
 <body>
@@ -680,8 +683,10 @@ const FEST_PRIZE=[30000,15000,7500,3000,0];
 const festPrize=n=>FEST_PRIZE.slice(0,Math.min(n,5)-1).concat([0]).concat(Array(Math.max(0,n-5)).fill(0));
 function runFest(s,p,lines){
  s.festDone=true;const pool=s.players.slice(),order=[];
+ const W0=s.players.map(o=>Math.max(1,o.chi+o.tai+o.sen)**2),T0=W0.reduce((a,b)=>a+b,0);
  while(pool.length){const w=pool.map(o=>Math.max(1,o.chi+o.tai+o.sen)**2),t=w.reduce((a,b)=>a+b,0);let r=Math.random()*t,k=0;while((r-=w[k])>0&&k<pool.length-1)k++;order.push(pool.splice(k,1)[0])}
  const pr=festPrize(order.length);s.fest=order.map(o=>o.id);
+ s._festNow={ids:s.players.map(o=>o.id),pct:W0.map(w=>Math.round(w/T0*100)),order:order.map(o=>o.id)};
  lines.push(['+',`🏃 ${p.name}が会場に着いて、人生最後の大運動会が始まった！（知力・体力・センスの合計が高いほど有利）`]);
  order.forEach((o,i)=>{o.money+=pr[i];lines.push([pr[i]?'+':'',`${['🥇','🥈','🥉'][i]||(i+1)+'位'} ${o.name}（能力${o.chi+o.tai+o.sen}）${pr[i]?' +'+fmt(pr[i]):''}`])});
 }
@@ -944,7 +949,7 @@ function doTurn(st,roll,opt){
  walk(p,roll,path,lines,s);
  const pend=land(s,p,lines,path,0);
  settle(s,p,lines);
- s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;
+ s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(s._festNow){s.ev.fest=s._festNow;delete s._festNow}if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;
  s.log=[`${p.name}：${roll} → ${N[p.pos].txt}`].concat(s.log||[]).slice(0,20);
  if(pend){pend.pid=p.id;s.pending=pend}else endTurn(s,p,s.ev.lines);
  return s;
@@ -1277,6 +1282,17 @@ function landFx(pos,lines){
  const g=$('sq'+pos);if(g){g.classList.remove('hitgood','hitbad');void g.getBoundingClientRect();g.classList.add(kind==='bad'?'hitbad':'hitgood');setTimeout(()=>g.classList.remove('hitgood','hitbad'),700)}
  if(kind==='bad'){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 }
+// 大運動会：1位になりやすさ（％）をルーレットで見せて、1位を決める
+function festWheel(s,f,done){
+ const ps=f.ids.map(id=>s.players.find(p=>p.id===id)),n=20;
+ const sh=f.pct.map((v,i)=>({i,k:Math.max(1,Math.floor(v*n/100)),r:(v*n/100)%1}));let left=n-sh.reduce((a,b)=>a+b.k,0);
+ sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});while(left<0){const b=sh.reduce((a,c)=>c.k>a.k?c:a);b.k--;left++}
+ const segs=[];sh.forEach(o=>{for(let k=0;k<o.k;k++)segs.push(o.i)});
+ const win=f.ids.indexOf(f.order[0]),cand=segs.map((x,k)=>x===win?k:-1).filter(k=>k>=0),idx=cand[Math.floor(cand.length/2)];
+ const labels=segs.map(i=>ps[i].name),cols=segs.map(i=>COLORS[ps[i].color]);
+ const head=`<div class="who">🏃 人生最後の大運動会</div><div class="sub" style="margin-bottom:4px">1位になりやすさ（知力・体力・センスの合計で決まる）</div><div class="fpct">${ps.map((p,i)=>`<span style="--c:${COLORS[p.color]}">${esc(p.name)} <b>${f.pct[i]}%</b></span>`).join('')}</div>`;
+ spinWheel(labels,idx,head,done,cols);
+}
 function renderPieces(mover){
  const s=Net.room.state,at={},box=$('pieces');
  document.querySelectorAll('#board .here').forEach(e=>e.classList.remove('here'));
@@ -1521,7 +1537,7 @@ function play(s){
    else if(ev.wl&&ev.wl.length===1)card(head,`🎯 ぴったり ${ev.roll}！`,[],cb);
    else spinWheel(ev.wl||[1,2,3,4,5,6,7,8,9,10],ev.wi!=null?ev.wi:ev.roll-1,head+'<div class="sub">ルーレット</div>',cb)};
   go(()=>{$('ov').hidden=true;let j=0;
-   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];setTimeout(()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
+   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish);setTimeout(()=>ev.fest?festWheel(s,ev.fest,showCard):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
   spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish),ev.cols);
  }else card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish);
