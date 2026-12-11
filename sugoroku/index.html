@@ -653,7 +653,7 @@ const TREASURE=[
 // ゴール後の年金ルーレット
 const RETIRE=[-3000,-2000,-1000,0,1000,1000,2000,2000,3000,5000];
 // 最後のボーナス（毎回ランダムに3つ）
-const END_BONUS_V=5000;
+const END_BONUS_V=10000;
 const END_BONUS=[
  ['知力王','知力がいちばん高い',p=>p.chi],['体力王','体力がいちばん高い',p=>p.tai],['センス王','センスがいちばん高い',p=>p.sen],
  ['子だくさん賞','子どもがいちばん多い',p=>p.kids],['お宝コレクター賞','お宝をいちばん多く持っている',p=>(p.items||[]).length],
@@ -681,7 +681,9 @@ const LUCKY_RAISE=1000;
 const luckyLabel=x=>x==='treasure'?'お宝':x==='raise'?'昇給':x==='item'?'アイテム':'+'+(x>=10000?x/10000+'万':x/1000+'千');
 const BIG=[20000,-8000,5000,-5000,30000,-15000,0,10000];
 const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
-const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000]];
+// 家：[名前, 買う値段, ゴールで売れる値段]。同じ家はひとりしか買えない
+const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000],['タワマン最上階',80000,104000],['お城',100000,130000]];
+const houseTaken=(s,p,name)=>s.players.some(o=>o.id!==p.id&&o.house&&o.house.n===name);
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500;
 // ゴール順のボーナス（人数で変わる）
 const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[40000,20000,10000,5000,0],6:[50000,30000,10000,5000,3000,0]};
@@ -955,7 +957,7 @@ function resolve(st,ans){
  if(pd.kind==='judge'){const ok=ans===1;pick=ok?'成功':'失敗';title=`早口言葉「${HAYA[pd.wi]}」`;
   if(ok){p.hayaOk=(p.hayaOk||0)+1;lines.push(['+','みんなの判定：言えた！']);applyFx(p,q.ok,lines);prizeCard(p,lines)}else{lines.push(['-','みんなの判定：かんだ…']);applyFx(p,q.ng,lines);if(!q.ng||!Object.keys(q.ng).length)lines.push(['','ざんねん'])}}
  if(pd.kind==='choice'){const o=q.opts[ans];pick=o[0];applyFx(p,o[1],lines);if(!lines.length)lines.push(['','のんびりすごした'])}
- if(pd.kind==='house'){const h=HOUSES[ans];if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
+ if(pd.kind==='house'){const h=HOUSES[ans]&&!houseTaken(s,p,HOUSES[ans][0])?HOUSES[ans]:null;if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
  if(pd.kind==='item'){const k=pd.segs[ans],c=CARDS[k];spin=pd.segs.map(x=>CARDS[x].n.replace('ルーレット','').replace('カード',''));pick=c.n;p.cards=p.cards||[];
   if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}が出たけど、持ち物がいっぱい。代わりに +2,000円`])}else{p.cards.push(k);lines.push(['+',`${c.e}${c.n}を手に入れた！`]);lines.push(['',c.d])}}
  if(pd.kind==='change'){if(ans<0){pick='今の仕事を続ける';lines.push(['',`${p.job}を続ける`])}else{const j=pd.segs[ans],old=p.job,os=p.salary;spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push([j[1]>=os?'+':'-',`${old}から${j[0]}に転職！給料 ${fmt(os)} → ${fmt(j[1])}`])}}
@@ -1385,7 +1387,7 @@ function renderGame(){
  if(pd.kind==='quiz'){const Q=QUIZ[pd.qi];h=`<div class="ask">${tag}${esc(q.txt)}！<br><span style="font-size:19px">${esc(Q[0])}</span></div><div class="opts" style="grid-template-columns:1fr 1fr">${pd.ord.map(i=>`<button data-a="${i}" style="justify-content:center">${esc(Q[i])}</button>`).join('')}</div>`}
  if(pd.kind==='try'){const v=statOf(actor,q.stat),k=rateOf(actor,q),ex=q.t==='exam';h=`<div class="ask">${tag}${esc(q.txt)}（${ex?'知力で合格率が決まる':STAT_N[q.stat]+'勝負'}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${ex?'合格率':STAT_N[q.stat]+' '+v+' → 成功率'} ${k*10}%　${ex?`${(actor.ronin?actor.ronin+'浪中・':'')}合格で大卒／不合格だと浪人して次の番にもう一度`:`成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}`}</p><button class="pri big" data-a="spin">${ex?'合否ルーレットを回す！':'勝負ルーレットを回す！'}</button>`}
  if(pd.kind==='choice')h=`<div class="ask">${tag}${esc(q.txt)}</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>${fxText(o[1])}</small></button>`).join('')}</div>`;
- if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${HOUSES.map((x,i)=>`<button data-a="${i}"><span>${x[0]}</span><small>${fmt(x[1])}で買う／ゴールで${fmt(x[2])}</small></button>`).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
+ if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${HOUSES.map((x,i)=>{const t=s.players.find(o=>o.id!==me.id&&o.house&&o.house.n===x[0]);return `<button data-a="${i}" ${t?'disabled':''}><span>${x[0]}</span><small>${t?esc(t.name)+'さんが買った':`${fmt(x[1])}で買う／ゴールで${fmt(x[2])}`}</small></button>`}).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
  if(pd.kind==='job'||pd.kind==='lucky'||pd.kind==='big')h=`<div class="ask">${tag}${esc(q.txt)}</div><button class="pri big" data-a="spin">${{job:'職業ルーレット',lucky:'ラッキールーレット',big:'一発勝負ルーレット'}[pd.kind]}を回す！</button>`;
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
@@ -1395,7 +1397,7 @@ function descOf(q){
  const v=q.v;
  switch(q.t){
   case 'start':return '<p>みんなここからスタート。最初の所持金は'+fmt(START_MONEY)+'。</p><p>お金が足りなくなったら、自動で約束手形（1枚'+fmt(NOTE)+'の借金）をもらう。ゴールのとき1枚'+fmt(NOTE_BACK)+'で返す。</p>';
-  case 'goal':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>ゴールした順にボーナスがもらえる（'+n+'人のとき：'+goalBonus(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'）。ゴールしたあとも自分の番には「年金ルーレット」（-3,000〜+5,000円）を回せる。</p><p>全員ゴールしたら、毎回ランダムな3つの賞（知力王・子だくさん賞など）でそれぞれ+5,000円。お宝の値段もここでわかる。</p><ul>'+GOAL_BONUS.slice(0,4).map((b,i)=>`<li>${i+1}位：+${fmt(b)}</li>`).join('')+'</ul><p>約束手形を持っていたら、ここで1枚'+fmt(NOTE_BACK)+'ずつ返す。</p><p>全員ゴールしたら、所持金＋家を売ったお金＋子ども1人'+fmt(KID_BONUS)+'＋能力1ポイント'+fmt(PARAM_BONUS)+'で順位が決まる。</p>';}
+  case 'goal':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>ゴールした順にボーナスがもらえる（'+n+'人のとき：'+goalBonus(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'）。ゴールしたあとも自分の番には「年金ルーレット」（-3,000〜+5,000円）を回せる。</p><p>全員ゴールしたら、毎回ランダムな3つの賞（知力王・子だくさん賞など）でそれぞれ+1万円。お宝の値段もここでわかる。</p><ul>'+GOAL_BONUS.slice(0,4).map((b,i)=>`<li>${i+1}位：+${fmt(b)}</li>`).join('')+'</ul><p>約束手形を持っていたら、ここで1枚'+fmt(NOTE_BACK)+'ずつ返す。</p><p>全員ゴールしたら、所持金＋家を売ったお金＋子ども1人'+fmt(KID_BONUS)+'＋能力1ポイント'+fmt(PARAM_BONUS)+'で順位が決まる。</p>';}
   case 'pay':return '<p>止まっても、通りすぎても給料がもらえる。まだ仕事がないともらえない。</p>';
   case 'gain':return `<p>${fmt(v)}もらえる。</p>`;
   case 'lose':return `<p>${fmt(v)}はらう。</p>`;
@@ -1407,7 +1409,7 @@ function descOf(q){
   case 'marry':return '<p>結婚する。ほかの全員から2,000円ずつご祝儀がもらえる。</p>';
   case 'kid':return '<p>子どもが生まれる。ほかの全員から1,000円ずつお祝い。ゴールのとき子ども1人につき'+fmt(KID_BONUS)+'。</p>';
   case 'perkid':return `<p>子ども1人につき${fmt(v)}はらう。子どもがいなければセーフ。</p>`;
-  case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。</p><ul>'+HOUSES.map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
+  case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。<b>同じ家はひとりしか買えない</b>。お金が足りなくても、約束手形で買える。</p><ul>'+HOUSES.map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
   case 'robin':return `<p>止まった人に関係なく、いまいちばんお金持ちの人が、ほかの全員に${fmt(v)}ずつ配る。</p>`;
   case 'allplus':return `<p>ほかの全員から${fmt(v)}ずつもらえる。</p>`;
   case 'allminus':return `<p>ほかの全員に${fmt(v)}ずつはらう。</p>`;
