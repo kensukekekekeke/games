@@ -690,7 +690,7 @@ const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[400
 const goalBonus=n=>GOAL_BONUS_BY[Math.min(6,Math.max(2,n))];
 const STOPS=new Set(['job','marry','house','goal','fork','exam']);
 const isStop=q=>STOPS.has(q.t)||!!q.stop;
-const ASK=new Set(['fish','dig','change','treasure','choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
+const ASK=new Set(['marry','fish','dig','change','treasure','choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
 // みんなの能力の割合でルーレットを分ける（12マス、1人最低1マス）
 function raceSegs(P,stat){const tot=P.reduce((a,p)=>a+Math.max(1,p[stat]),0);const sh=P.map(p=>{const x=Math.max(1,p[stat])/tot*12;return{id:p.id,k:Math.floor(x),r:x%1}});let left=12-sh.reduce((a,b)=>a+b.k,0);sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});sh.forEach(o=>{if(o.k<1){const big=sh.reduce((a,b)=>b.k>a.k?b:a);big.k--;o.k=1}});const out=[];sh.forEach(o=>{for(let i=0;i<o.k;i++)out.push(o.id)});return out}
 const STAT_N={chi:'知力',tai:'体力',sen:'センス',all:'総合'};
@@ -877,7 +877,7 @@ function land(s,p,lines,path,depth){
   case 'chi':case 'tai':case 'sen':applyFx(p,{[q.t]:q.v},lines);break;
   case 'raise':p.salary+=q.v;lines.push(['+',`給料が ${fmt(p.salary)} になった`]);break;
   case 'promo':{const sum=p.chi+p.tai+p.sen;if(sum>=6){p.salary+=q.v;lines.push(['+',`能力が高くて昇進！給料 ${fmt(p.salary)}`])}else lines.push(['',`昇進ならず…（能力の合計 ${sum}/6）`]);break}
-  case 'marry':if(!p.married){p.married=true;const g=giveAll(P,p,2000);lines.push(['+',`ご祝儀 みんなから合計 +${fmt(g)}`])}else lines.push(['','もう結婚している']);break;
+  case 'marry':if(!p.married){p.married=true;lines.push(['+','結婚おめでとう！']);return{kind:'marry',node:p.pos,segs:[1,2,3,4,5,6,7,8,9,10]}}else lines.push(['','もう結婚している']);break;
   case 'kid':{p.kids++;const g=giveAll(P,p,1000);lines.push(['+',`子ども${p.kids}人目！お祝い +${fmt(g)}`]);break}
   case 'perkid':if(p.kids){const c=q.v*p.kids;p.money-=c;lines.push(['-',`${p.kids}人分 -${fmt(c)}`])}else lines.push(['','子どもがいないのでセーフ']);break;
   case 'robin':{const r=P.slice().sort((a,b)=>b.money-a.money)[0];let n=0;P.forEach(o=>{if(o!==r){o.money+=q.v;n++}});r.money-=q.v*n;lines.push([r===p?'-':'+',`いちばんお金持ちの${r.name}が、みんなに${fmt(q.v)}ずつ（合計 ${fmt(q.v*n)}）`]);break}
@@ -948,6 +948,7 @@ function resolve(st,ans){
  }else if(pd.kind==='try'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'成功':'失敗');pick=ok?'成功':'失敗';lines.push([ok?'+':'-',ok?'成功！':'失敗…']);applyFx(p,ok?q.ok:q.ng,lines);if(!ok&&!Object.keys(q.ng||{}).length)lines.push(['','ざんねん'])}
  if(pd.kind==='race'){const w=s.players.find(x=>x.id===pd.segs[ans]);spin=pd.segs.map(id=>s.players.find(x=>x.id===id).name);pick=w.name;w.money+=q.v;w.wins=(w.wins||0)+1;lines.push(['+',`${w.name}が優勝！ +${fmt(q.v)}`]);if(w!==p)lines.push(['',`止まった${p.name}は応援だけ…`])}
  if(pd.kind==='treasure'){const T=TREASURE[ans],v=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v}]);spin=TREASURE.map(t=>t[2]);pick=T[0];lines.push(['+',`「${T[0]}」を手に入れた！`]);lines.push(['','値段はゴールしたあとのお楽しみ'])}
+ if(pd.kind==='marry'){const n=pd.segs[ans],v=n*1000;spin=pd.segs.map(x=>x);pick=String(n);const g=giveAll(s.players,p,v);lines.push(['+',`💍 ご祝儀ルーレット：${n}！ みんなから${fmt(v)}ずつ（合計 +${fmt(g)}）`])}
  if(pd.kind==='fish'){const f=FISH[ans];spin=FISH.map(x=>x[0]);pick=f[0];p.money+=f[1];lines.push([f[1]?'+':'',f[1]?`🎣 ${f[0]}が釣れた！ +${fmt(f[1])}`:'🎣 長ぐつが釣れた…']);}
  if(pd.kind==='dig'){const d=DIG[ans];spin=DIG.map(x=>x[0]);pick=d[0];
   if(d[1]==='treasure'){const T=TREASURE[rnd(TREASURE.length)],tv=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v:tv}]);lines.push(['+',`⛏ お宝「${T[0]}」を掘り当てた！（値段はゴール後）`])}
@@ -1380,6 +1381,7 @@ function renderGame(){
  if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
  if(pd.kind==='item')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">持ち物 ${(actor.cards||[]).length}/${CARD_MAX}${(actor.cards||[]).length>=CARD_MAX?'（いっぱいなら代わりに+2,000円）':''}</p><button class="pri big" data-a="spin">アイテムルーレットを回す！</button>`;
  if(pd.kind==='change')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">いまの仕事：${esc(actor.job)}（${fmt(actor.salary)}）</p><button class="pri big" data-a="spin">転職ルーレットを回す！</button><button data-a="-1" style="width:100%;margin-top:8px">今の仕事を続ける</button>`;
+ if(pd.kind==='marry')h=`<div class="ask">${tag}💍 結婚おめでとう！</div><p class="sub" style="text-align:center;margin:-4px 0 8px">出た数×1,000円を、ほかの全員からご祝儀でもらえる</p><button class="pri big" data-a="spin">ご祝儀ルーレットを回す！</button>`;
  if(pd.kind==='fish')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">マグロなら+1.5万！長ぐつなら0円</p><button class="pri big" data-a="spin">🎣 釣りざおを投げる！</button>`;
  if(pd.kind==='dig')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">大金脈なら+4万！石ころなら0円</p><button class="pri big" data-a="spin">⛏ ツルハシをふるう！</button>`;
  if(pd.kind==='treasure')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">10種類のお宝からルーレットで1つ。値段はゴール後にわかる</p><button class="pri big" data-a="spin">お宝ルーレットを回す！</button>`;
@@ -1406,7 +1408,7 @@ function descOf(q){
   case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}${j.gamble?'・<b>給料日ごとに -8,000〜+19,000円（平均4,000円）</b>':''}</li>`).join('')+'</ul>';
   case 'raise':return `<p>給料が${fmt(v)}上がる。</p>`;
   case 'promo':return `<p>知力・体力・センスの合計が6以上なら、給料が${fmt(v)}上がる。</p>`;
-  case 'marry':return '<p>結婚する。ほかの全員から2,000円ずつご祝儀がもらえる。</p>';
+  case 'marry':return '<p>かならず止まって結婚する。ご祝儀ルーレット（1〜10）を回して、出た数×1,000円を、ほかの全員から1人ずつもらえる。</p>';
   case 'kid':return '<p>子どもが生まれる。ほかの全員から1,000円ずつお祝い。ゴールのとき子ども1人につき'+fmt(KID_BONUS)+'。</p>';
   case 'perkid':return `<p>子ども1人につき${fmt(v)}はらう。子どもがいなければセーフ。</p>`;
   case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。<b>同じ家はひとりしか買えない</b>。お金が足りなくても、約束手形で買える。</p><ul>'+HOUSES.map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
