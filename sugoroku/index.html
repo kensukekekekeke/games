@@ -207,6 +207,18 @@ body{padding-bottom:0}
 .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
 .nums button{min-height:52px;font-size:22px;font-family:"Dela Gothic One",sans-serif}
 .cbk{width:100%;min-height:40px;font-size:14px}
+.chips{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.chips.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent)}
+.chip{scroll-snap-align:start;cursor:pointer}
+.chip.me{position:sticky;left:0;z-index:3;border-width:3.5px;box-shadow:6px 0 0 var(--bg)}
+.chip.me::before{content:"あなた";position:absolute;top:-9px;left:10px;font-size:10px;font-weight:800;background:var(--ink);color:#fff;border-radius:99px;padding:0 7px;line-height:16px}
+.chip.me.now{box-shadow:0 0 0 3px var(--acc),6px 0 0 var(--bg)}
+.chips{padding-top:10px}
+.pinfo{width:100%;border-collapse:collapse;margin:8px 0;text-align:left;font-size:15px}
+.pinfo th{white-space:nowrap;padding:6px 10px 6px 0;color:var(--sub);font-weight:700;vertical-align:top;width:5em}
+.pinfo td{padding:6px 0;border-bottom:1px dashed #e6d6c2}
+.board .peek .ring{animation:peek .4s ease-in-out 4}
+@keyframes peek{50%{stroke:#ff5a4e;stroke-width:6}}
 </style>
 </head>
 <body>
@@ -1165,14 +1177,36 @@ function renderLobby(){
  const url=location.href.split('#')[0]+'#room'+Net.code;
  $('btnLine').href='https://line.me/R/msg/text/?'+encodeURIComponent(`ライフすごろくやろう！合言葉は ${Net.code}\n${url}`);
 }
+// 右にまだプレイヤーがいるときは、端をうすくして「スワイプできる」とわかるようにする
+function chipsHint(){const c=$('chips');if(!c)return;const more=c.scrollWidth-c.clientWidth-c.scrollLeft>8;c.classList.toggle('more',more)}
+// プレイヤーの詳しい情報
+function showPlayer(id){
+ const s=Net.room&&Net.room.state;if(!s||animating)return;const p=s.players.find(x=>x.id===id);if(!p)return;
+ const row=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
+ $('ov').hidden=false;$('evBox').className='ev';
+ $('evBox').innerHTML=`<div class="who">${who(p)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><table class="pinfo">
+  ${row('所持金',fmt(p.money)+(p.notes?`（手形${p.notes}枚）`:''))}${row('仕事',esc(p.job)+(p.salary?`・給料 ${fmt(p.salary)}`:''))}
+  ${row('能力',`知力 ${p.chi}・体力 ${p.tai}・センス ${p.sen}`)}${row('家族',(p.married?'結婚':'独身')+(p.kids?`・子ども${p.kids}人`:''))}
+  ${p.house?row('家',esc(p.house.n)+`（売ると ${fmt(p.house.sell)}）`):''}${row('お宝',(p.items||[]).length?p.items.length+'個（値段はゴール後）':'なし')}
+  ${row('アイテム',(p.cards||[]).length?p.cards.map(k=>CARDS[k].e+CARDS[k].n).join('<br>'):'なし')}${p.jama?row('じゃま','😈 次のルーレットは1〜3'):''}
+  ${row('いる場所',esc(N[p.pos].txt))}</table>
+  <div class="row"><button class="pri" id="pLook">コマを見る</button><button id="pClose">とじる</button></div>`;
+ $('pClose').onclick=()=>$('ov').hidden=true;
+ $('pLook').onclick=()=>{$('ov').hidden=true;const pos=disp[p.id]??p.pos,w=$('boardWrap'),bd=$('board'),y=bd.offsetTop+N[pos].y/MH*bd.offsetHeight;w.scrollTo({top:y-w.clientHeight/2,behavior:'smooth'});const g=$('sq'+pos);if(g){g.classList.add('peek');setTimeout(()=>g.classList.remove('peek'),1600)}};
+ $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').hidden=true};
+}
 function renderChips(live){
  const s=Net.room.state,act=s.pending?s.players.findIndex(p=>p.id===s.pending.pid):s.turn;
- $('chips').innerHTML=s.players.map((p,i)=>`<div data-chip="${p.id}" class="chip${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}${p.id===myId&&Net.mode==='fb'?'（あなた）':''}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+(p.job==='ギャンブラー'?'🎰'+yen(p.salary)+'±':yen(p.salary)):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.edu?'大卒':'',p.ronin&&!p.edu?p.ronin+'浪':'',p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',(p.items||[]).length?'お宝'+p.items.length:'',(p.cards||[]).length?(p.cards.map(k=>CARDS[k].e).join('')):'',p.jama?'😈':'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`).join('');
+ const order=s.players.map((p,i)=>i).sort((a,b)=>(s.players[b].id===myId&&Net.mode==='fb')-(s.players[a].id===myId&&Net.mode==='fb')||a-b);
+ $('chips').innerHTML=order.map(i=>{const p=s.players[i];return `<div data-chip="${p.id}" class="chip${p.id===myId&&Net.mode==='fb'?' me':''}${i===act&&s.phase==='play'?' now':''}${Net.mode==='fb'&&!Net.online[p.id]?' off':''}"><span class="dot" style="background:${COLORS[p.color]}">${esc(p.name.slice(0,1))}</span><div><div class="nm">${esc(p.name)}</div><div class="mn" data-mn="${p.id}">${fmt(animating&&!live&&moneyShown[p.id]!=null?moneyShown[p.id]:p.money)}</div><div class="st">${esc(p.job)}${p.salary?' '+(p.job==='ギャンブラー'?'🎰'+yen(p.salary)+'±':yen(p.salary)):''}・知${p.chi} 体${p.tai} セ${p.sen}</div><div class="st">${[p.edu?'大卒':'',p.ronin&&!p.edu?p.ronin+'浪':'',p.married?'結婚':'',p.kids?'子'+p.kids:'',p.house?esc(p.house.n):'',(p.items||[]).length?'お宝'+p.items.length:'',(p.cards||[]).length?(p.cards.map(k=>CARDS[k].e).join('')):'',p.jama?'😈':'',p.notes?`<b style="color:#d8362b">手形${p.notes}枚</b>`:'',p.done?p.rank+'位ゴール':'',p.skip?'休み':''].filter(Boolean).join('・')||'&nbsp;'}</div></div></div>`}).join('');
+ $('chips').querySelectorAll('[data-chip]').forEach(c=>c.onclick=()=>showPlayer(c.dataset.chip));
+ {const now=$('chips').querySelector('.chip.now:not(.me)');if(now&&now.scrollIntoView)now.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})}
+ chipsHint();
  if(animating&&!live)return;
  let big=0;
  s.players.forEach(p=>{const was=moneyShown[p.id];moneyShown[p.id]=p.money;if(was==null||was===p.money)return;const diff=p.money-was,ch=document.querySelector(`[data-chip="${p.id}"]`),mn=document.querySelector(`[data-mn="${p.id}"]`);if(!ch)return;
   countUp(mn,was,p.money);ch.classList.add(diff>0?'up':'down');setTimeout(()=>ch.classList.remove('up','down'),700);flyMoney(ch,diff);if(diff<=-20000)big=1;
-  if(ch.scrollIntoView&&s.players.length>2)ch.scrollIntoView({inline:'nearest',block:'nearest',behavior:'smooth'})});
+  });
  if(big)shakeScreen();
 }
 const who=p=>`<span style="color:${COLORS[p.color]}">●</span> ${esc(p.name)}`;
@@ -1421,6 +1455,7 @@ async function revealRes(s,fast){
 function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.setItem('sg-name',n)}catch(e){}return n}
 try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
 function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
+$('chips').addEventListener('scroll',chipsHint,{passive:true});
 renderLocalLen();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
