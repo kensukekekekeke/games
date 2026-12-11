@@ -381,7 +381,7 @@ const COURSE=[
    {t:'treasure',txt:'実家の蔵からお宝'},
    {t:'gain',v:3000,txt:'定期預金の利息'},
    {t:'pay',txt:'給料日'},
-   {t:'grow',v:1,txt:'資格を取った'}]},
+   {t:'treasure',txt:'会社の倉庫でお宝発見'}]},
   b:{name:'チャレンジルート',note:'大もうけか大損か！',fx:{},area:'challenge',sq:[
    {t:'big',txt:'一発勝負ルーレット'},
    {t:'lose',v:5000,txt:'お店の開業資金'},
@@ -400,7 +400,7 @@ const COURSE=[
   {t:'kid',txt:'子どもが生まれた！'},
   {t:'perkid',v:2000,txt:'子どもの塾代（1人2000円）'},
   {t:'pay',txt:'給料日'},
-  {t:'choice',txt:'家族旅行どこ行く？',opts:[['海外旅行',{money:-6000,sen:2}],['近くの温泉',{money:-2000,tai:1}],['家でゆっくり',{}]]},
+  {t:'robin',v:2000,txt:'町内会の寄付！いちばんお金持ちがみんなに2,000円ずつ'},
   {t:'lucky',txt:'ラッキーマス！'},
   {t:'race',stat:'tai',v:8000,txt:'町内運動会の親子リレー'},
   {t:'allplus',v:2000,txt:'昇進祝い。みんなから2000円ずつ'},
@@ -419,7 +419,7 @@ const COURSE=[
    {t:'allplus',v:1000,txt:'BBQにみんなを招待'},
    {t:'gain',v:5000,txt:'海の家が大繁盛'}]},
   b:{name:'山ルート',note:'自然の中で体をきたえる',fx:{},area:'mount',sq:[
-   {t:'grow',v:1,txt:'登山で健康に'},
+   {t:'treasure',txt:'山奥でなぞの石を拾った'},
    {t:'treasure',txt:'山でお宝を掘り当てた'},
    {t:'try',stat:'tai',txt:'山頂アタック',ok:{money:8000},ng:{money:-3000}},
    {t:'pay',txt:'給料日'},
@@ -436,7 +436,7 @@ const COURSE=[
   {t:'lose',v:15000,txt:'入院費'},
   {t:'back',v:2,txt:'道に迷った。2マス戻る'},
   {t:'try',stat:'tai',txt:'100歳マラソン',ok:{money:15000},ng:{money:-5000}},
-  {t:'choice',txt:'老後の楽しみは？',opts:[['世界一周旅行',{money:-15000,sen:2}],['家庭菜園',{tai:1}],['自伝を書く',{chi:1,money:5000}]]},
+  {t:'big',txt:'宝くじを買ってみた'},
   {t:'big',late:1,txt:'人生最後の大勝負ルーレット'},
   {t:'pct',v:20,txt:'詐欺にあった…所持金の20%を失う'},
   {t:'gain',v:20000,txt:'自伝がベストセラー'},
@@ -639,9 +639,9 @@ const okCount=v=>Math.min(9,3+Math.round(v*1.5));
 const examCount=p=>Math.min(9,3+p.chi+(p.ronin||0)*2);
 const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
-const SQ_COLOR={item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const SQ_COLOR={robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#9aa7c4',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
 const yen=v=>v<1000?v+'円':(v/1000)+'千';
-function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
+function label(q){return{start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
@@ -656,7 +656,7 @@ const EXTRA={
  challenge:[{t:'gain',v:8000,txt:'新商品が大ヒット'},{t:'lose',v:4000,txt:'在庫が売れ残った'}],
  family:[{t:'pay',txt:'給料日'},{t:'haya',txt:'参観日で早口言葉',ok:{money:3000},ng:{money:-1000}},{t:'race',stat:'sen',v:6000,txt:'町内のど自慢大会'},{t:'quiz',txt:'家族クイズ大会',ok:{money:4000}},{t:'pay',txt:'給料日'}],
  sea:[{t:'pay',txt:'給料日'},{t:'gain',v:3000,txt:'大物を釣り上げた'}],
- mount:[{t:'pay',txt:'給料日'},{t:'grow',v:1,txt:'山登りできたえた'}],
+ mount:[{t:'pay',txt:'給料日'},{t:'steal',v:3000,txt:'山の幸をおすそわけしてもらう'}],
  elder:[{t:'quiz',txt:'クイズ番組に出演',ok:{money:10000}},{t:'race',stat:'tai',v:10000,txt:'シニア運動会'},{t:'treasure',txt:'押し入れからお宝'},{t:'gain',v:5000,txt:'孫からのおこづかい'}]
 };
 const EXTRA2={
@@ -717,9 +717,9 @@ function buildCourse(len){
  PREV=N.map(n=>N.filter(m=>m.next.includes(n.id)).map(m=>m.id));
  // 老後の「◯マス戻る」の戻り先は、一発逆転か大ピンチ（所持金の20〜30%）にする
  const TRAPS=[{t:'big',late:1,txt:'一発逆転チャレンジ！'},{t:'pct',v:20,txt:'大ピンチ！所持金の20%を失う'},{t:'pct',v:30,txt:'大ピンチ！所持金の30%を失う'},{t:'big',late:1,txt:'一発逆転チャレンジ！'}];
- let k=0;N.forEach(q=>{if(q.t!=='back'||q.area!=='elder')return;let t=q.id;for(let i=0;i<q.v;i++){const pr=PREV[t];if(!pr||!pr.length)return;t=pr[0]}
+ let k=0;N.slice().reverse().forEach(q=>{if(q.t!=='back'||q.area!=='elder')return;let t=q.id;for(let i=0;i<q.v;i++){const pr=PREV[t];if(!pr||!pr.length)return;t=pr[0]}
   const tq=N[t];if(t===q.id||isStop(tq)||['start','fork','goal','pay'].includes(tq.t))return;
-  ['opts','ok','ng','stat','v','late'].forEach(f=>delete tq[f]);Object.assign(tq,TRAPS[k++%TRAPS.length])});
+  ['opts','ok','ng','stat','v','late'].forEach(f=>delete tq[f]);Object.assign(tq,len==='short'?TRAPS[0]:TRAPS[k++%TRAPS.length])});
  return true;
 }
 buildCourse('normal');
@@ -785,6 +785,7 @@ function land(s,p,lines,path,depth){
   case 'marry':if(!p.married){p.married=true;const g=giveAll(P,p,2000);lines.push(['+',`ご祝儀 みんなから合計 +${fmt(g)}`])}else lines.push(['','もう結婚している']);break;
   case 'kid':{p.kids++;const g=giveAll(P,p,1000);lines.push(['+',`子ども${p.kids}人目！お祝い +${fmt(g)}`]);break}
   case 'perkid':if(p.kids){const c=q.v*p.kids;p.money-=c;lines.push(['-',`${p.kids}人分 -${fmt(c)}`])}else lines.push(['','子どもがいないのでセーフ']);break;
+  case 'robin':{const r=P.slice().sort((a,b)=>b.money-a.money)[0];let n=0;P.forEach(o=>{if(o!==r){o.money+=q.v;n++}});r.money-=q.v*n;lines.push([r===p?'-':'+',`いちばんお金持ちの${r.name}が、みんなに${fmt(q.v)}ずつ（合計 ${fmt(q.v*n)}）`]);break}
   case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから合計 +${fmt(g)}`]);break}
   case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
   case 'skip':if(useCharm(p,lines))break;p.skip=1;lines.push(['','次の番はお休み']);break;
@@ -1186,7 +1187,7 @@ function renderGame(){
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
 }
-const TYPE_NAME={item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+const TYPE_NAME={robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'所持金が減るマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
 function descOf(q){
  const v=q.v;
  switch(q.t){
@@ -1204,6 +1205,7 @@ function descOf(q){
   case 'kid':return '<p>子どもが生まれる。ほかの全員から1,000円ずつお祝い。ゴールのとき子ども1人につき'+fmt(KID_BONUS)+'。</p>';
   case 'perkid':return `<p>子ども1人につき${fmt(v)}はらう。子どもがいなければセーフ。</p>`;
   case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。</p><ul>'+HOUSES.map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
+  case 'robin':return `<p>止まった人に関係なく、いまいちばんお金持ちの人が、ほかの全員に${fmt(v)}ずつ配る。</p>`;
   case 'allplus':return `<p>ほかの全員から${fmt(v)}ずつもらえる。</p>`;
   case 'allminus':return `<p>ほかの全員に${fmt(v)}ずつはらう。</p>`;
   case 'grow':return `<p>知力・体力・センスのどれか1つを、自分で選んで${v}上げられる。</p>`;
