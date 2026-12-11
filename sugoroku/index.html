@@ -758,7 +758,13 @@ const SECRET=[
  {t:'gain',v:40000,txt:'石油がわいた！'},
  {t:'treasure',txt:'伝説の秘宝'},
  {t:'gain',v:25000,txt:'島のリゾートで大もうけ'},
- {t:'treasure',txt:'人魚の真珠'}];
+ {t:'treasure',txt:'人魚の真珠'},
+ {t:'gain',v:18000,txt:'島の果物が高く売れた'},
+ {t:'treasure',txt:'沈没船の財宝'},
+ {t:'lucky',txt:'島の神さまのめぐみ'},
+ {t:'gain',v:22000,txt:'ヤシの実の中から金貨'},
+ {t:'treasure',txt:'古代の王冠'},
+ {t:'gain',v:15000,txt:'島の温泉リゾートが大人気'}];
 // 島のマスは通るだけでも金貨が拾える
 const SECRET_COIN=3000;
 let N=[],ZONE=[],GOAL=0,MH=0,PREV=[],CUR_LEN=null;
@@ -783,7 +789,7 @@ function buildCourse(len){
     r.sq.forEach((q,k)=>{const id=add(q,ri?272:88,ys+k*step,r.area);N[id].lane={fork:f,side:ri};link([last],id);last=id});ends.push(last)});
    // 海・山の分かれ道なら、まん中にひみつの島の道をつくる
    const w=N.findIndex(n=>n.t==='warp');let secZ=null;
-   if(seg.a.area==='sea'&&w>=0){const n=Math.max(3,Math.min(SECRET.length,L)),sq=SECRET.slice(0,n),st2=(L-1)*gap/Math.max(1,n-1);let last=null;
+   if(seg.a.area==='sea'&&w>=0){const n=Math.max(3,L),sq=[...Array(n)].map((_,k)=>Object.assign({},SECRET[k%SECRET.length])),st2=(L-1)*gap/Math.max(1,n-1);let last=null;
     sq.forEach((q,k)=>{const id=add(q,MW/2,ys+k*st2,'secret');N[id].lane={fork:f,side:2};if(last==null)N[w].to=id;else link([last],id);last=id});ends.push(last);
     secZ={y0:ys,y1:ys+(L-1)*gap}}
    ZONE.push({k:'fork',a:seg.a,b:seg.b,y0:fy-40,y1:ys+(L-1)*gap+40,secret:secZ});
