@@ -263,6 +263,17 @@ body{padding-bottom:0}
 .fpct{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center;margin-bottom:6px}
 .fpct span{font-size:13px;font-weight:700;border-left:6px solid var(--c);padding:1px 6px;background:#fff;border-radius:6px}
 .fpct b{font-size:15px}
+.frows{display:flex;flex-direction:column;gap:8px;text-align:left}
+.frow{display:grid;grid-template-columns:5.2em 1fr 3em;grid-template-areas:"n s s" "b b p";gap:2px 6px;align-items:center;border-left:7px solid var(--c);background:#fff;border-radius:10px;padding:6px 8px;animation:rvIn .4s cubic-bezier(.2,1.6,.4,1) backwards}
+.frow .fn{grid-area:n;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.frow .fs{grid-area:s;font-size:13px;color:var(--sub);text-align:right;white-space:nowrap}
+.frow .fs i{font-style:normal;font-weight:800;color:var(--ink);font-size:16px;display:inline-block;min-width:.7em;text-align:center}
+.frow .fs em{font-style:normal;font-size:10px;margin-right:2px}
+.frow .fs b{font-size:19px;color:var(--ink);display:inline-block;min-width:1.2em;text-align:center}
+.frow.done .fs b{color:var(--acc);animation:valPop .45s cubic-bezier(.2,2,.4,1)}
+.frow .fbar{grid-area:b;height:10px;border-radius:99px;background:#f0e6d6;overflow:hidden}
+.frow .fbar span{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.3,1)}
+.frow .fp{grid-area:p;font-family:"Dela Gothic One",sans-serif;text-align:right}
 </style>
 </head>
 <body>
@@ -1282,6 +1293,27 @@ function landFx(pos,lines){
  const g=$('sq'+pos);if(g){g.classList.remove('hitgood','hitbad');void g.getBoundingClientRect();g.classList.add(kind==='bad'?'hitbad':'hitgood');setTimeout(()=>g.classList.remove('hitgood','hitbad'),700)}
  if(kind==='bad'){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
 }
+// 大運動会：まず全員の能力を合計していく演出 → 1位になりやすさ（％）を出す
+function festIntro(s,f,done){
+ const ps=f.ids.map(id=>s.players.find(p=>p.id===id));
+ $('ov').hidden=false;$('evBox').className='ev';
+ $('evBox').innerHTML=`<div class="who">🏃 人生最後の大運動会</div>
+  <div class="sub" style="margin:4px 0 10px;line-height:1.5"><b>知力・体力・センスを全部たした数</b>で、1位になりやすさが決まる！<br>合計が大きい人ほど、ルーレットの自分の場所が広くなる</div>
+  <div class="frows">${ps.map((p,i)=>`<div class="frow" style="--c:${COLORS[p.color]};animation-delay:${i*.12}s"><span class="fn">${esc(p.name)}</span>
+   <span class="fs"><i data-r>?</i><em>知</em>＋<i data-r>?</i><em>体</em>＋<i data-r>?</i><em>セ</em>＝<b data-r>?</b></span>
+   <span class="fbar"><span style="width:0%"></span></span><span class="fp">0%</span></div>`).join('')}</div>
+  <div class="sub" style="margin-top:8px">タップで次へ</div>`;
+ const rows=[...$('evBox').querySelectorAll('.frow')];
+ // 数字がシャッフルしてから決まる
+ let t=0;const shuf=setInterval(()=>{t++;rows.forEach(r=>r.querySelectorAll('[data-r]').forEach(e=>e.textContent=1+Math.floor(Math.random()*9)))},60);
+ if(!reduce)sfx('drum');
+ const settle=()=>{clearInterval(shuf);rows.forEach((r,i)=>{const p=ps[i],v=[p.chi,p.tai,p.sen,p.chi+p.tai+p.sen],els=r.querySelectorAll('[data-r]');els.forEach((e,k)=>e.textContent=v[k]);
+   r.querySelector('.fbar span').style.width=f.pct[i]+'%';r.querySelector('.fp').textContent=f.pct[i]+'%';r.classList.add('done')});sfx('pop')};
+ const t1=setTimeout(settle,reduce?0:1100);
+ let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(t1);clearTimeout(t2);clearInterval(shuf);$('ov').onclick=null;done()};
+ const t2=setTimeout(end,reduce?1200:2900);
+ $('ov').onclick=()=>{if(!rows[0].classList.contains('done'))settle();else end()};
+}
 // 大運動会：1位になりやすさ（％）をルーレットで見せて、1位を決める
 function festWheel(s,f,done){
  const ps=f.ids.map(id=>s.players.find(p=>p.id===id)),n=20;
@@ -1290,7 +1322,7 @@ function festWheel(s,f,done){
  const segs=[];sh.forEach(o=>{for(let k=0;k<o.k;k++)segs.push(o.i)});
  const win=f.ids.indexOf(f.order[0]),cand=segs.map((x,k)=>x===win?k:-1).filter(k=>k>=0),idx=cand[Math.floor(cand.length/2)];
  const labels=segs.map(i=>ps[i].name),cols=segs.map(i=>COLORS[ps[i].color]);
- const head=`<div class="who">🏃 人生最後の大運動会</div><div class="sub" style="margin-bottom:4px">1位になりやすさ（知力・体力・センスの合計で決まる）</div><div class="fpct">${ps.map((p,i)=>`<span style="--c:${COLORS[p.color]}">${esc(p.name)} <b>${f.pct[i]}%</b></span>`).join('')}</div>`;
+ const head=`<div class="who">🏃 人生最後の大運動会</div><div class="sub" style="margin-bottom:4px">1位はだれだ！（能力の合計が大きい人ほど広い）</div><div class="fpct">${ps.map((p,i)=>`<span style="--c:${COLORS[p.color]}">${esc(p.name)} <b>${f.pct[i]}%</b></span>`).join('')}</div>`;
  spinWheel(labels,idx,head,done,cols);
 }
 function renderPieces(mover){
@@ -1458,7 +1490,7 @@ function descOf(q){
   case 'exam':{const s=Net.room&&Net.room.state;return '<p>かならず止まって合否ルーレットを回す。合格すると大卒になり、大卒だけの仕事（医者・弁護士・パイロットなど）がルーレットに入る。</p><p>合格率は 30%＋知力×10%（知力1で40%、知力3で60%、最大90%）。</p><p>落ちたら浪人：予備校代3,000円をはらって知力+1。次の番にもう一度受験する（浪人1回ごとに合格率+20%）。</p>'+(s?'<p class="sub">いまの合格率：'+s.players.map(p=>esc(p.name)+' '+examCount(p)*10+'%').join('、')+'</p>':'')}
   case 'fish':return '<p>釣りルーレットを回す。'+FISH.map(f=>f[0]+(f[1]?' +'+fmt(f[1]):'（0円）')).filter((v,i,a)=>a.indexOf(v)===i).join('、')+'。マイナスはない。</p>';
   case 'dig':return '<p>採掘ルーレットを回す。'+DIG.map(d=>d[0]+(d[1]==='treasure'?'（お宝1つ）':d[1]?' +'+fmt(d[1]):'（0円）')).filter((v,i,a)=>a.indexOf(v)===i).join('、')+'。石ころが多いけど、当たれば大きい。</p>';
-  case 'fest':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>だれかが<b>最初に通るか止まったとき</b>に、全員参加で1回だけ開かれる。知力・体力・センスの合計が高い人ほど上位に入りやすい。</p><p>賞金（'+n+'人）：'+festPrize(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'</p>'+(s&&s.festDone?'<p class="sub">もう開催された</p>':'')}
+  case 'fest':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>だれかが<b>最初に通るか止まったとき</b>に、全員参加で1回だけ開かれる。</p><p><b>知力・体力・センスを全部たした数</b>が大きい人ほど、上位に入りやすい（合計を2乗した大きさでルーレットの広さが決まる）。</p><p>賞金（'+n+'人）：'+festPrize(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'</p>'+(s&&s.festDone?'<p class="sub">もう開催された</p>':'')}
   case 'warp':return '<p>ここに<b>ぴったり止まった人だけ</b>、+10,000円もらってひみつの島へワープできる。島は海・山ルートのかわりに通る道で、お宝とお金がもらえるマスだらけで、通るだけでも金貨（+3,000円）が拾える。島を出ると老後エリアに合流する。</p><p>通りすぎた人は何も起きない。</p>';
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
   case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
@@ -1537,7 +1569,7 @@ function play(s){
    else if(ev.wl&&ev.wl.length===1)card(head,`🎯 ぴったり ${ev.roll}！`,[],cb);
    else spinWheel(ev.wl||[1,2,3,4,5,6,7,8,9,10],ev.wi!=null?ev.wi:ev.roll-1,head+'<div class="sub">ルーレット</div>',cb)};
   go(()=>{$('ov').hidden=true;let j=0;
-   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish);setTimeout(()=>ev.fest?festWheel(s,ev.fest,showCard):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
+   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish);setTimeout(()=>ev.fest?festIntro(s,ev.fest,()=>festWheel(s,ev.fest,showCard)):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
   spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish),ev.cols);
  }else card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish);
