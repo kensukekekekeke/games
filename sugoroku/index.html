@@ -744,8 +744,9 @@ function variantSq0(sq,area,len){
   ex.forEach((q,i)=>{const room=out.length-fixedEnd;const at=Math.max(1,Math.round((i+1)*room/(ex.length+1)));out.splice(at,0,q)});return out}
  return sq;
 }
-const ITEM_N={school:2,campus:1,office:1,city:2,safe:1,challenge:1,family:2,sea:1,mount:1,elder:1};
-function addItems(sq,area){const n=ITEM_N[area]||0,out=sq.slice(),fixedEnd=out.length&&out[out.length-1].t==='goal'?2:0;
+// アイテムマスの数（1人が通るのは4つくらい。とことんだけ5つ）
+const ITEM_N={school:1,city:1,family:1,elder:1};
+function addItems(sq,area){const n=(ITEM_N[area]||0)+(CUR_LEN==='xlong'&&area==='city'?1:0),out=sq.slice(),fixedEnd=out.length&&out[out.length-1].t==='goal'?2:0;
  for(let i=0;i<n;i++){const room=out.length-fixedEnd;out.splice(Math.max(1,Math.round((i+1)*room/(n+1))+(i%2)),0,{t:'item',txt:'アイテムゲット'})}return out}
 // ひみつの島（家族エリアの終わりのワープマスにぴったり止まった人だけが行ける。海・山の代わりに通る）
 const SECRET=[
