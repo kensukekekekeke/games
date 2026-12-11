@@ -873,7 +873,10 @@ function resolve(st,ans){
  s.log=[`${p.name}：${title} → ${pick}`].concat(s.log||[]).slice(0,20);
  settle(s,p,lines);
  s.pending=null;
- // 分かれ道で止まったあと、同じ番の続きはしない（次の人へ）
+ // 分かれ道で選んだ先の最初のマスが「必ず止まるマス」（受験・就職など）なら、そのまま進んで続ける
+ if(pd.kind==='fork'){const nx=nextOf(p,p.pos);if(nx!=null&&isStop(N[nx])){p.pos=nx;lines.push(['',`→ そのまま「${N[nx].txt}」へ`]);s.log=[`${p.name}：${N[nx].txt}`].concat(s.log).slice(0,20);
+  const pend=land(s,p,lines,[nx],0);settle(s,p,lines);if(pend){pend.pid=p.id;s.pending=pend;return s}endTurn(s,p,lines);return s}}
+ // それ以外は、同じ番の続きはしない（次の人へ）
  endTurn(s,p,lines);
  return s;
 }
