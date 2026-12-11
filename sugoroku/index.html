@@ -622,7 +622,10 @@ const CARDS={
 const CARD_WHEEL=['small','big','double','charm','small','big','double','charm','jama','exact'];
 const CARD_MAX=3;
 const HAYA=['お綾や母親にお謝り','李も桃も桃のうち','肩たたき機','老若男女','東京都特許許可局長','新人シャンソン歌手による新春シャンソンショー','分子分母分母分子','魔術師魔術修行中','赤パジャマ青パジャマ黄パジャマ','打者　走者　勝者　走者一掃','生麦 生米 生卵','東京特許許可局','隣の客はよく柿食う客だ','赤巻紙 青巻紙 黄巻紙','バスガス爆発','坊主が屏風に上手に坊主の絵を描いた','新春シャンソンショー','骨粗鬆症訴訟勝訴','除雪車除雪作業中','庭には二羽鶏がいる','抜きにくい釘 引き抜きにくい釘','カエルぴょこぴょこ三ぴょこぴょこ'];
-const LUCKY=[1000,2000,3000,5000,2000,10000,1000,20000];
+// ラッキールーレット：お宝・昇給・アイテム・5千〜1万円
+const LUCKY=['treasure','raise','item',5000,'treasure','raise','item',7000,8000,10000];
+const LUCKY_RAISE=1000;
+const luckyLabel=x=>x==='treasure'?'お宝':x==='raise'?'昇給':x==='item'?'アイテム':'+'+(x>=10000?x/10000+'万':x/1000+'千');
 const BIG=[20000,-8000,5000,-5000,30000,-15000,0,10000];
 const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
 const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000]];
@@ -860,7 +863,12 @@ function resolve(st,ans){
   if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}が出たけど、持ち物がいっぱい。代わりに +2,000円`])}else{p.cards.push(k);lines.push(['+',`${c.e}${c.n}を手に入れた！`]);lines.push(['',c.d])}}
  if(pd.kind==='change'){if(ans<0){pick='今の仕事を続ける';lines.push(['',`${p.job}を続ける`])}else{const j=pd.segs[ans],old=p.job,os=p.salary;spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push([j[1]>=os?'+':'-',`${old}から${j[0]}に転職！給料 ${fmt(os)} → ${fmt(j[1])}`])}}
  if(pd.kind==='job'){const j=pd.segs[ans];spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push(['+',`${j[0]}に決定！給料 ${fmt(j[1])}`])}
- if(pd.kind==='lucky'||pd.kind==='big'){const v=pd.segs[ans];spin=pd.segs.map(x=>x===0?'はずれ':(x>0?'+':'-')+(Math.abs(x)>=10000?Math.abs(x)/10000+'万':Math.abs(x)/1000+'千'));p.money+=v;pick=(v>0?'+':'')+fmt(v);lines.push([v>0?'+':v<0?'-':'',v>0?`+${fmt(v)}もらった！`:v<0?`${fmt(v)}…`:'なにも起きなかった'])}
+ if(pd.kind==='lucky'){const v=pd.segs[ans];spin=pd.segs.map(luckyLabel);pick=luckyLabel(v);
+  if(v==='treasure'){const T=TREASURE[rnd(TREASURE.length)],tv=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v:tv}]);lines.push(['+',`💎 お宝「${T[0]}」を手に入れた！（値段はゴール後）`])}
+  else if(v==='raise'){if(p.salary){p.salary+=LUCKY_RAISE;lines.push(['+',`昇給！給料 +${fmt(LUCKY_RAISE)}（いま ${fmt(p.salary)}）`])}else{p.money+=5000;lines.push(['+','まだ仕事がないので、代わりに +5,000円'])}}
+  else if(v==='item'){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`${c.e}${c.n}をゲット！`])}}
+  else{p.money+=v;lines.push(['+',`+${fmt(v)}もらった！`])}}
+ else if(pd.kind==='big'){const v=pd.segs[ans];spin=pd.segs.map(x=>x===0?'はずれ':(x>0?'+':'-')+(Math.abs(x)>=10000?Math.abs(x)/10000+'万':Math.abs(x)/1000+'千'));p.money+=v;pick=(v>0?'+':'')+fmt(v);lines.push([v>0?'+':v<0?'-':'',v>0?`+${fmt(v)}もらった！`:v<0?`${fmt(v)}…`:'なにも起きなかった'])}
  s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines};if(pd.kind==='race')s.ev.cols=pd.segs.map(id=>COLORS[s.players.find(x=>x.id===id).color]);
  s.log=[`${p.name}：${title} → ${pick}`].concat(s.log||[]).slice(0,20);
  settle(s,p,lines);
@@ -1214,7 +1222,7 @@ function descOf(q){
   case 'tai':return `<p>体力が${v}上がる。</p>`;
   case 'sen':return `<p>センスが${v}上がる。</p>`;
   case 'choice':return '<p>止まったら、次のどれかを選ぶ。</p><ul>'+q.opts.map(o=>`<li>${esc(o[0])}：${fxText(o[1])}</li>`).join('')+'</ul>';
-  case 'lucky':return '<p>ラッキールーレットを回す。出た金額がもらえる。</p><p class="sub">'+LUCKY.slice().sort((a,b)=>a-b).map(x=>'+'+fmt(x)).join('、')+'</p>';
+  case 'lucky':return '<p>ラッキールーレットを回す。お宝・昇給（給料+'+fmt(LUCKY_RAISE)+'）・アイテム・5,000〜10,000円のどれかがもらえる。</p>';
   case 'back':return `<p>${v}マス戻る。戻った先のマスの効果も、もう一度起きる。</p>`+(q.area==='elder'?'<p>老後の戻るマスの戻り先は、一発逆転チャレンジか大ピンチ（所持金の20〜30%を失う）になっている。</p>':'');
   case 'pct':return `<p>所持金の${v}%をはらう。お金を持っているほどたくさん取られる。</p>`;
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
