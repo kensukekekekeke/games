@@ -744,9 +744,9 @@ function variantSq0(sq,area,len){
   ex.forEach((q,i)=>{const room=out.length-fixedEnd;const at=Math.max(1,Math.round((i+1)*room/(ex.length+1)));out.splice(at,0,q)});return out}
  return sq;
 }
-// アイテムマスの数（1人が通るのは4つくらい。とことんだけ5つ）
-const ITEM_N={school:1,city:1,family:1,elder:1};
-function addItems(sq,area){const n=(ITEM_N[area]||0)+(CUR_LEN==='xlong'&&area==='city'?1:0),out=sq.slice(),fixedEnd=out.length&&out[out.length-1].t==='goal'?2:0;
+// アイテムマスは、こども時代に1つだけ（みんな通る）。ほかは早口言葉の賞品などで手に入る
+const ITEM_N={school:1};
+function addItems(sq,area){const n=ITEM_N[area]||0,out=sq.slice(),fixedEnd=out.length&&out[out.length-1].t==='goal'?2:0;
  for(let i=0;i<n;i++){const room=out.length-fixedEnd;out.splice(Math.max(1,Math.round((i+1)*room/(n+1))+(i%2)),0,{t:'item',txt:'アイテムゲット'})}return out}
 // ひみつの島（家族エリアの終わりのワープマスにぴったり止まった人だけが行ける。海・山の代わりに通る）
 const SECRET=[
@@ -849,6 +849,9 @@ function giveCard(p,node,lines){
  if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`🎁 アイテムマス：${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}
  else{p.cards=p.cards.concat([k]);lines.push(['+',`🎁 アイテムマスで ${c.e}${c.n} をゲット！`])}
 }
+// 賞品としてアイテムを1つ（いっぱいなら+2,000円）
+function prizeCard(p,lines){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];
+ if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`🎁 賞品の${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`🎁 賞品：${c.e}${c.n}をゲット！`])}}
 function useCharm(p,lines){const i=(p.cards||[]).indexOf('charm');if(i<0)return false;p.cards.splice(i,1);lines.push(['+','🧿 おまもりが守ってくれた！']);return true}
 function land(s,p,lines,path,depth){
  const q=N[p.pos],P=s.players;
@@ -932,7 +935,7 @@ function resolve(st,ans){
  if(pd.kind==='quiz'){const Q=QUIZ[pd.qi],ok=ans===1;pick=Q[ans];title=`クイズ：${Q[0]}`;
   if(ok){p.quizOk=(p.quizOk||0)+1;lines.push(['+',`正解！「${Q[1]}」`]);applyFx(p,q.ok,lines)}else{lines.push(['-',`ざんねん…正解は「${Q[1]}」`]);applyFx(p,q.ng,lines)}}
  if(pd.kind==='judge'){const ok=ans===1;pick=ok?'成功':'失敗';title=`早口言葉「${HAYA[pd.wi]}」`;
-  if(ok){p.hayaOk=(p.hayaOk||0)+1;lines.push(['+','みんなの判定：言えた！']);applyFx(p,q.ok,lines)}else{lines.push(['-','みんなの判定：かんだ…']);applyFx(p,q.ng,lines);if(!q.ng||!Object.keys(q.ng).length)lines.push(['','ざんねん'])}}
+  if(ok){p.hayaOk=(p.hayaOk||0)+1;lines.push(['+','みんなの判定：言えた！']);applyFx(p,q.ok,lines);prizeCard(p,lines)}else{lines.push(['-','みんなの判定：かんだ…']);applyFx(p,q.ng,lines);if(!q.ng||!Object.keys(q.ng).length)lines.push(['','ざんねん'])}}
  if(pd.kind==='choice'){const o=q.opts[ans];pick=o[0];applyFx(p,o[1],lines);if(!lines.length)lines.push(['','のんびりすごした'])}
  if(pd.kind==='house'){const h=HOUSES[ans];if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
  if(pd.kind==='item'){const k=pd.segs[ans],c=CARDS[k];spin=pd.segs.map(x=>CARDS[x].n.replace('ルーレット','').replace('カード',''));pick=c.n;p.cards=p.cards||[];
@@ -1407,7 +1410,7 @@ function descOf(q){
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
   case 'quiz':return `<p>4択クイズに答える。正解すると ${fxText(q.ok)}。</p>`;
-  case 'haya':return `<p>画面に出た早口言葉を、通話で3回つづけて言う。ほかの人が「OK／ダメ」で判定して、多いほうで決まる。</p><p>成功：${fxText(q.ok)}<br>失敗：${fxText(q.ng)}</p>`;
+  case 'haya':return `<p>画面に出た早口言葉を、通話で3回つづけて言う。ほかの人が「OK／ダメ」で判定して、多いほうで決まる。</p><p>成功：${fxText(q.ok)}＋賞品のアイテム1つ<br>失敗：${fxText(q.ng)}</p>`;
   case 'fork':return '<p>ここで必ず止まって、進むルートを選ぶ。</p><ul>'+q.opts.map(o=>`<li><b>${esc(o.n)}</b>：${esc(o.note)}</li>`).join('')+'</ul>';
  }
  return '';
