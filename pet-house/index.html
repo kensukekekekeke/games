@@ -164,6 +164,8 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
 .prop{background:#ffe8f0;color:#2b2236}
 .wed{display:flex;align-items:center;justify-content:center;gap:6px}.wed canvas{width:96px;height:96px;image-rendering:pixelated}.wed span{font-size:28px}
 #dlgText{white-space:pre-line}
+html,body,button{touch-action:manipulation}
+.mg,.mg *{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -959,6 +961,11 @@ function albumUI(){
  $('album').innerHTML=L.length?L.slice().reverse().map((a,k)=>`<div class="fr"><canvas width="32" height="32" data-k="${L.length-1-k}"></canvas><div><b style="font-weight:400">${esc(a.name)}</b>${(a.gen||1)>1?` <span class="sub">${a.gen}代目</span>`:''}${a.retired?' <span class="stg">👪 こどもに引きついだ</span>':''}<br><span class="sub">いっしょに${Math.max(1,Math.round((a.end-a.born)/864e5))}日・レベル${a.lv}${a.dead?'・天国へ':''}${a.partner?'・💑'+esc(a.partner):''}<br>ぷっぷ ${a.best.puppu}点／じゅんばん ${a.best.order}こ／ふりわけ ${a.best.sort}こ</span></div></div>`).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。歴代のキャラはここに残ります。</p>';
  $('album').querySelectorAll('canvas').forEach(c=>spr(c.getContext('2d'),rowsOf(L[+c.dataset.k].spr),0,0));
 }
+// ミニゲーム中は、連打や2本ゆびで画面が拡大されないようにする
+{let lastEnd=0;const inMG=()=>!$('mg').hidden;
+ document.addEventListener('touchend',e=>{if(!inMG()||e.target.closest('#mgClose,#res'))return;const n=Date.now();if(n-lastEnd<350)e.preventDefault();lastEnd=n},{passive:false});
+ ['gesturestart','gesturechange','dblclick'].forEach(ev=>document.addEventListener(ev,e=>{if(inMG())e.preventDefault()},{passive:false}));
+ document.addEventListener('touchmove',e=>{if(inMG()&&e.touches.length>1)e.preventDefault()},{passive:false})}
 // ---------- ミニゲーム ----------
 const mg={cur:null};let actx=null;
 function snd(f,d,type='triangle',v=.08){try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
