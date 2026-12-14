@@ -154,6 +154,16 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
 .pwrap{overflow:auto;border-radius:10px;touch-action:none;overscroll-behavior:contain}
 .pwrap.z{max-height:min(92vw,460px)}.pwrap.pan{touch-action:pan-x pan-y}.pwrap.pan canvas.paint{cursor:grab;touch-action:pan-x pan-y}
 .pwrap canvas.paint{max-width:none}
+.fam{display:flex;gap:10px;align-items:center;margin-top:8px;background:#ffe8f0;border:2px solid var(--line);border-radius:12px;padding:6px 10px;color:#2b2236}
+.fam canvas{width:48px;height:48px;image-rendering:pixelated}.fam button{margin-top:4px;min-height:40px;font-size:14px}
+.mixbox{background:#ffe8f0;border:3px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;color:#2b2236}
+.mixes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mixes button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;font-size:11px;line-height:1.2;min-height:0}
+.mixes button.on{background:#ffe066}.mixes canvas{width:100%;aspect-ratio:1;image-rendering:pixelated}
+.vact .ring,button.ring{grid-column:1/-1;background:#ff8fb4;color:#2b2236;min-height:44px;width:100%;margin-top:6px}
+.prop{background:#ffe8f0;color:#2b2236}
+.wed{display:flex;align-items:center;justify-content:center;gap:6px}.wed canvas{width:96px;height:96px;image-rendering:pixelated}.wed span{font-size:28px}
+#dlgText{white-space:pre-line}
 </style>
 </head>
 <body>
@@ -186,6 +196,7 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
     <div class="lv"><span id="lvTag"></span><span class="xp"><i id="xpBar"></i></span></div>
     <p class="sub" id="ageTag" style="margin:6px 0 0"></p>
     <p class="sub" id="persTag" style="margin:4px 0 0"></p>
+    <div id="familyTag"></div>
    </div>
    <div class="grid3" id="acts">
     <button data-a="meal">ごはん<small>5コイン</small></button><button data-a="snack">おやつ<small>15コイン</small></button><button data-a="play">あそぶ<small>ボール</small></button>
@@ -244,6 +255,7 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
    <div class="row" style="margin-top:0"><input type="text" id="fcodeIn" maxlength="12" placeholder="友だちのフレンドコード" autocomplete="off" style="flex:1;text-transform:uppercase"><button id="fcodeGo">追加</button></div>
    <div class="ok" id="fcodeMsg"></div>
   </div>
+  <div class="panel prop" id="propBox" hidden></div>
   <div class="panel"><h2>ともだち帳</h2><div id="friends"></div></div>
   <div class="panel"><h2>足あと</h2><p class="sub" style="margin-top:-4px">あなたの家に遊びに来た人</p><div id="foot"></div></div>
   <details class="panel old"><summary>リンクで送る（オンラインにつながらないとき）</summary>
@@ -261,6 +273,7 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
  <section class="sec" id="sec-chara">
   <div class="panel">
    <h2 id="charaTitle">キャラをつくる（32×32ドット）</h2>
+   <div class="mixbox" id="mixBox" hidden></div>
    <div class="edtop">
     <canvas class="prev" id="prev" width="96" height="96" aria-label="できあがりの見本"></canvas>
     <div><input type="text" id="nm2" maxlength="8" placeholder="なまえ" autocomplete="off"></div>
@@ -490,13 +503,13 @@ function ui(){
   $('msg').textContent='';return}
  $('deadBox').dataset.on='';
  $('meters').innerHTML=[['おなか',p.hunger],['きげん',p.mood],['げんき',p.energy],['きれい',100-p.poops.length*25]].map(x=>`<div class="meter"><span>${x[0]}</span><span class="hearts">${hearts(x[1])}</span></div>`).join('');
- {const st=stageOf(p),nx=STAGES.find(x=>x.min>p.lv);$('lvTag').innerHTML=`なかよしレベル ${p.lv}　<span class="stg">${st.n}</span>`;$('persTag').innerHTML=`せいかく：<b>${persOf(p).n}</b>（${persOf(p).d}）${nx?`<br>レベル${nx.min}で「${nx.n}」にしんか`:''}`}$('xpBar').style.width=(p.xp/need(p.lv)*100)+'%';
+ {const st=stageOf(p),nx=STAGES.find(x=>x.min>p.lv);familyUI();$('lvTag').innerHTML=`${(p.gen||1)>1?p.gen+'代目　':''}なかよしレベル ${p.lv}　<span class="stg">${st.n}</span>`;$('persTag').innerHTML=`せいかく：<b>${persOf(p).n}</b>（${persOf(p).d}）${nx?`<br>レベル${nx.min}で「${nx.n}」にしんか`:''}`}$('xpBar').style.width=(p.xp/need(p.lv)*100)+'%';
  const h=Math.floor((Date.now()-p.born)/36e5);
  $('ageTag').textContent=`${p.name}といっしょに ${Math.floor(h/24)}日と${h%24}時間${s.eggs?`　復活のたまご ${s.eggs}こ`:''}`;
  const nd={meal:p.hunger<30,play:p.mood<30,bath:p.poops.length>0,med:p.sick,sleep:!p.sleeping&&p.energy<25};
  document.querySelectorAll('#acts button').forEach(b=>{b.classList.toggle('need',!p.sleeping&&!!nd[b.dataset.a]);if(b.dataset.a==='sleep')b.firstChild.textContent=p.sleeping?'おこす':'ねる'});
 }
-function toAlbum(){const p=s.pet;if(!p)return;s.album.push({name:p.name,spr:p.spr,born:p.born,end:p.died||Date.now(),lv:p.lv,best:p.best,dead:!!p.dead});s.pet=null;me=null;save();ui()}
+function toAlbum(o){const p=s.pet;if(!p)return;s.album.push(Object.assign({name:p.name,spr:p.spr,born:p.born,end:p.died||Date.now(),lv:p.lv,best:p.best,dead:!!p.dead,gen:p.gen||1},o&&o.retired?o:{}));s.pet=null;me=null;save();ui()}
 function pay(n){if(s.coins<n){say(`コインが足りないよ（${n}コイン）`);return false}s.coins-=n;return true}
 const act={
  meal(p){if(p.hunger>=95)return say('おなかいっぱいだって');if(!pay(5))return;p.hunger=clamp(p.hunger+30);p.mood=clamp(p.mood+(persOf(p).meal||0));me.food=2000;me.foodK='RICE';addXp(3);say('もぐもぐ、おいしい！')},
@@ -604,6 +617,7 @@ function pixelize(img,cut){
 $('saveChara').onclick=()=>{
  if(!/[1-9a-f]/.test(draft))return say('なにか描いてね！');
  const n=$('nm2').value.trim().slice(0,8)||'もち';
+ if(childMode&&s.pet&&!s.pet.dead&&s.pet.partner){if(!$('nm2').value.trim())return say('こどもの名前をつけてね！');return ask(`「${n}」をむかえる？\n${s.pet.name}はアルバムで見守る係になるよ（いなくなるわけじゃないよ）。`,()=>{bornChild(n);save();ui();setTab('home')})}
  if(!s.pet||s.pet.dead){if(s.pet&&s.pet.dead)toAlbum();s.pet=newPet(n,draft);toast(`「${n}」がやってきた！`)}else{s.pet.spr=draft;s.pet.name=n;say('キャラを変えたよ！')}
  me=mkPet(s.pet.spr);if(visit)addFriend(visit.f);save();ui();setTab('home');
 };
@@ -710,7 +724,7 @@ function leaveVisit(){if(!visit)return;visit=null;$('visitBar').hidden=true;$('g
 function invite(f){const p=s.pet;if(!p||p.dead)return say('ペットがいないと呼べないよ');s.cur=0;guests=guests.filter(g=>g.id!==f.id);guests.push({id:f.id,pet:mkPet(f.spr,{x:150,y:60}),until:Date.now()+90000});const b=bonus(f.id,20);setTab('home');roomNav();say(`${f.name}が遊びに来た！${b}`)}
 function friendsUI(){
  const L=s.friends;
- $('friends').innerHTML=L.length?L.slice().reverse().map(f=>{const st=f.online?estStatus(f.status):null,stg=f.online&&f.stage?(STAGES.find(x=>x.k===f.stage)||{}).n:'';return `<div class="fr"><canvas width="32" height="32" data-s="${f.id}"></canvas><div><b style="font-weight:400">${esc(f.name)}</b> <span class="sub">Lv${f.lv||1}${stg?'・'+stg:''}</span>${f.online?(f.alive?(st&&st.hunger<30?' <span class="warn">おなかすいてる！</span>':''):' <span class="sub">（ペットがいない）</span>'):' <span class="sub">（リンクの友だち）</span>'}<div class="bt"><button data-go="${f.id}">家に行く</button><button data-inv="${f.id}">うちに呼ぶ</button><button data-del="${f.id}">けす</button></div></div></div>`}).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。友だちのフレンドコードを入れて追加してね。</p>';
+ $('friends').innerHTML=L.length?L.slice().reverse().map(f=>{const st=f.online?estStatus(f.status):null,stg=f.online&&f.stage?(STAGES.find(x=>x.k===f.stage)||{}).n:'';return `<div class="fr"><canvas width="32" height="32" data-s="${f.id}"></canvas><div><b style="font-weight:400">${esc(f.name)}</b> <span class="sub">Lv${f.lv||1}${stg?'・'+stg:''}${f.partner?'・💑'+esc(f.partner):''}</span>${f.online?(f.alive?(st&&st.hunger<30?' <span class="warn">おなかすいてる！</span>':''):' <span class="sub">（ペットがいない）</span>'):' <span class="sub">（リンクの友だち）</span>'}<div class="bt"><button data-go="${f.id}">家に行く</button><button data-inv="${f.id}">うちに呼ぶ</button><button data-del="${f.id}">けす</button></div></div></div>`}).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。友だちのフレンドコードを入れて追加してね。</p>';
  $('friends').querySelectorAll('canvas').forEach(c=>spr(c.getContext('2d'),rowsOf(L.find(f=>f.id===c.dataset.s).spr),0,0));
 }
 $('friends').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!s)return;const f=s.friends.find(x=>x.id===(b.dataset.go||b.dataset.inv||b.dataset.del));if(!f)return;
@@ -744,7 +758,7 @@ const keyOf=()=>Date.now().toString(36)+genCode(4);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'たった今':m<60?m+'分前':m<1440?Math.floor(m/60)+'時間前':Math.floor(m/1440)+'日前'};
 // セーブデータをととのえる（オンラインから戻したときに消えた空の項目を補う）
 function normalize(d){
- if(!d)return d;['inv','vlog','awards','carelog'].forEach(k=>d[k]=d[k]||{});['album','friends'].forEach(k=>d[k]=d[k]||[]);
+ if(!d)return d;['inv','vlog','awards','carelog','props','propSent'].forEach(k=>d[k]=d[k]||{});['album','friends'].forEach(k=>d[k]=d[k]||[]);
  d.best=Object.assign({puppu:0,order:0,sort:0},d.best||{});d.rooms=(d.rooms||[newRoom()]).map(r=>Object.assign(newRoom(),r,{items:(r&&r.items)||[]}));
  if(d.pet){const p=d.pet;p.poops=p.poops||[];p.best=Object.assign({puppu:0,order:0,sort:0},p.best||{});}
  d.album.forEach(a=>a.best=Object.assign({puppu:0,order:0,sort:0},a.best||{}));
@@ -753,7 +767,7 @@ function normalize(d){
 // ペットの今のようす（友だちに見せる用）
 function statusOf(){const p=s.pet;if(!p||p.dead)return null;return{hunger:Math.round(p.hunger),mood:Math.round(p.mood),energy:Math.round(p.energy),sleeping:!!p.sleeping,sick:!!p.sick,poops:p.poops.length,t:Date.now()}}
 function profileOf(){const p=s.pet,alive=p&&!p.dead;
- return{name:alive?p.name:(p?p.name:'（ペットなし）'),spr:alive?p.spr:(p?p.spr:''),lv:p?p.lv:0,alive:!!alive,stage:p?stageOf(p).k:'',born:p?p.born:0,rooms:s.rooms.map(encRoom),best:s.best,status:statusOf(),t:Date.now()}}
+ return{name:alive?p.name:(p?p.name:'（ペットなし）'),spr:alive?p.spr:(p?p.spr:''),lv:p?p.lv:0,alive:!!alive,stage:p?stageOf(p).k:'',born:p?p.born:0,partner:alive&&p.partner?p.partner.name:'',gen:p?p.gen||1:1,rooms:s.rooms.map(encRoom),best:s.best,status:statusOf(),t:Date.now()}}
 let pubT=0,pubTimer=null;
 function publish(now){if(!online||!s)return;if(!now&&pubTimer)return;clearTimeout(pubTimer);const wait=now?0:Math.max(0,20000-(Date.now()-pubT));
  pubTimer=setTimeout(()=>{pubTimer=null;pubT=Date.now();R(`pets/${s.uid}/profile`).set(profileOf()).catch(()=>{})},wait)}
@@ -785,7 +799,7 @@ async function goOnline(){
 }
 // ---------- 友だち ----------
 async function fetchProfile(id){try{const v=(await withTimeout(R(`pets/${id}/profile`).once('value'),6000)).val();return v}catch(e){return null}}
-function profToFriend(id,pf){const rooms=(pf.rooms||[]).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',t:pf.t||0,online:1}}
+function profToFriend(id,pf){const rooms=(pf.rooms||[]).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',partner:pf.partner||'',gen:pf.gen||1,t:pf.t||0,online:1}}
 async function refreshFriends(){if(!online||!s)return;const L=s.friends.filter(f=>f.online);
  await Promise.all(L.map(async f=>{const pf=await fetchProfile(f.id);if(pf){Object.assign(f,profToFriend(f.id,pf),{at:f.at})}}));save()}
 async function addByCode(raw){
@@ -798,6 +812,12 @@ async function addByCode(raw){
 function estStatus(st){if(!st)return null;const m=Math.max(0,(Date.now()-st.t)/60000);const e=Object.assign({},st);
  if(!st.sleeping){e.hunger=clamp(st.hunger-.6*m);e.mood=clamp(st.mood-.5*m)}else e.hunger=clamp(st.hunger-.3*m);return e}
 // 遊びに行った先の操作（ごはん・おやつ・いいね・プレゼント）
+function marryHTML(f){const p=s.pet;if(!p||p.dead||!f.alive)return '';
+ if(p.partner&&p.partner.id===f.id)return `<p class="sub" style="margin:6px 0 0">💑 ${esc(p.name)}と${esc(f.name)}はけっこんしています</p>`;
+ if(p.partner||f.partner)return '';
+ if(p.lv<MARRY_LV||f.lv<MARRY_LV)return `<p class="sub" style="margin:6px 0 0">💍 おたがいレベル${MARRY_LV}（おとな）になるとプロポーズできるよ</p>`;
+ const sent=(s.propSent||{})[f.id];if(sent&&Date.now()-sent<864e5)return `<p class="sub" style="margin:6px 0 0">💌 プロポーズのへんじを待っています</p>`;
+ return `<button class="ring" data-v="marry">💍 プロポーズする</button>`}
 function visitActions(f){
  const st=estStatus(f.status),myName=s.pet&&!s.pet.dead?s.pet.name:'ともだち';
  const meters=st?`<div class="vmeters">${[['おなか',st.hunger],['きげん',st.mood]].map(x=>`<span>${x[0]} <span class="hearts">${hearts(x[1])}</span></span>`).join('')}${st.sick?'<span>ぐあいが悪い</span>':''}${st.sleeping?'<span>Zzz…</span>':''}</div>`:'';
@@ -806,6 +826,7 @@ function visitActions(f){
   <button data-v="meal" ${!f.alive||!canCare?'disabled':''}>🍚 ごはんをあげる<small>5コイン</small></button>
   <button data-v="snack" ${!f.alive||!canCare?'disabled':''}>🍰 おやつ<small>15コイン</small></button>
   <button data-v="like">♥ いいね</button><button data-v="gift">🎁 プレゼント</button></div>
+  ${marryHTML(f)}
   ${!canCare&&f.alive?`<p class="sub" style="margin:4px 0 0">ごはんは2時間に1回まで（あと${Math.ceil((2*36e5-(Date.now()-cl))/6e4)}分）</p>`:''}`;
 }
 function giftPanel(f){
@@ -830,7 +851,7 @@ function bindVisit(f){
    if(visit&&visit.pet){visit.pet.food=2000;visit.pet.foodK=k==='meal'?'RICE':'CAKE';visit.pet.heart=1500}
    const p=s.pet;if(p&&!p.dead)addXp(5);save();ui();say(`${f.name}に${k==='meal'?'ごはん':'おやつ'}をあげた！`);bindVisit(f)}
   if(k==='like'){R(`pets/${f.id}/foot/${s.uid}/like`).set(true);if(visit&&visit.pet)visit.pet.heart=2000;b.disabled=true;b.textContent='♥ いいねした';say('いいねを送った！')}
-  if(k==='gift')giftPanel(f)});
+  if(k==='gift')giftPanel(f);if(k==='marry')propose(f)});
 }
 async function goVisitOnline(id){
  if(!online)return toast('オンラインにつながっていないよ');
@@ -875,10 +896,67 @@ async function useMove(raw){
  return '';
 }
 
+
+// ========== けっこん・こども ==========
+const MARRY_LV=10;
+let childMode=null;
+// いちばん多く使っている色（黒・白・透明はのぞく）
+function colorsOf(str){const c={};for(const ch of str)if(ch!=='0'&&ch!=='1'&&ch!=='2')c[ch]=(c[ch]||0)+1;return Object.keys(c).sort((a,b)=>c[b]-c[a])}
+// shape の形のまま、色だけ src の色にぬりかえる
+function recolor(shape,src,sh){const a=colorsOf(shape),b=colorsOf(src);if(!b.length)return shape;const m={};a.forEach((ch,k)=>m[ch]=b[(k+sh)%b.length]);return shape.replace(/./g,ch=>m[ch]||ch)}
+const topBot=(t,b)=>t.slice(0,512)+b.slice(512);
+const leftRight=(l,r)=>{let o='';for(let y=0;y<32;y++)o+=l.slice(y*32,y*32+16)+r.slice(y*32+16,y*32+32);return o};
+function makeMixes(a,b,n){const sh=n||0,sw=n%2;return[
+ {n:'形は自分・色はあいて',d:recolor(a,b,sh)},
+ {n:'形はあいて・色は自分',d:recolor(b,a,sh)},
+ {n:sw?'上は自分・下はあいて':'上はあいて・下は自分',d:sw?topBot(a,b):topBot(b,a)},
+ {n:sw?'右は自分・左はあいて':'左は自分・右はあいて',d:sw?leftRight(b,a):leftRight(a,b)}]}
+function familyUI(){const p=s.pet,box=$('familyTag');if(!box)return;
+ if(!p||p.dead){box.innerHTML='';return}
+ if(p.partner)box.innerHTML=`<div class="fam"><canvas width="32" height="32" id="ptPic"></canvas><div>💑 <b style="font-weight:400">${esc(p.partner.name)}</b>とけっこんしています<br><button class="pri" id="childB">👶 こどもをむかえる</button></div></div>`;
+ else box.innerHTML=`<p class="sub" style="margin:6px 0 0">💍 ${p.lv>=MARRY_LV?'ともだちの家でプロポーズできるよ':'レベル'+MARRY_LV+'（おとな）になると、ともだちのペットとけっこんできるよ'}</p>`;
+ if(p.partner){spr($('ptPic').getContext('2d'),rowsOf(p.partner.spr),0,0);$('childB').onclick=startChild}}
+function startChild(){const p=s.pet;if(!p||p.dead||!p.partner)return;childMode={n:0,mix:makeMixes(p.spr,p.partner.spr,0),drafted:false};setTab('chara')}
+function mixUI(){const box=$('mixBox');if(!childMode){box.hidden=true;return}box.hidden=false;const p=s.pet;
+ box.innerHTML=`<b style="font-weight:400">👶 ${esc(p.name)}と${esc(p.partner.name)}のこども（${(p.gen||1)+1}代目）</b>
+ <p class="sub" style="margin:2px 0 6px">ふたりをまぜた候補だよ。えらんだら、下で自由に描きなおしてね。</p>
+ <div class="mixes">${childMode.mix.map((m,k)=>`<button data-mx="${k}"><canvas width="32" height="32"></canvas><span>${m.n}</span></button>`).join('')}</div>
+ <div class="row"><button id="remix" style="flex:1">🎲 まぜなおす</button><button id="childCancel" style="flex:1">やめる</button></div>`;
+ box.querySelectorAll('[data-mx]').forEach(b=>{spr(b.querySelector('canvas').getContext('2d'),rowsOf(childMode.mix[+b.dataset.mx].d),0,0);b.onclick=()=>{hist.push(draft);draft=childMode.mix[+b.dataset.mx].d;drawPaint();box.querySelectorAll('[data-mx]').forEach(x=>x.classList.toggle('on',x===b))}});
+ $('remix').onclick=()=>{childMode.n++;childMode.mix=makeMixes(p.spr,p.partner.spr,childMode.n);mixUI()};
+ $('childCancel').onclick=()=>{childMode=null;setTab('home')};
+}
+function bornChild(name){const p=s.pet,pt=p.partner,gen=(p.gen||1)+1;
+ const ps=[p.pers,pt.pers].filter(x=>PERS[x]);toAlbum({retired:true,partner:pt.name});
+ s.pet=newPet(name,draft);s.pet.gen=gen;if(ps.length)s.pet.pers=ps[Math.random()*ps.length|0];s.pet.parents=[p.name,pt.name];
+ s.coins+=300;childMode=null;me=mkPet(s.pet.spr);
+ setTimeout(()=>{const box=$('evo');box.hidden=false;box.innerHTML=`<div class="evocard"><div class="evot">👶 うまれたよ！</div><canvas id="evoPic" width="32" height="32"></canvas><div class="evon"><b>${esc(name)}</b>（${gen}代目）</div><div class="sub">${esc(p.name)}と${esc(pt.name)}のこども。<br>せいかくは「${persOf(s.pet).n}」。お祝いに300コイン！<br>${esc(p.name)}はアルバムで見守っているよ。</div><button class="pri" id="evoOk">よろしくね！</button></div>`;spr($('evoPic').getContext('2d'),rowsOf(s.pet.spr),0,0);$('evoOk').onclick=()=>box.hidden=true;snd(784,.1);setTimeout(()=>snd(988,.1),120);setTimeout(()=>snd(1175,.25),240)},300)}
+// プロポーズ（オンライン）
+function propose(f){const p=s.pet;ask(`${f.name}にプロポーズする？\nOKしてもらえたら、けっこんしてこどもをむかえられるよ。`,()=>{
+ R(`pets/${f.id}/props/${s.uid}`).set({name:p.name,spr:p.spr,lv:p.lv,pers:p.pers||'',t:Date.now()}).then(()=>toast(`${f.name}にプロポーズした！へんじを待ってね`)).catch(()=>toast('送れなかった…'));
+ s.propSent=s.propSent||{};s.propSent[f.id]=Date.now();save();bindVisit(f)})}
+function propsUI(){const box=$('propBox');if(!box)return;const L=Object.entries(s.props||{});
+ box.hidden=!L.length;if(!L.length)return;
+ box.innerHTML=`<h2>💌 プロポーズがとどいています</h2>`+L.map(([id,x])=>`<div class="fr"><canvas width="32" height="32" data-pp="${id}"></canvas><div><b style="font-weight:400">${esc(x.name)}</b> <span class="sub">Lv${x.lv}</span><br><span class="sub">けっこんしてください！</span><div class="bt"><button class="pri" data-yes="${id}">OKする</button><button data-no="${id}">ごめんね</button></div></div></div>`).join('');
+ box.querySelectorAll('[data-pp]').forEach(c=>spr(c.getContext('2d'),rowsOf(s.props[c.dataset.pp].spr),0,0));
+ box.querySelectorAll('[data-yes]').forEach(b=>b.onclick=()=>{const id=b.dataset.yes,x=s.props[id],p=s.pet;
+  if(!p||p.dead)return toast('ペットがいないと、けっこんできないよ');if(p.partner)return toast(`もう${p.partner.name}とけっこんしているよ`);
+  p.partner={id,name:x.name,spr:x.spr,pers:x.pers,t:Date.now()};delete s.props[id];
+  R(`pets/${id}/answers/${s.uid}`).set({ok:true,name:p.name,spr:p.spr,pers:p.pers||'',t:Date.now()});save();ui();propsUI();weddingFX(p,x.name)});
+ box.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{const id=b.dataset.no;delete s.props[id];R(`pets/${id}/answers/${s.uid}`).set({ok:false,name:s.pet?s.pet.name:'',t:Date.now()});save();propsUI()});
+}
+function weddingFX(p,pn){const box=$('evo');box.hidden=false;box.innerHTML=`<div class="evocard"><div class="evot">💒 けっこんおめでとう！</div><div class="wed"><canvas id="w1" width="32" height="32"></canvas><span>💕</span><canvas id="w2" width="32" height="32"></canvas></div><div class="evon">${esc(p.name)}と${esc(pn)}がけっこんした！</div><div class="sub">「へや」の「👶 こどもをむかえる」で、ふたりのこどもが生まれるよ。</div><button class="pri" id="evoOk">やったね！</button></div>`;
+ spr($('w1').getContext('2d'),rowsOf(p.spr),0,0);spr($('w2').getContext('2d'),rowsOf(p.partner.spr),0,0);$('evoOk').onclick=()=>box.hidden=true;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.15),i*140))}
+function listenFamily(){
+ R(`pets/${s.uid}/props`).on('value',sn=>{const v=sn.val();if(!v||!Object.keys(v).length)return;s.props=s.props||{};Object.keys(v).forEach(k=>{s.props[k]=v[k];R(`pets/${s.uid}/props/${k}`).remove()});save();toast(`💌 ${Object.values(v).map(x=>x.name).join('、')}からプロポーズがとどいた！「ともだち」を見てね`);propsUI()});
+ R(`pets/${s.uid}/answers`).on('value',sn=>{const v=sn.val();if(!v||!Object.keys(v).length)return;Object.keys(v).forEach(k=>{const a=v[k],p=s.pet;R(`pets/${s.uid}/answers/${k}`).remove();if(s.propSent)delete s.propSent[k];
+  if(!a.ok)return toast(`${a.name}「ごめんね…」プロポーズはことわられちゃった`);
+  if(p&&!p.dead&&!p.partner){p.partner={id:k,name:a.name,spr:a.spr,pers:a.pers,t:Date.now()};save();ui();weddingFX(p,a.name)}});save()});
+}
 // ---------- アルバム ----------
 function albumUI(){
  const L=s.album;
- $('album').innerHTML=L.length?L.slice().reverse().map((a,k)=>`<div class="fr"><canvas width="32" height="32" data-k="${L.length-1-k}"></canvas><div><b style="font-weight:400">${esc(a.name)}</b><br><span class="sub">いっしょに${Math.max(1,Math.round((a.end-a.born)/864e5))}日・レベル${a.lv}${a.dead?'・天国へ':''}<br>ぷっぷ ${a.best.puppu}点／じゅんばん ${a.best.order}こ／ふりわけ ${a.best.sort}こ</span></div></div>`).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。歴代のキャラはここに残ります。</p>';
+ $('album').innerHTML=L.length?L.slice().reverse().map((a,k)=>`<div class="fr"><canvas width="32" height="32" data-k="${L.length-1-k}"></canvas><div><b style="font-weight:400">${esc(a.name)}</b>${(a.gen||1)>1?` <span class="sub">${a.gen}代目</span>`:''}${a.retired?' <span class="stg">👪 こどもに引きついだ</span>':''}<br><span class="sub">いっしょに${Math.max(1,Math.round((a.end-a.born)/864e5))}日・レベル${a.lv}${a.dead?'・天国へ':''}${a.partner?'・💑'+esc(a.partner):''}<br>ぷっぷ ${a.best.puppu}点／じゅんばん ${a.best.order}こ／ふりわけ ${a.best.sort}こ</span></div></div>`).join(''):'<p class="sub" style="margin:0">まだだれもいないよ。歴代のキャラはここに残ります。</p>';
  $('album').querySelectorAll('canvas').forEach(c=>spr(c.getContext('2d'),rowsOf(L[+c.dataset.k].spr),0,0));
 }
 // ---------- ミニゲーム ----------
@@ -1012,10 +1090,13 @@ function setTab(t){
  if((t==='deco'||t==='shop')&&visit)leaveVisit();
  tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+t));
  $('roomWrap').style.display=(t==='home'||t==='deco')?'':'none';
- if(t==='chara'){const alive=s.pet&&!s.pet.dead;$('charaTitle').textContent=alive?'キャラをなおす（32×32ドット）':'新しいキャラをつくる（32×32ドット）';draft=alive?s.pet.spr:tpl('blob');$('nm2').value=alive?s.pet.name:'';hist=[];drawPaint()}
+ if(t==='chara'){const alive=s.pet&&!s.pet.dead;if(childMode&&!(alive&&s.pet.partner))childMode=null;
+  if(childMode){$('charaTitle').textContent='こどもを描く（32×32ドット）';$('saveChara').textContent='この子をむかえる';if(!childMode.drafted){childMode.drafted=true;draft=childMode.mix[0].d;$('nm2').value='';hist=[]}}
+  else{$('charaTitle').textContent=alive?'キャラをなおす（32×32ドット）':'新しいキャラをつくる（32×32ドット）';$('saveChara').textContent='このキャラにする';draft=alive?s.pet.spr:tpl('blob');$('nm2').value=alive?s.pet.name:'';hist=[]}
+  mixUI();drawPaint()}
  if(t==='deco'){decoUI();itemsUI()}
  if(t==='shop')shopUI();
- if(t==='friend'){refreshShare();friendsUI();codeUI();footUI();if(online)refreshFriends().then(()=>{if(tab==='friend')friendsUI()})}
+ if(t==='friend'){refreshShare();friendsUI();propsUI();codeUI();footUI();if(online)refreshFriends().then(()=>{if(tab==='friend')friendsUI()})}
  if(t==='album')albumUI();
  if(t==='play'){$('bPuppu').textContent=s.best.puppu;$('bOrder').textContent=s.best.order;$('bSort').textContent=s.best.sort;rankUI()}
  roomNav();ui();
@@ -1045,7 +1126,7 @@ say('読みこみ中…');
  if(!fresh0){const got=catchUpWith(care||[]);if(s.pet&&!s.pet.dead){me=mkPet(s.pet.spr);say('おかえり！'+s.pet.name+'が待ってたよ')}else say('おかえり！');careToast(got)}
  else say('ようこそ！');
  ready=true;save();ui();
- if(online){listenInbox();publish(true);refreshFriends()}
+ if(online){listenInbox();listenFamily();publish(true);refreshFriends()}
  const h=location.hash;
  if(/^#f-[A-Za-z0-9]{6,}/.test(h)){const id=cleanCode(h.slice(3));if(id!==s.uid&&online){const m=await addByCode(id);if(!m)goVisitOnline(id)}}
  else{const hf=h.length>1?parseCard(h):null;if(hf&&!isMine(hf)){addFriend(hf);goVisit(hf)}}
