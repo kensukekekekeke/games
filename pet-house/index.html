@@ -762,11 +762,11 @@ $('artClear').onclick=()=>{artHist.push(artD);artD='2'.repeat(ART_W*ART_H);drawA
 $('artCancel').onclick=()=>{$('artEd').hidden=true;artIt=null};
 $('artSave').onclick=()=>{if(artIt){artIt.art=artD;save();say('絵をかざったよ！')}$('artEd').hidden=true;artIt=null};
 // しまった家具の色をおぼえておく（つぎに置くときに使う）
-const extOf=it=>(it&&(it.c!=null||it.art))?{c:it.c,art:it.art}:null;
+const extOf=it=>{if(!it||(it.c==null&&!it.art))return null;const o={c:it.c,art:it.art};if(it.who)o.who=it.who;return o};
 function stash(it){s.inv[it.i]=(s.inv[it.i]||0)+1;const x=extOf(it);if(x){(s.invc[it.i]=s.invc[it.i]||[]).push(x)}}
 function takeC(i){const a=s.invc[i];return a&&a.length?a.pop():null}
 const peekC=i=>{const a=s.invc[i];return a&&a.length?a[a.length-1]:null};
-const withC=(o,c)=>{if(c&&typeof c==='object'){if(c.c!=null)o.c=c.c;if(c.art)o.art=c.art}else if(c!=null)o.c=c;return o};
+const withC=(o,c)=>{if(c&&typeof c==='object'){if(c.c!=null)o.c=c.c;if(c.art)o.art=c.art;if(c.who)o.who=c.who}else if(c!=null)o.c=c;return o};
 function itemsUI(){
  const list=IT.map((d,i)=>i).filter(i=>(s.inv[i]||0)>0);
  $('items').innerHTML=list.map(i=>`<button data-i="${i}"><canvas class="thumb" data-th="${i}"></canvas>${IT[i].n}<br>×${s.inv[i]}</button>`).join('')+(list.length?'':'<p class="sub" style="grid-column:1/-1;margin:0">しまってある家具がないよ。ショップで買ってね。</p>');
@@ -781,7 +781,7 @@ const curR=()=>s.rooms[s.cur];
 const selOK=()=>sel&&!visit&&tab==='deco'&&curR().items.includes(sel);
 function placeNew(i){const R=curR();if(!(s.inv[i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
  const w=fw(i),h=fh(i),it=withC({i,x:Math.max(0,Math.floor((COLS-w)/2)),y:Math.max(0,Math.min(ROWS-h,10-h))},takeC(i));
- if(IT[i].art==='plush'&&!it.art&&s.pet)it.art=s.pet.spr;
+ if(IT[i].art==='plush'&&!it.art&&s.pet){it.art=s.pet.spr;it.who=s.pet.name}
  R.items.push(it);s.inv[i]--;sel=it;$('colorBox').hidden=true;save();itemsUI();snd(523,.06);say(`「${IT[i].n}」を置いたよ。十字ボタンで動かしてね`);$('roomWrap').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function moveSel(dx,dy){if(!selOK())return;const G=group();G.forEach(it=>{dx=Math.max(-it.x,Math.min(COLS-fw(it.i)-it.x,dx));dy=Math.max(-it.y,Math.min(ROWS-fh(it.i)-it.y,dy))});if(!dx&&!dy)return;G.forEach(it=>{it.x+=dx;it.y+=dy});snd(880,.02);if(G.length===1)surfMsg(sel);save()}
 function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;extra=[];multi=false;box.hidden=true;return}box.hidden=false;const G=group(),one=G.length===1;
@@ -798,7 +798,7 @@ function selDo(k){if(!selOK())return;const R=curR();
   return G.length>2?ask(`えらんだ${G.length}この家具をしまう？`,go):go()}
  if(k==='color')colorPanel(sel);
  if(k==='art')openArt(sel);
- if(k==='plush'){if(!s.pet||s.pet.dead)return say('キャラがいないよ');sel.art=s.pet.spr;save();say(`${s.pet.name}そっくりのぬいぐるみになったよ！`)}}
+ if(k==='plush'){if(!s.pet||s.pet.dead)return say('キャラがいないよ');sel.art=s.pet.spr;sel.who=s.pet.name;save();say(`${s.pet.name}そっくりのぬいぐるみになったよ！`)}}
 {let rep=0,rept=0;const stop=()=>{clearTimeout(rept);clearInterval(rep)};
  document.querySelectorAll('#selBox [data-mv]').forEach(b=>{const [dx,dy]=b.dataset.mv.split(',').map(Number);
   b.addEventListener('pointerdown',e=>{e.preventDefault();moveSel(dx,dy);stop();rept=setTimeout(()=>rep=setInterval(()=>moveSel(dx,dy),90),320)});
@@ -950,7 +950,7 @@ function careToast(list){if(!list.length)return;const by={};list.forEach(e=>{by[
 // 届いたもの（プレゼント・ごはん）を受け取る
 function listenInbox(){
  R(`pets/${s.uid}/gifts`).on('value',sn=>{const v=sn.val();if(!v)return;const ks=Object.keys(v);const msgs=[];
-  ks.forEach(k=>{const g=v[k];if(g.kind==='coin'){s.coins+=g.v;msgs.push(`${g.name}から ${g.v}コイン`)}else if(g.kind==='item'&&IT[g.i]){s.inv[g.i]=(s.inv[g.i]||0)+1;msgs.push(`${g.name}から「${IT[g.i].n}」`)}R(`pets/${s.uid}/gifts/${k}`).remove()});
+  ks.forEach(k=>{const g=v[k];if(g.kind==='coin'){s.coins+=g.v;msgs.push(`${g.name}から ${g.v}コイン`)}else if(g.kind==='item'&&IT[g.i]){s.inv[g.i]=(s.inv[g.i]||0)+1;const e=cleanExt(g.i,g.x);if(e)(s.invc[g.i]=s.invc[g.i]||[]).push(e);msgs.push(`${g.name}から「${IT[g.i].n}」${e&&e.who&&IT[g.i].art==='plush'?`（${e.who}のすがた）`:''}`)}R(`pets/${s.uid}/gifts/${k}`).remove()});
   if(msgs.length){save();ui();toast('🎁 プレゼントが届いた！ '+msgs.join('、'));if(tab==='deco')itemsUI()}});
  R(`pets/${s.uid}/care`).on('value',sn=>{const v=sn.val();if(!v)return;const list=[];
   Object.keys(v).forEach(k=>{const e=v[k];list.push(e);R(`pets/${s.uid}/care/${k}`).remove()});
@@ -965,7 +965,7 @@ async function goOnline(){
 }
 // ---------- 友だち ----------
 async function fetchProfile(id){try{const v=(await withTimeout(R(`pets/${id}/profile`).once('value'),6000)).val();return v}catch(e){return null}}
-function profToFriend(id,pf){const rooms=(pf.rooms||[]).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',partner:pf.partner||'',gen:pf.gen||1,t:pf.t||0,online:1}}
+function profToFriend(id,pf){const rooms=(Array.isArray(pf.rooms)?pf.rooms:Object.values(pf.rooms||{})).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',partner:pf.partner||'',gen:pf.gen||1,t:pf.t||0,online:1}}
 async function refreshFriends(){if(!online||!s)return;const L=s.friends.filter(f=>f.online);
  await Promise.all(L.map(async f=>{const pf=await fetchProfile(f.id);if(pf){Object.assign(f,profToFriend(f.id,pf),{at:f.at})}}));save()}
 async function addByCode(raw){
@@ -995,18 +995,27 @@ function visitActions(f){
   ${marryHTML(f)}
   ${!canCare&&f.alive?`<p class="sub" style="margin:4px 0 0">ごはんは2時間に1回まで（あと${Math.ceil((2*36e5-(Date.now()-cl))/6e4)}分）</p>`:''}`;
 }
+// しまってあるぬいぐるみが、だれのすがたか
+function plushWho(i){const x=peekC(i);return x&&x.who?x.who:(x&&x.art?'前に作った':(s.pet?s.pet.name:'じぶん'))}
+// 届いた家具の色・絵をたしかめて受けとる
+function cleanExt(i,x){if(!x||typeof x!=='object')return null;const e={};if(Number.isInteger(x.c)&&ICOL[x.c]!=null&&RECOLOR[i])e.c=x.c;
+ const need=IT[i].art==='frame'?ART_W*ART_H:IT[i].art==='plush'?1024:0;if(need&&typeof x.art==='string'&&x.art.length===need&&/^[0-9a-f]+$/.test(x.art))e.art=x.art;
+ if(e.art&&typeof x.who==='string')e.who=x.who.slice(0,8);return Object.keys(e).length?e:null}
 function giftPanel(f){
  const items=IT.map((d,i)=>i).filter(i=>(s.inv[i]||0)>0&&IT[i].c!=='lim');
  $('giftBox').hidden=false;
  $('giftBox').innerHTML=`<h2>${esc(f.name)}にプレゼント</h2><p class="sub" style="margin-top:-4px">送ったものは自分の持ち物から減るよ。相手が次に開いたときに届く。</p>
   <div class="row">${[50,100,300,1000].map(v=>`<button data-gc="${v}" ${s.coins<v?'disabled':''}>${v}コイン</button>`).join('')}</div>
-  <div class="items" style="margin-top:8px">${items.map(i=>`<button data-gi="${i}"><canvas class="thumb" data-th="${i}"></canvas>${IT[i].n}<br>×${s.inv[i]}</button>`).join('')||'<p class="sub" style="grid-column:1/-1;margin:0">送れる家具がないよ（しまってある家具だけ送れる）</p>'}</div>
+  <div class="items" style="margin-top:8px">${items.map(i=>`<button data-gi="${i}"><canvas class="thumb" data-th="${i}" data-ext="1"></canvas>${IT[i].n}${IT[i].art==='plush'?`<br><small>${esc(plushWho(i))}のすがた</small>`:''}<br>×${s.inv[i]}</button>`).join('')||'<p class="sub" style="grid-column:1/-1;margin:0">送れる家具がないよ（しまってある家具だけ送れる）</p>'}</div>
   <div class="row"><button id="giftClose" style="flex:1">とじる</button></div>`;
- $('giftBox').querySelectorAll('[data-th]').forEach(c=>thumb(+c.dataset.th,c));
+ $('giftBox').querySelectorAll('[data-th]').forEach(c=>{const i=+c.dataset.th,x=peekC(i);if(x&&x.art){const r=itemRows(i,x);c.width=r[0].length;c.height=r.length;spr(c.getContext('2d'),r,0,0)}else thumb(i,c)});
  $('giftClose').onclick=()=>$('giftBox').hidden=true;
  const send=g=>{const k=keyOf();R(`pets/${f.id}/gifts/${k}`).set(Object.assign({from:s.uid,name:s.pet?s.pet.name:'ともだち',t:Date.now()},g)).then(()=>toast(`${f.name}にプレゼントを送った！`)).catch(()=>toast('送れなかった…'))};
  $('giftBox').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>{const v=+b.dataset.gc;ask(`${f.name}に${v}コイン送る？`,()=>{if(!pay(v))return;save();ui();send({kind:'coin',v});giftPanel(f)})});
- $('giftBox').querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.gi;ask(`${f.name}に「${IT[i].n}」を送る？`,()=>{if(!(s.inv[i]>0))return;s.inv[i]--;takeC(i);save();send({kind:'item',i});giftPanel(f)})});
+ $('giftBox').querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.gi;ask(`${f.name}に「${IT[i].n}」を送る？${IT[i].art==='plush'?'\n（'+plushWho(i)+'のすがたのまま届くよ）':''}`,()=>{if(!(s.inv[i]>0))return;s.inv[i]--;const x=takeC(i),g={kind:'item',i},e={};
+  if(x&&typeof x==='object'){if(x.c!=null)e.c=x.c;if(x.art)e.art=x.art}else if(x!=null)e.c=x;
+  if(IT[i].art==='plush'&&!e.art&&s.pet){e.art=s.pet.spr;e.who=s.pet.name}else if(x&&x.who)e.who=x.who;
+  if(Object.keys(e).length)g.x=e;save();send(g);giftPanel(f)})});
 }
 function bindVisit(f){
  const box=$('visitAct');if(!box)return;box.innerHTML=visitActions(f);
