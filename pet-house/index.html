@@ -479,6 +479,10 @@ let s=null,tab='home',visit=null,guests=[],msgT=0,me=null;
 function newRoom(){return{wc:1,wp:2,fc:0,fp:1,items:[]}}
 function fresh(){const r=newRoom();r.items=[{i:6,x:3,y:1},{i:4,x:1,y:10},{i:9,x:9,y:12},{i:0,x:20,y:8},{i:1,x:6,y:8}];
  return{coins:200,inv:{},rooms:[r],cur:0,pet:null,album:[],eggs:0,friends:[],vlog:{},awards:{},best:{puppu:0,order:0,sort:0},last:Date.now()}}
+// トイレがあると、うんちはトイレにする（3こまで。いっぱいになると床に…）
+const TOILET=37;let toiletFX=0;
+const hasToilet=()=>!!(s&&s.rooms[0]&&s.rooms[0].items.some(it=>it.i===TOILET));
+function flushToilet(p){if(!p||!p.tp)return false;p.tp=0;snd(300,.15);setTimeout(()=>snd(220,.2),120);say('ジャー！トイレを流したよ');addXp(1);save();ui();return true}
 function newPet(name,spr){const n=Date.now();return{name,spr,born:n,lv:1,xp:0,hunger:80,mood:80,energy:90,poops:[],poopT:40,sick:false,doses:0,sickT:0,neglect:0,sleeping:false,egg:false,dead:false,best:{puppu:0,order:0,sort:0},pers:PERS_K[Math.random()*PERS_K.length|0]}}
 function save(){if(!s)return;try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}if(typeof publish==='function')publish();}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
@@ -526,6 +530,7 @@ function drawRoom(c,room,pets,t,ex){
  const ds=[];
  room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2,rw=itemRows(it.i,it),oy=d.sm?(fh(it.i)*4-d.s.length)*2:0;if(d.f)return spr(c,rw,it.x*8,it.y*8,false,2);
   const sf=onSurf(room,it),b=sf?sf.y*8+IT[sf.i].s.length*2+.5:it.y*8+h+oy;ds.push({b,f:()=>spr(c,rw,it.x*8,it.y*8+oy,false,2)})});
+ if(ex.tp){const tl=room.items.find(it=>it.i===TOILET);if(tl){const n=Math.min(3,ex.tp),bx=tl.x*8+12,by=tl.y*8+13;ds.push({b:tl.y*8+IT[TOILET].s.length*2+.6,f:()=>{for(let k=0;k<n;k++)spr(c,SP.POOP,bx-3+(k-(n-1)/2)*5,by-(k===1?1:0),false,1);if(n>=3){c.fillStyle='#e8453c';c.fillRect(bx+6,tl.y*8-4,2,5);c.fillRect(bx+6,tl.y*8+2,2,2)}}})}}
  (ex.poops||[]).forEach(p=>ds.push({b:p.y+10,f:()=>spr(c,SP.POOP,p.x,p.y,false,2)}));
  if(ex.ball)ds.push({b:ex.ball.y+8,f:()=>spr(c,SP.BALL,Math.round(ex.ball.x),Math.round(ex.ball.y),false,2)});
  pets.forEach(p=>ds.push({b:p.y+32,f:()=>{
@@ -558,7 +563,7 @@ function step(dt){
  const p=s&&s.pet;if(!p||p.dead)return;
  if(p.sleeping){p.energy+=3*dt;p.hunger-=.3*dt;if(p.energy>=100){p.energy=100;p.sleeping=false;say('おはよう！')}}
  else{const ps=persOf(p);p.hunger-=.6*(ps.h||1)*dt;p.mood-=(p.sick?1.2:.5)*(ps.m||1)*dt;p.energy-=.4*(ps.e||1)*dt;if(ps.solo&&Math.random()<.002*dt){p.mood=clamp(p.mood+6);if(me)me.heart=900}if(p.energy<=0){p.energy=0;p.sleeping=true}
-  p.poopT-=dt;if(p.poopT<=0){if(p.poops.length<4)p.poops.push({x:8+Math.random()*168|0,y:64+Math.random()*44|0});p.poopT=40+Math.random()*30}}
+  p.poopT-=dt;if(p.poopT<=0){if(hasToilet()&&(p.tp||0)<3){p.tp=(p.tp||0)+1;if(me&&s.cur===0&&!visit){toiletFX=1500;say(p.tp>=3?`${p.name}がトイレでうんちしたよ。トイレがいっぱい！タップして流してね`:`${p.name}がトイレでうんちしたよ`)}}else if(p.poops.length<4)p.poops.push({x:8+Math.random()*168|0,y:64+Math.random()*44|0});p.poopT=40+Math.random()*30}}
  p.hunger=clamp(p.hunger);p.mood=clamp(p.mood);p.energy=clamp(p.energy);
  if(p.poops.length>=2&&!p.sick){p.sickT+=dt;if(p.sickT>30){p.sick=true;p.doses=2;p.sickT=0;say('ぐあいが悪そう…おくすりをあげて')}}
  if(p.hunger<=0){p.neglect+=dt;if(p.neglect>720&&!p.sick){p.sick=true;p.doses=2}}else p.neglect=0;
@@ -599,7 +604,7 @@ const act={
  meal(p){if(p.hunger>=95)return say('おなかいっぱいだって');if(!pay(5))return;p.hunger=clamp(p.hunger+30);p.mood=clamp(p.mood+(persOf(p).meal||0));me.food=2000;me.foodK='RICE';addXp(3);say('もぐもぐ、おいしい！')},
  snack(p){if(p.hunger>=98)return say('いらないみたい');if(!pay(15))return;p.hunger=clamp(p.hunger+8);p.mood=clamp(p.mood+15);me.food=2000;me.foodK='CAKE';me.heart=1500;addXp(3);say('あまーい！')},
  play(p){if(p.energy<10)return say('つかれてて遊べない…');ball={x:me.x+40,y:me.y+20,vx:(Math.random()<.5?-1:1)*.07,vy:(Math.random()-.5)*.05,n:0};p.mood=clamp(p.mood+25);p.energy=clamp(p.energy-8);addXp(5);say('ボールで遊ぼう！')},
- bath(p){if(!p.poops.length)return say('部屋はきれいだよ');p.poops=[];p.sickT=0;me.heart=1200;addXp(3);say('ぴかぴかになった！')},
+ bath(p){if(!p.poops.length){if(flushToilet(p))return;return say('部屋はきれいだよ')}if(p.tp){p.tp=0}p.poops=[];p.sickT=0;me.heart=1200;addXp(3);say('ぴかぴかになった！')},
  sleep(p){if(p.sleeping){p.sleeping=false;if(p.energy<50)p.mood=clamp(p.mood-8);return say('おはよう…まだねむそう')}if(p.energy>75)return say('まだねむくないよ');p.sleeping=true;say('おやすみ…')},
  med(p){if(!p.sick)return say('げんきだからいらないよ');if(!pay(20))return;p.doses--;addXp(3);if(p.doses<=0){p.sick=false;p.neglect=Math.min(p.neglect,700);say('なおった！')}else say('にがい…あと1回！')}
 };
@@ -610,6 +615,7 @@ cv.addEventListener('click',e=>{
  const q=pos(e);
  if(tab==='deco'&&!visit){if(skipClick)return;return deco(q)}
  const p=s&&s.pet;if(!me||!p||p.dead)return;
+ if(!visit&&s.cur===0&&p.tp){const tl=curR().items.find(it=>it.i===TOILET);if(tl&&q.x>=tl.x*8&&q.x<tl.x*8+fw(TOILET)*8&&q.y>=tl.y*8&&q.y<tl.y*8+fh(TOILET)*8){flushToilet(p);return}}
  if(q.x>=me.x&&q.x<=me.x+32&&q.y>=me.y&&q.y<=me.y+34&&Date.now()-lastPet>1500){lastPet=Date.now();me.heart=1200;if(!p.sleeping){p.mood=clamp(p.mood+3*(persOf(p).pet||1));addXp(1);say(p.name+'はうれしそう！')}save();ui()}
 });
 function wander(p,dt){
@@ -626,7 +632,7 @@ function loop(t){
  if(!$('mg').hidden){requestAnimationFrame(loop);return}
  let pets=[],ex={};const room=curRoom(),p=s&&s.pet;
  if(visit){if(visit.ri===0)pets.push(visit.pet);if(me&&p&&!p.dead&&visit.ri===0){me.st=stageOf(p);pets.push(me)}}
- else if(s){if(me&&p&&!p.dead&&s.cur===0){me.sleeping=p.sleeping;me.sick=p.sick;me.st=stageOf(p);pets.push(me);ex.poops=p.poops;ex.dark=p.sleeping}if(s.cur===0)pets.push(...guests.map(g=>g.pet));ex.grid=tab==='deco'}
+ else if(s){if(me&&p&&!p.dead&&s.cur===0){me.sleeping=p.sleeping;me.sick=p.sick;me.st=stageOf(p);pets.push(me);ex.poops=p.poops;ex.tp=p.tp||0;ex.dark=p.sleeping}if(s.cur===0)pets.push(...guests.map(g=>g.pet));ex.grid=tab==='deco'}
  if(ball&&me){ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<2||ball.x>RW-18)ball.vx*=-1;if(ball.y<52||ball.y>RH-10)ball.vy*=-1;ball.x=Math.max(2,Math.min(RW-18,ball.x));ball.y=Math.max(52,Math.min(RH-10,ball.y));
   me.target={x:ball.x-12,y:ball.y-24};if(Math.hypot(me.x-me.target.x,me.y-me.target.y)<4){ball.n++;me.heart=600;ball.vx=(Math.random()<.5?-1:1)*(.06+Math.random()*.05);ball.vy=(Math.random()-.5)*.07;if(ball.n>=4){ball=null;me.target=null;me.heart=1500;say('たのしかった！')}}}
  ex.ball=ball;
@@ -1261,7 +1267,7 @@ $('startB').onclick=()=>setTab('chara');
 $('resetB').onclick=()=>ask('ペット・コイン・家具・ともだち帳がぜんぶ消えます。いい？',()=>{try{localStorage.removeItem(KEY)}catch(e){}s=fresh();me=null;guests=[];leaveVisit();save();setTab('home');say('新しくはじめよう！')});
 addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 let tick=0,ready=false;setInterval(()=>{if(!s||!ready)return;if(++tick%60===0)publish(true);const n=Date.now(),p=s.pet;step((n-s.last)/60000);s.last=n;if(p&&!p.dead)checkAwards();save();if($('mg').hidden)ui();
- if(msgT&&n>msgT&&!visit&&p){$('msg').textContent=p.dead?'':p.sleeping?'Zzz…':p.sick?'ぐあいが悪そう…':p.hunger<30?'おなかすいた…':p.mood<30?'かまってほしそう':p.poops.length?'うんちが落ちてる':'';msgT=0}},1000);
+ if(msgT&&n>msgT&&!visit&&p){$('msg').textContent=p.dead?'':p.sleeping?'Zzz…':p.sick?'ぐあいが悪そう…':p.hunger<30?'おなかすいた…':p.mood<30?'かまってほしそう':p.poops.length?'うんちが落ちてる':(p.tp>=3?'トイレがいっぱい！タップして流してね':'');msgT=0}},1000);
 // 起動
 // ホーム画面から開いたアプリは、Safariとは保存場所が別なので、引っこしで連れてくる
 function appWelcome(){const box=$('evo');box.hidden=false;
