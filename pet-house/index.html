@@ -181,7 +181,7 @@ html,body,button{touch-action:manipulation}
 .selact button.on{background:#ffe066;color:#2b2236}.selact{max-height:252px;overflow:auto}
 .selact button{min-height:38px;font-size:13px;padding:2px 6px}
 .artcard{width:min(380px,100%)}
-#artCv{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border:3px solid var(--line);border-radius:8px;touch-action:none;background:#fff;margin:6px 0}
+#artCv{width:100%;height:auto;image-rendering:pixelated;border:3px solid var(--line);border-radius:8px;touch-action:none;background:#fff;margin:6px 0}
 .arttools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.arttools button{min-height:38px;font-size:13px;padding:2px}.arttools button.on{background:#ffe066;color:#2b2236}
 .artpal{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}.artpal button{-webkit-tap-highlight-color:transparent;aspect-ratio:1;min-height:0;padding:0;border-radius:8px}.artpal button.psel{outline:3px solid var(--acc);outline-offset:2px}
 </style>
@@ -197,7 +197,8 @@ html,body,button{touch-action:manipulation}
  <div class="panel" id="giftBox" hidden></div>
  <div class="evo" id="evo" hidden></div>
  <div class="evo" id="artEd" hidden><div class="evocard artcard">
-  <div class="evot" style="font-size:20px">🖌 じぶんの絵をかく</div>
+  <div class="evot" style="font-size:20px" id="artTitle">🖌 じぶんの絵をかく</div>
+  <p class="sub" id="artNote" hidden style="margin:2px 0 0;font-size:12px">まわりのうすい色は、となりのカーペット。つなげて大きな絵にできるよ。「けす」で透明（床が見える）になるよ。</p>
   <canvas id="artCv" width="320" height="240"></canvas>
   <div class="arttools"><button data-at="pen">✏️ ペン</button><button data-at="fill">🪣 ぬる</button><button data-at="erase">🧽 けす</button><button id="artUndo">↩ もどす</button></div>
   <div class="artpal" id="artPal"></div>
@@ -258,12 +259,12 @@ html,body,button{touch-action:manipulation}
    <div class="selhead">えらんでいる家具：<b id="selName" style="font-weight:400"></b><div class="sub" id="selHint" hidden style="font-size:12px">部屋の家具をタップすると、足したり外したりできるよ</div></div>
    <div class="selgrid">
     <div class="dpad"><span></span><button data-mv="0,-1" aria-label="上">▲</button><span></span><button data-mv="-1,0" aria-label="左">◀</button><button class="pri" data-sd="done">できた</button><button data-mv="1,0" aria-label="右">▶</button><span></span><button data-mv="0,1" aria-label="下">▼</button><span></span></div>
-    <div class="selact"><button data-sd="art" id="selArt" hidden>🖌 絵をかく</button><button data-sd="plush" id="selPlush" hidden>🔄 今のキャラの見た目にする</button><button data-sd="color" id="selColor">🎨 色をかえる</button><button data-sd="multi" id="selMulti">☐ 複数えらぶ</button><button data-sd="all" id="selAll" hidden>ぜんぶえらぶ</button><button data-sd="front">前に出す</button><button data-sd="back">後ろにする</button><button data-sd="stash">しまう</button></div>
+    <div class="selact"><button data-sd="art" id="selArt" hidden>🖌 絵をかく</button><button data-sd="next" id="selNext" hidden>➕ となりにもう1まい</button><button data-sd="plush" id="selPlush" hidden>🔄 今のキャラの見た目にする</button><button data-sd="color" id="selColor">🎨 色をかえる</button><button data-sd="multi" id="selMulti">☐ 複数えらぶ</button><button data-sd="all" id="selAll" hidden>ぜんぶえらぶ</button><button data-sd="front">前に出す</button><button data-sd="back">後ろにする</button><button data-sd="stash">しまう</button></div>
    </div>
   </div>
   <div class="panel">
    <h2>家具をおく</h2>
-   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">下の家具をタップすると置けるよ。</b>あとは十字ボタンで動かしてね。<br>部屋の家具をタップすると、えらび直せるよ。<br>🖼「じぶんの絵」は、えらんで「絵をかく」で好きな絵をかざれるよ。🧸「じぶんのぬいぐるみ」は、置いたときのキャラの見た目になるよ。<br>📚 トロフィーなどの小物は、机や棚をタップすると、その上にのせられるよ。</p>
+   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">下の家具をタップすると置けるよ。</b>あとは十字ボタンで動かしてね。<br>部屋の家具をタップすると、えらび直せるよ。<br>🧶「じぶんのカーペット」は好きな絵をかいて床にしけるよ。ならべてつなげると大きな絵になる！<br>🖼「じぶんの絵」は、えらんで「絵をかく」で好きな絵をかざれるよ。🧸「じぶんのぬいぐるみ」は、置いたときのキャラの見た目になるよ。<br>📚 トロフィーなどの小物は、机や棚をタップすると、その上にのせられるよ。</p>
    <div class="items" id="items"></div>
   </div>
   <div class="panel" id="colorBox" hidden></div>
@@ -390,17 +391,20 @@ const RW=192,RH=120,WALLH=48,COLS=24,ROWS=15;
 // 家具：名前, 絵, 値段, 種類, ひらたい(ペットの下に描く), 限定の条件
 // ---------- 家具の色かえ ----------
 // 色をかえられる家具：番号 → ぬりかえる色
-const RECOLOR={43:'a',47:'d',48:'d',49:'e',40:'2',32:'c',35:'e',1:'6',2:'e',4:'c',9:'c',11:'4',12:'c',13:'c',14:'4',17:'4',18:'4',24:'c'};
+const RECOLOR={50:'b',51:'9',52:'c',43:'a',47:'d',48:'d',49:'e',40:'2',32:'c',35:'e',1:'6',2:'e',4:'c',9:'c',11:'4',12:'c',13:'c',14:'4',17:'4',18:'4',24:'c'};
 const ICOL=['4','5','6','7','8','9','a','b','c','2','3','e'],ICOL_N=['あか','オレンジ','きいろ','みどり','あおみどり','みずいろ','あお','むらさき','ピンク','しろ','はいいろ','ちゃいろ'];
 const colorCost=i=>IT[i].c==='castle'?500:50;
 const rowsCache={};
 const ART_W=16,ART_H=12;
+const ART_SZ={frame:[16,12],carpet:[16,16],plush:[32,32]};
+const artLen=i=>{const z=ART_SZ[IT[i]&&IT[i].art];return z?z[0]*z[1]:0};
 // 32×32 のキャラを 16×16 にちぢめる（2×2 のなかで多い色）
 function shrink(spr32){let o='';for(let y=0;y<32;y+=2)for(let x=0;x<32;x+=2){const cs=[spr32[y*32+x],spr32[y*32+x+1],spr32[(y+1)*32+x],spr32[(y+1)*32+x+1]].filter(c=>c&&c!=='0');
  if(cs.length<2){o+='0';continue}const n={};cs.forEach(c=>n[c]=(n[c]||0)+1+(c==='1'?.5:0));o+=Object.keys(n).sort((a,b)=>n[b]-n[a])[0]}return o}
 const artCache={};
 function artRows(i,c,art){const d=IT[i],key=i+'|'+c+'|'+art;if(artCache[key])return artCache[key];let r;
  if(d.art==='frame'&&art&&art.length===ART_W*ART_H){const b=c!=null&&ICOL[c]?ICOL[c]:'e';r=[b.repeat(ART_W+2)];for(let y=0;y<ART_H;y++)r.push(b+art.slice(y*ART_W,y*ART_W+ART_W).replace(/0/g,'2')+b);r.push(b.repeat(ART_W+2))}
+ else if(d.art==='carpet'&&art&&art.length===256){r=[];for(let y=0;y<16;y++)r.push(art.slice(y*16,y*16+16).replace(/0/g,'.'))}
  else if(d.art==='plush'&&art&&art.length===1024){const t=shrink(art);r=[];for(let y=0;y<16;y++)r.push(t.slice(y*16,y*16+16).replace(/0/g,'.'))}
  else r=null;const keys=Object.keys(artCache);if(keys.length>200)delete artCache[keys[0]];return artCache[key]=r}
 function itemRows(i,x){let c=x,art=null;if(x&&typeof x==='object'){c=x.c;art=x.art}if(art){const r=artRows(i,c,art);if(r)return r}
@@ -456,7 +460,11 @@ const IT=[
 {n:'せんたくき',p:350,c:'base',top:[0],s:["333333333333", "322222221413", "333333333333", "322222222223", "322233332223", "322399993223", "323999999323", "323999229323", "322399993223", "322233332223", "322222222223", "322222222223", "333333333333", ".3........3."]},
 {n:'しきり（たて）',p:80,c:'base',s:["eeeeeeee", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "edddddde", "eeeeeeee"]},
 {n:'しきり（よこ）',p:80,c:'base',s:["dddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeeeeeee", "dddddddddddddddddddddddd", "dddddddddddddddddddddddd", "dddddddddddddddddddddddd", "dddddddddddddddddddddddd", "dddddddddddddddddddddddd", "eeeeeeeeeeeeeeeeeeeeeeee"]},
-{n:'ドア',p:200,c:'base',s:["ffffffffffff", "feeeeeeeeeef", "feffffffffef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "feffffffffef", "feeeeeeeeeef", "feeeeeeee6ef", "feeeeeee66ef", "feeeeeeeeeef", "feffffffffef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "feffffffffef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "ffffffffffff"]}
+{n:'ドア',p:200,c:'base',s:["ffffffffffff", "feeeeeeeeeef", "feffffffffef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "feffffffffef", "feeeeeeeeeef", "feeeeeeee6ef", "feeeeeee66ef", "feeeeeeeeeef", "feffffffffef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "fefeeeeeefef", "feffffffffef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "feeeeeeeeeef", "ffffffffffff"]},
+{n:'大きいラグ',p:350,c:'base',f:1,s:["4444444444444444444444444444444444444444", "4646464646464646464646464646464646464644", "4444444444444444444444444444444444444464", "464bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb444", "444bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb464", "464bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb444", "444bbbbbbbbbbbbbbb6666bbbbbbbbbbbbbbb464", "464bbbbbbbbbbbbb66bbbb66bbbbbbbbbbbbb444", "444bbbbbbbbbbb66bbbbbbbb66bbbbbbbbbbb464", "464bbbbbbbbb66bbbbbbbbbbbb66bbbbbbbbb444", "444bbbbbbbbb66bbbbbbbbbbbb66bbbbbbbbb464", "464bbbbbbbbbbb66bbbbbbbb66bbbbbbbbbbb444", "444bbbbbbbbbbbbb66bbbb66bbbbbbbbbbbbb464", "464bbbbbbbbbbbbbbb6666bbbbbbbbbbbbbbb444", "444bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb464", "464bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb444", "444bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb464", "4644444444444444444444444444444444444444", "4464646464646464646464646464646464646464", "4444444444444444444444444444444444444444"]},
+{n:'まるいラグ',p:250,c:'base',f:1,s:[".........2222222222.........", "......2222299999922222......", "....22299999999999999222....", "..222999922222222229999222..", ".22299922999999999922999222.", ".22999229999999999992299922.", "2299922999999999999992299922", "2299929999999999999999299922", "2299929999999999999999299922", "2299922999999999999992299922", ".22999229999999999992299922.", ".22299922999999999922999222.", "..222999922222222229999222..", "....22299999999999999222....", "......2222299999922222......", ".........2222222222........."]},
+{n:'しましまラグ',p:250,c:'base',f:1,s:["cccccccccccccccccccccccccccccccc", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccc2222cccc2222cccc2222cccc222c", "cccccccccccccccccccccccccccccccc"]},
+{n:'じぶんのカーペット',p:150,c:'base',f:1,art:'carpet',s:["2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222", "2222222222222222"]}
 ];
 const LIM={7:19,30:20,100:21};
 const SP={RICE:["...11...","..1221..",".122221.",".122221.","12222221","11111111","11111111"],CAKE:["...4....","...6....",".222222.",".2c2c22.",".cccccc.",".222222.",".eeeeee."],
@@ -741,26 +749,43 @@ function colorPanel(it){const box=$('colorBox'),i=it.i,d=IT[i];
    const apply=()=>{if(k<0)delete it.c;else it.c=k;save();snd(660,.08);colorPanel(it);say(k<0?'もとの色にもどしたよ':`「${d.n}」を${ICOL_N[k]}にしたよ！`)};
    if(k<0)return apply();ask(`「${d.n}」を${ICOL_N[k]}にする？（${cost}コイン）`,()=>{if(!pay(cost))return;apply()})}});
  $('colorClose').onclick=()=>box.hidden=true;box.scrollIntoView({block:'nearest',behavior:'smooth'})}
-// ---- じぶんの絵をかく ----
-let artIt=null,artD='',artCol='1',artTool='pen',artHist=[];
-function openArt(it){artIt=it;artD=it.art&&it.art.length===ART_W*ART_H?it.art:'2'.repeat(ART_W*ART_H);artHist=[];$('artEd').hidden=false;
+// ---- じぶんの絵・カーペットをかく ----
+let artIt=null,artD='',artCol='1',artTool='pen',artHist=[],aw=16,ah=12,am=0,anb={},aBlank='2',aCell=20;
+function carpetAt(x,y){return curR().items.find(o=>o.i===artIt.i&&o!==artIt&&o.x===x&&o.y===y)}
+function openArt(it){artIt=it;const z=ART_SZ[IT[it.i].art];aw=z[0];ah=z[1];const car=IT[it.i].art==='carpet';aBlank=car?'0':'2';
+ artD=it.art&&it.art.length===aw*ah?it.art:aBlank.repeat(aw*ah);artHist=[];
+ am=car?3:0;const fw0=fw(it.i),fh0=fh(it.i);anb=car?{l:carpetAt(it.x-fw0,it.y),r:carpetAt(it.x+fw0,it.y),u:carpetAt(it.x,it.y-fh0),d:carpetAt(it.x,it.y+fh0)}:{};
+ const c=$('artCv');aCell=Math.floor(320/(aw+am*2));c.width=aCell*(aw+am*2);c.height=aCell*(ah+am*2);c.style.aspectRatio=`${aw+am*2}/${ah+am*2}`;
+ $('artTitle').textContent=car?'🧶 じぶんのカーペットをかく':'🖌 じぶんの絵をかく';$('artNote').hidden=!car;$('artSave').textContent=car?'しく':'かざる';
+ $('artEd').hidden=false;
  $('artPal').innerHTML=PAL.map((c,k)=>k===0?'':`<button data-ac="${k.toString(16)}" style="background:${c}!important;filter:none;opacity:1" class="${artCol===k.toString(16)?'psel':''}" aria-label="色${k}"></button>`).join('');
  $('artPal').querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{artCol=b.dataset.ac;if(artTool==='erase')setArtTool('pen');$('artPal').querySelectorAll('[data-ac]').forEach(x=>x.classList.toggle('psel',x===b))});
  setArtTool('pen');drawArt()}
 function setArtTool(t){artTool=t;document.querySelectorAll('#artEd [data-at]').forEach(b=>b.classList.toggle('on',b.dataset.at===t))}
-function drawArt(){const c=$('artCv'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);for(let k=0;k<artD.length;k++){x.fillStyle=PAL[parseInt(artD[k],16)]||'#fff';x.fillRect((k%ART_W)*20,Math.floor(k/ART_W)*20,20,20)}
- x.strokeStyle='rgba(0,0,0,.08)';for(let i=1;i<ART_W;i++){x.beginPath();x.moveTo(i*20,0);x.lineTo(i*20,ART_H*20);x.stroke()}for(let i=1;i<ART_H;i++){x.beginPath();x.moveTo(0,i*20);x.lineTo(ART_W*20,i*20);x.stroke()}}
-function artAt(e){const c=$('artCv'),r=c.getBoundingClientRect(),gx=Math.floor((e.clientX-r.left)/r.width*ART_W),gy=Math.floor((e.clientY-r.top)/r.height*ART_H);if(gx<0||gy<0||gx>=ART_W||gy>=ART_H)return;
- const k=gy*ART_W+gx,col=artTool==='erase'?'2':artCol;
- if(artTool==='fill'){const from=artD[k];if(from===col)return;const a=artD.split(''),st=[k];while(st.length){const p=st.pop();if(a[p]!==from)continue;a[p]=col;const px=p%ART_W,py=Math.floor(p/ART_W);if(px>0)st.push(p-1);if(px<ART_W-1)st.push(p+1);if(py>0)st.push(p-ART_W);if(py<ART_H-1)st.push(p+ART_W)}artD=a.join('')}
+function nbPix(cx,cy){const x=cx-am,y=cy-am;let o=null,px,py;
+ if(x<0&&y>=0&&y<ah){o=anb.l;px=aw+x;py=y}else if(x>=aw&&y>=0&&y<ah){o=anb.r;px=x-aw;py=y}else if(y<0&&x>=0&&x<aw){o=anb.u;px=x;py=ah+y}else if(y>=ah&&x>=0&&x<aw){o=anb.d;px=x;py=y-ah}
+ if(!o||!o.art)return null;return o.art[py*aw+px]}
+function drawArt(){const c=$('artCv'),x=c.getContext('2d'),C=aCell,TW=aw+am*2,TH=ah+am*2;x.clearRect(0,0,c.width,c.height);
+ for(let cy=0;cy<TH;cy++)for(let cx=0;cx<TW;cx++){const inn=cx>=am&&cx<am+aw&&cy>=am&&cy<am+ah;let ch=inn?artD[(cy-am)*aw+(cx-am)]:nbPix(cx,cy);
+  if(!inn){x.fillStyle='#efe6d4';x.fillRect(cx*C,cy*C,C,C);if(ch&&ch!=='0'){x.globalAlpha=.45;x.fillStyle=PAL[parseInt(ch,16)];x.fillRect(cx*C,cy*C,C,C);x.globalAlpha=1}continue}
+  if(ch==='0'){x.fillStyle=((cx+cy)%2)?'#f4eee2':'#e6dccb'}else x.fillStyle=PAL[parseInt(ch,16)]||'#fff';x.fillRect(cx*C,cy*C,C,C)}
+ x.strokeStyle='rgba(0,0,0,.08)';for(let i=1;i<aw;i++){x.beginPath();x.moveTo((am+i)*C,am*C);x.lineTo((am+i)*C,(am+ah)*C);x.stroke()}for(let i=1;i<ah;i++){x.beginPath();x.moveTo(am*C,(am+i)*C);x.lineTo((am+aw)*C,(am+i)*C);x.stroke()}
+ if(am){x.strokeStyle='#ff5a4e';x.lineWidth=2;x.strokeRect(am*C,am*C,aw*C,ah*C);x.lineWidth=1}}
+function artAt(e){const c=$('artCv'),r=c.getBoundingClientRect(),gx=Math.floor((e.clientX-r.left)/r.width*(aw+am*2))-am,gy=Math.floor((e.clientY-r.top)/r.height*(ah+am*2))-am;if(gx<0||gy<0||gx>=aw||gy>=ah)return;
+ const k=gy*aw+gx,col=artTool==='erase'?aBlank:artCol;
+ if(artTool==='fill'){const from=artD[k];if(from===col)return;const a=artD.split(''),st=[k];while(st.length){const p=st.pop();if(a[p]!==from)continue;a[p]=col;const px=p%aw,py=Math.floor(p/aw);if(px>0)st.push(p-1);if(px<aw-1)st.push(p+1);if(py>0)st.push(p-aw);if(py<ah-1)st.push(p+aw)}artD=a.join('')}
  else{if(artD[k]===col)return;artD=artD.slice(0,k)+col+artD.slice(k+1)}drawArt()}
 {let down=false;const c=$('artCv');c.addEventListener('pointerdown',e=>{e.preventDefault();artHist.push(artD);if(artHist.length>40)artHist.shift();down=artTool!=='fill';artAt(e);try{c.setPointerCapture(e.pointerId)}catch(_){}});
  c.addEventListener('pointermove',e=>{if(down)artAt(e)});['pointerup','pointercancel'].forEach(ev=>c.addEventListener(ev,()=>down=false))}
 document.querySelectorAll('#artEd [data-at]').forEach(b=>b.onclick=()=>setArtTool(b.dataset.at));
 $('artUndo').onclick=()=>{if(artHist.length){artD=artHist.pop();drawArt()}};
-$('artClear').onclick=()=>{artHist.push(artD);artD='2'.repeat(ART_W*ART_H);drawArt()};
+$('artClear').onclick=()=>{artHist.push(artD);artD=aBlank.repeat(aw*ah);drawArt()};
 $('artCancel').onclick=()=>{$('artEd').hidden=true;artIt=null};
-$('artSave').onclick=()=>{if(artIt){artIt.art=artD;save();say('絵をかざったよ！')}$('artEd').hidden=true;artIt=null};
+$('artSave').onclick=()=>{if(artIt){artIt.art=artD;save();say(IT[artIt.i].art==='carpet'?'カーペットをしいたよ！':'絵をかざったよ！')}$('artEd').hidden=true;artIt=null};
+// となりにもう1まい（カーペットをつなげる）
+function addNext(){if(!selOK())return;const R=curR(),i=sel.i,w=fw(i),h=fh(i);if(!(s.inv[i]>0))return say(`「${IT[i].n}」をもう1まい買ってね（ショップ）`);if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
+ const tries=[[sel.x+w,sel.y],[sel.x,sel.y+h],[sel.x-w,sel.y],[sel.x,sel.y-h]];const free=([x,y])=>x>=0&&y>=0&&x+w<=COLS&&y+h<=ROWS&&!R.items.some(o=>o.i===i&&o.x===x&&o.y===y);
+ const p=tries.find(free);if(!p)return say('となりに置ける場所がないよ');const it=withC({i,x:p[0],y:p[1]},takeC(i));R.items.push(it);s.inv[i]--;sel=it;extra=[];save();itemsUI();snd(523,.06);say('となりにしいたよ。「絵をかく」で続きをかいてね')}
 // しまった家具の色をおぼえておく（つぎに置くときに使う）
 const extOf=it=>{if(!it||(it.c==null&&!it.art))return null;const o={c:it.c,art:it.art};if(it.who)o.who=it.who;return o};
 function stash(it){s.inv[it.i]=(s.inv[it.i]||0)+1;const x=extOf(it);if(x){(s.invc[it.i]=s.invc[it.i]||[]).push(x)}}
@@ -785,7 +810,7 @@ function placeNew(i){const R=curR();if(!(s.inv[i]>0))return;if(R.items.length>=3
  R.items.push(it);s.inv[i]--;sel=it;$('colorBox').hidden=true;save();itemsUI();snd(523,.06);say(`「${IT[i].n}」を置いたよ。十字ボタンで動かしてね`);$('roomWrap').scrollIntoView({block:'nearest',behavior:'smooth'})}
 function moveSel(dx,dy){if(!selOK())return;const G=group();G.forEach(it=>{dx=Math.max(-it.x,Math.min(COLS-fw(it.i)-it.x,dx));dy=Math.max(-it.y,Math.min(ROWS-fh(it.i)-it.y,dy))});if(!dx&&!dy)return;G.forEach(it=>{it.x+=dx;it.y+=dy});snd(880,.02);if(G.length===1)surfMsg(sel);save()}
 function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;extra=[];multi=false;box.hidden=true;return}box.hidden=false;const G=group(),one=G.length===1;
- $('selName').textContent=one?IT[sel.i].n:`${G.length}こ（${G.map(it=>IT[it.i].n).slice(0,3).join('、')}${G.length>3?'…':''}）`;$('selColor').hidden=!one||!RECOLOR[sel.i];$('selArt').hidden=!one||IT[sel.i].art!=='frame';$('selPlush').hidden=!one||IT[sel.i].art!=='plush';
+ $('selName').textContent=one?IT[sel.i].n:`${G.length}こ（${G.map(it=>IT[it.i].n).slice(0,3).join('、')}${G.length>3?'…':''}）`;$('selColor').hidden=!one||!RECOLOR[sel.i];$('selArt').hidden=!one||!['frame','carpet'].includes(IT[sel.i].art);$('selNext').hidden=!one||IT[sel.i].art!=='carpet';$('selPlush').hidden=!one||IT[sel.i].art!=='plush';
  $('selMulti').classList.toggle('on',multi);$('selMulti').textContent=multi?'☑ 複数えらぶ：ON':'☐ 複数えらぶ';$('selAll').hidden=!multi;$('selHint').hidden=!multi}
 function selDo(k){if(!selOK())return;const R=curR();
  const G=group();
@@ -798,6 +823,7 @@ function selDo(k){if(!selOK())return;const R=curR();
   return G.length>2?ask(`えらんだ${G.length}この家具をしまう？`,go):go()}
  if(k==='color')colorPanel(sel);
  if(k==='art')openArt(sel);
+ if(k==='next')addNext();
  if(k==='plush'){if(!s.pet||s.pet.dead)return say('キャラがいないよ');sel.art=s.pet.spr;sel.who=s.pet.name;save();say(`${s.pet.name}そっくりのぬいぐるみになったよ！`)}}
 {let rep=0,rept=0;const stop=()=>{clearTimeout(rept);clearInterval(rep)};
  document.querySelectorAll('#selBox [data-mv]').forEach(b=>{const [dx,dy]=b.dataset.mv.split(',').map(Number);
@@ -863,9 +889,9 @@ const encRoom=r=>[r.wc,r.wp,r.fc,r.fp].map(v=>v.toString(16)).join('')+r.items.m
 function decRoom(t){if(typeof t!=='string'||!/^[0-9a-f]{4}/.test(t))return null;const P=i=>parseInt(t[i],16),r={wc:P(0)%8,wp:P(1)%4,fc:P(2)%8,fp:P(3)%4,items:[]};
  let k=4;while(k+3<t.length+0&&r.items.length<30){const i=parseInt(t.slice(k,k+2),16),x=parseInt(t[k+2],36),y=parseInt(t[k+3],36);k+=4;let cc=null,art=null;
   if(/[G-R]/.test(t[k]||'')){cc=t.charCodeAt(k)-71;k++}
-  if(t[k]==='~'){const e=t.indexOf('_',k);if(e<0)break;art=unrle(t.slice(k+1,e));k=e+1;if(!/^[0-9a-f]+$/.test(art)||(art.length!==ART_W*ART_H&&art.length!==1024))art=null}
+  if(t[k]==='~'){const e=t.indexOf('_',k);if(e<0)break;art=unrle(t.slice(k+1,e));k=e+1;if(!/^[0-9a-f]+$/.test(art)||![192,256,1024].includes(art.length))art=null}
   if(isNaN(i)||isNaN(x)||isNaN(y))return null;
-  if(IT[i]){const it=withC({i,x:Math.min(x,COLS-fw(i)),y:Math.min(y,ROWS-fh(i))},cc);if(art&&IT[i].art)it.art=art;r.items.push(it)}}
+  if(IT[i]){const it=withC({i,x:Math.min(x,COLS-fw(i)),y:Math.min(y,ROWS-fh(i))},cc);if(art&&IT[i].art&&art.length===artLen(i))it.art=art;r.items.push(it)}}
  return r}
 function cardOf(){const p=s.pet;return 'p-'+toHex(p.name)+'-'+rle(p.spr)+'-'+p.lv.toString(36)+'-'+s.rooms.map(encRoom).join('-')}
 function parseCard(str){
@@ -999,7 +1025,7 @@ function visitActions(f){
 function plushWho(i){const x=peekC(i);return x&&x.who?x.who:(x&&x.art?'前に作った':(s.pet?s.pet.name:'じぶん'))}
 // 届いた家具の色・絵をたしかめて受けとる
 function cleanExt(i,x){if(!x||typeof x!=='object')return null;const e={};if(Number.isInteger(x.c)&&ICOL[x.c]!=null&&RECOLOR[i])e.c=x.c;
- const need=IT[i].art==='frame'?ART_W*ART_H:IT[i].art==='plush'?1024:0;if(need&&typeof x.art==='string'&&x.art.length===need&&/^[0-9a-f]+$/.test(x.art))e.art=x.art;
+ const need=artLen(i);if(need&&typeof x.art==='string'&&x.art.length===need&&/^[0-9a-f]+$/.test(x.art))e.art=x.art;
  if(e.art&&typeof x.who==='string')e.who=x.who.slice(0,8);return Object.keys(e).length?e:null}
 function giftPanel(f){
  const items=IT.map((d,i)=>i).filter(i=>(s.inv[i]||0)>0&&IT[i].c!=='lim');
