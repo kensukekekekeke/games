@@ -251,7 +251,7 @@ html,body,button{touch-action:manipulation}
   </div>
   <div class="panel">
    <h2>家具をおく</h2>
-   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">下の家具をタップすると置けるよ。</b>あとは十字ボタンで動かしてね。<br>部屋の家具をタップすると、えらび直せるよ。</p>
+   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">下の家具をタップすると置けるよ。</b>あとは十字ボタンで動かしてね。<br>部屋の家具をタップすると、えらび直せるよ。<br>📚 トロフィーなどの小物は、机や棚をタップすると、その上にのせられるよ。</p>
    <div class="items" id="items"></div>
   </div>
   <div class="panel" id="colorBox" hidden></div>
@@ -378,17 +378,17 @@ const RW=192,RH=120,WALLH=48,COLS=24,ROWS=15;
 // 家具：名前, 絵, 値段, 種類, ひらたい(ペットの下に描く), 限定の条件
 // ---------- 家具の色かえ ----------
 // 色をかえられる家具：番号 → ぬりかえる色
-const RECOLOR={1:'6',2:'e',4:'c',9:'c',11:'4',12:'c',13:'c',14:'4',17:'4',18:'4',24:'c'};
+const RECOLOR={32:'c',1:'6',2:'e',4:'c',9:'c',11:'4',12:'c',13:'c',14:'4',17:'4',18:'4',24:'c'};
 const ICOL=['4','5','6','7','8','9','a','b','c','2','3','e'],ICOL_N=['あか','オレンジ','きいろ','みどり','あおみどり','みずいろ','あお','むらさき','ピンク','しろ','はいいろ','ちゃいろ'];
 const colorCost=i=>IT[i].c==='castle'?500:50;
 const rowsCache={};
 function itemRows(i,c){const d=IT[i],k=RECOLOR[i];if(c==null||!k||ICOL[c]==null)return d.s;const key=i+'-'+c;
  return rowsCache[key]||(rowsCache[key]=d.s.map(r=>r.split(k).join(ICOL[c])))}
 const IT=[
-{n:'しょくぶつ',p:60,c:'base',s:["...77...",".7.77.7.",".777777.","..7777..","...77...","..eeee..","..eeee..","...ee..."]},
-{n:'ランプ',p:80,c:'base',s:["..6666..",".666666.","66666666","...ff...","...ff...","...ff...","..ffff..",".ffffff."]},
+{n:'しょくぶつ',sm:1,p:60,c:'base',s:["...77...",".7.77.7.",".777777.","..7777..","...77...","..eeee..","..eeee..","...ee..."]},
+{n:'ランプ',sm:1,p:80,c:'base',s:["..6666..",".666666.","66666666","...ff...","...ff...","...ff...","..ffff..",".ffffff."]},
 {n:'いす',p:60,c:'base',s:[".e......",".e......",".e......",".eeeeee.",".eeeeee.",".e....e.",".e....e.",".e....e."]},
-{n:'テーブル',p:150,c:'base',s:["eeeeeeeeeeeeeeee","ffffffffffffffff",".f............f.",".f............f.",".f............f.",".f............f.",".f............f.",".f............f."]},
+{n:'テーブル',top:[0],p:150,c:'base',s:["eeeeeeeeeeeeeeee","ffffffffffffffff",".f............f.",".f............f.",".f............f.",".f............f.",".f............f.",".f............f."]},
 {n:'ベッド',p:300,c:'base',s:["e...............","e22222..........","e22222cccccccccc","eccccccccccccccc","eccccccccccccccc","eeeeeeeeeeeeeeee","e..............e","e..............e"]},
 {n:'テレビ',p:300,c:'base',s:["..1..1..","...11...","11111111","19999991","19992991","19999991","11111111",".1....1."]},
 {n:'まど',p:120,c:'base',s:["ffffffff","f999f99f","f929f99f","ffffffff","f999f99f","f999f92f","ffffffff"]},
@@ -396,23 +396,30 @@ const IT=[
 {n:'とけい',p:80,c:'base',s:["..1111..",".122221.","12212221","12211121","12222221",".122221.","..1111.."]},
 {n:'ラグ',p:100,c:'base',f:1,s:["..cccccccccccc..",".cc4c4c4c4c4c4c.",".c4c4c4c4c4c4cc.","..cccccccccccc.."]},
 {n:'本だな',p:200,c:'base',s:["ffffffff","f4a7c56f","f4a7c56f","ffffffff","f6c9b47f","f6c9b47f","ffffffff","f......f"]},
-{n:'ボール',p:30,c:'base',s:["..4444..",".422444.",".444444.",".444444.","..4444.."]},
-{n:'お花',p:70,c:'base',s:["..c..c..",".ccc6cc.","..c66c..","..c..c..","...7....","..9999..","..9999..","...99..."]},
-{n:'クッション',p:50,c:'base',s:[".cccccc.","cc2ccccc","cccccccc",".cccccc."]},
+{n:'ボール',sm:1,p:30,c:'base',s:["..4444..",".422444.",".444444.",".444444.","..4444.."]},
+{n:'お花',sm:1,p:70,c:'base',s:["..c..c..",".ccc6cc.","..c66c..","..c..c..","...7....","..9999..","..9999..","...99..."]},
+{n:'クッション',sm:1,p:50,c:'base',s:[".cccccc.","cc2ccccc","cccccccc",".cccccc."]},
 {n:'赤じゅうたん',p:8000,c:'castle',f:1,s:["666666666666666666666666","644444444444444444444446","644444444444444444444446","644444444444444444444446","666666666666666666666666"]},
 {n:'シャンデリア',p:12000,c:'castle',s:[".......55.......",".......55.......","...6666666666...","..6.6.6..6.6.6..","..6.6.6..6.6.6..",".66666666666666.","..2..2....2..2..","..6..6....6..6.."]},
 {n:'よろい',p:15000,c:'castle',s:["..3333..",".333333.",".311113.",".333333.","..3333..",".333333.","33333333","33.33.33","33333333","3.3333.3","..3333..","..3..3..","..3..3..",".33..33."]},
 {n:'王様のベッド',p:25000,c:'castle',s:["6..............6","66............66","6466666666666646","6422222244444446","6422222244444446","6444444444444446","6444444444444446","6464646464646466","6666666666666666","6..............6"]},
 {n:'玉座',p:50000,c:'castle',s:["....6..6....","...666666...","...644446...","...644446...","...644446...","...644446...",".6.644446.6.",".6666666666.",".6444444446.",".6444444446.",".6666666666.",".6........6.",".6........6.",".66......66."]},
-{n:'写真立て',c:'lim',why:'いっしょに7日',s:[".eeeeee.",".e9999e.",".e9cc9e.",".e9cc9e.",".e7777e.",".eeeeee.","...ee..."]},
-{n:'記念ケーキ',c:'lim',why:'いっしょに30日',s:["..4..4..","..6..6..",".222222.",".2c2c2c.",".cccccc.","22222222","eeeeeeee"]},
-{n:'金のペット像',c:'lim',why:'いっしょに100日',s:["..6666..",".666666.",".656656.",".666666.",".655556.","..6666..",".666666.","66666666",".666666.","..6666..",".333333.","33333333"]},
-{n:'星のランプ',c:'lim',why:'レベル5',s:["...6....","..666...","6666666.",".66666..",".66.66..","...f....","...f....","..fff..."]},
+{n:'写真立て',sm:1,c:'lim',why:'いっしょに7日',s:[".eeeeee.",".e9999e.",".e9cc9e.",".e9cc9e.",".e7777e.",".eeeeee.","...ee..."]},
+{n:'記念ケーキ',sm:1,c:'lim',why:'いっしょに30日',s:["..4..4..","..6..6..",".222222.",".2c2c2c.",".cccccc.","22222222","eeeeeeee"]},
+{n:'金のペット像',sm:1,c:'lim',why:'いっしょに100日',s:["..6666..",".666666.",".656656.",".666666.",".655556.","..6666..",".666666.","66666666",".666666.","..6666..",".333333.","33333333"]},
+{n:'星のランプ',sm:1,c:'lim',why:'レベル5',s:["...6....","..666...","6666666.",".66666..",".66.66..","...f....","...f....","..fff..."]},
 {n:'にじのラグ',c:'lim',why:'レベル10',f:1,s:["..444444444444..",".45555555555554.",".56666666666665.",".67777777777776.","..999999999999.."]},
-{n:'王冠クッション',c:'lim',why:'レベル15',s:[".6.6.6..",".66666..",".66666..","cccccccc","c4cccc4c","cccccccc",".cccccc."]},
-{n:'金のトイレットペーパー像',c:'lim',why:'ぷっぷフライト30点',s:["..6666..",".655556.",".656656.",".655556.",".666666.",".666666.",".666666.",".666666.","..6666..","...33...",".333333.","33333333"]},
-{n:'水晶玉',c:'lim',why:'じゅんばんおぼえ12こ',s:["..9999..",".9a2999.","9a29999b","9999999b","999999bb",".9999bb.","..bbbb..",".eeeeee.","eeeeeeee"]},
-{n:'トロフィー',c:'lim',why:'ふりわけタワー150こ',s:["66666666","6.6666.6","6.6666.6",".666666.","..6666..","...66...","...66...","..6666..",".ffffff.",".ffffff."]}
+{n:'王冠クッション',sm:1,c:'lim',why:'レベル15',s:[".6.6.6..",".66666..",".66666..","cccccccc","c4cccc4c","cccccccc",".cccccc."]},
+{n:'金のトイレットペーパー像',sm:1,c:'lim',why:'ぷっぷフライト30点',s:["..6666..",".655556.",".656656.",".655556.",".666666.",".666666.",".666666.",".666666.","..6666..","...33...",".333333.","33333333"]},
+{n:'水晶玉',sm:1,c:'lim',why:'じゅんばんおぼえ12こ',s:["..9999..",".9a2999.","9a29999b","9999999b","999999bb",".9999bb.","..bbbb..",".eeeeee.","eeeeeeee"]},
+{n:'トロフィー',sm:1,c:'lim',why:'ふりわけタワー150こ',s:["66666666","6.6666.6","6.6666.6",".666666.","..6666..","...66...","...66...","..6666..",".ffffff.",".ffffff."]},
+{n:'長机',p:250,c:'base',top:[0],s:["ffffffffffffffffffffffffffffffff", "ffffffffffffffffffffffffffffffff", "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", ".ee..........................ee.", ".ee..........................ee.", ".ee..........................ee.", ".ee..........................ee.", ".eeeeeeeeeeeeeeeeeeeeeeeeeeeeee.", ".ee..........................ee.", ".ee..........................ee.", ".ee..........................ee.", ".ee..........................ee."]},
+{n:'かざり棚',p:400,c:'base',top:[0,3,6],s:["eeeeeeeeeeeeeeeeeeeeeeee", "eeeeeeeeeeeeeeeeeeeeeeee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeeeeeeeeeeeeeeeeeeeeeee", "eeeeeeeeeeeeeeeeeeeeeeee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeffffffffffffffffffffee", "eeeeeeeeeeeeeeeeeeeeeeee", "eeeeeeeeeeeeeeeeeeeeeeee", "ee....................ee", "ee....................ee"]},
+{n:'サイドテーブル',p:120,c:'base',top:[0],s:["ffffffffffff", "ffffffffffff", "eeeeeeeeeeee", ".ee......ee.", ".ee......ee.", ".eeeeeeeeee.", ".ee......ee.", ".ee......ee."]},
+{n:'かべの棚',p:150,c:'base',top:[0],s:["eeeeeeeeeeeeeeeeeeeeeeee", "eeeeeeeeeeeeeeeeeeeeeeee", "..e..................e..", "...e................e..."]},
+{n:'マグカップ',p:40,c:'base',sm:1,s:["........", ".cccc...", ".cccccc.", ".cccc.c.", ".ccccc..", ".cccc..."]},
+{n:'本のつみかさね',p:50,c:'base',sm:1,s:["........", ".aaaaaa.", ".222222.", ".444444.", "..666666", "..222222", ".777777.", ".222222."]},
+{n:'金魚ばち',p:120,c:'base',sm:1,s:["..2222..", ".299992.", "29999992", "29959992", "29555992", "29959992", ".299992.", "..2222.."]}
 ];
 const LIM={7:19,30:20,100:21};
 const SP={RICE:["...11...","..1221..",".122221.",".122221.","12222221","11111111","11111111"],CAKE:["...4....","...6....",".222222.",".2c2c22.",".cccccc.",".222222.",".eeeeee."],
@@ -481,7 +488,8 @@ function drawRoom(c,room,pets,t,ex){
  for(let y=WALLH;y<RH;y++)for(let x=0;x<RW;x++){const p=room.fp,yy=y-WALLH;if((p===1&&(yy%6===0||((x+(Math.floor(yy/6)%2)*16)%32===0)))||(p===2&&((x>>3)+(yy>>3))%2)||(p===3&&x%4===1&&yy%4===1))c.fillRect(x,y,1,1)}
  c.fillStyle=shade(wc,-.35);c.fillRect(0,WALLH-1,RW,2);
  const ds=[];
- room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2,rw=itemRows(it.i,it.c);if(d.f)spr(c,rw,it.x*8,it.y*8,false,2);else ds.push({b:it.y*8+h,f:()=>spr(c,rw,it.x*8,it.y*8,false,2)})});
+ room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2,rw=itemRows(it.i,it.c),oy=d.sm?(fh(it.i)*4-d.s.length)*2:0;if(d.f)return spr(c,rw,it.x*8,it.y*8,false,2);
+  const sf=onSurf(room,it),b=sf?sf.y*8+IT[sf.i].s.length*2+.5:it.y*8+h+oy;ds.push({b,f:()=>spr(c,rw,it.x*8,it.y*8+oy,false,2)})});
  (ex.poops||[]).forEach(p=>ds.push({b:p.y+10,f:()=>spr(c,SP.POOP,p.x,p.y,false,2)}));
  if(ex.ball)ds.push({b:ex.ball.y+8,f:()=>spr(c,SP.BALL,Math.round(ex.ball.x),Math.round(ex.ball.y),false,2)});
  pets.forEach(p=>ds.push({b:p.y+32,f:()=>{
@@ -499,6 +507,15 @@ function drawRoom(c,room,pets,t,ex){
  if(ex.grid){c.fillStyle='rgba(0,0,0,.08)';for(let x=8;x<RW;x+=8)c.fillRect(x,0,.34,RH);for(let y=8;y<RH;y+=8)c.fillRect(0,y,RW,.34)}
 }
 function mkPet(str,o={}){return Object.assign({rows:rowsOf(str),x:40+Math.random()*90,y:50+Math.random()*30,tx:80,ty:60,face:1,wait:0,ph:Math.random()*2,heart:0,food:0,foodK:'RICE'},o)}
+// 小物が台（机・棚）の上にのっているか
+function onSurf(room,it){const d=IT[it.i];if(!d||!d.sm)return null;const cx=it.x+fw(it.i)/2,bot=it.y+fh(it.i);
+ for(let k=room.items.length-1;k>=0;k--){const sf=room.items[k],sd=IT[sf.i];if(sf===it||!sd||!sd.top)continue;if(cx>sf.x&&cx<sf.x+fw(sf.i)&&sd.top.some(l=>sf.y+l===bot))return sf}return null}
+// 台の上をタップ・ドロップしたら、ちょうどいい段にのせる
+function snapSurf(it,tx,ty){const d=IT[it.i];if(!d.sm)return false;const R=curR();let best=null;
+ R.items.forEach(sf=>{const sd=IT[sf.i];if(sf===it||!sd.top)return;if(tx<sf.x||tx>=sf.x+fw(sf.i)||ty<sf.y-fh(it.i)||ty>=sf.y+fh(sf.i))return;
+  sd.top.forEach(l=>{const lv=sf.y+l,dist=Math.abs((ty+1)-lv)+(ty+1<lv-fh(it.i)?9:0);if(lv-fh(it.i)>=0&&(!best||dist<best.d))best={sf,lv,d:dist}})});
+ if(!best)return false;it.x=Math.max(best.sf.x,Math.min(it.x,best.sf.x+fw(best.sf.i)-fw(it.i)));it.y=best.lv-fh(it.i);return best.sf}
+const surfMsg=it=>{const sf=onSurf(curR(),it);if(sf)say(`「${IT[it.i].n}」を「${IT[sf.i].n}」の上にのせたよ`)};
 function thumb(i,cv){const d=IT[i];cv.width=d.s[0].length;cv.height=d.s.length;spr(cv.getContext('2d'),d.s,0,0)}
 // ---------- 時間 ----------
 function step(dt){
@@ -700,7 +717,7 @@ const selOK=()=>sel&&!visit&&tab==='deco'&&curR().items.includes(sel);
 function placeNew(i){const R=curR();if(!(s.inv[i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
  const w=fw(i),h=fh(i),it=withC({i,x:Math.max(0,Math.floor((COLS-w)/2)),y:Math.max(0,Math.min(ROWS-h,10-h))},takeC(i));
  R.items.push(it);s.inv[i]--;sel=it;$('colorBox').hidden=true;save();itemsUI();snd(523,.06);say(`「${IT[i].n}」を置いたよ。十字ボタンで動かしてね`);$('roomWrap').scrollIntoView({block:'nearest',behavior:'smooth'})}
-function moveSel(dx,dy){if(!selOK())return;const w=fw(sel.i),h=fh(sel.i),nx=Math.max(0,Math.min(COLS-w,sel.x+dx)),ny=Math.max(0,Math.min(ROWS-h,sel.y+dy));if(nx===sel.x&&ny===sel.y)return;sel.x=nx;sel.y=ny;snd(880,.02);save()}
+function moveSel(dx,dy){if(!selOK())return;const w=fw(sel.i),h=fh(sel.i),nx=Math.max(0,Math.min(COLS-w,sel.x+dx)),ny=Math.max(0,Math.min(ROWS-h,sel.y+dy));if(nx===sel.x&&ny===sel.y)return;sel.x=nx;sel.y=ny;snd(880,.02);surfMsg(sel);save()}
 function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;box.hidden=true;return}box.hidden=false;
  $('selName').textContent=IT[sel.i].n;$('selColor').hidden=!RECOLOR[sel.i]}
 function selDo(k){if(!selOK())return;const R=curR();
@@ -716,8 +733,9 @@ function selDo(k){if(!selOK())return;const R=curR();
  document.querySelectorAll('#selBox [data-sd]').forEach(b=>b.onclick=()=>selDo(b.dataset.sd))}
 function deco(q){
  if(!s)return;const R=curR(),tx=Math.floor(q.x/8),ty=Math.floor(q.y/8);
+ if(selOK()&&IT[sel.i].sm){const hit=R.items.slice().reverse().find(it=>it!==sel&&IT[it.i].top&&tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i));if(hit){const w=fw(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));if(snapSurf(sel,tx,ty)){surfMsg(sel);save();return snd(880,.03)}}}
  for(let k=R.items.length-1;k>=0;k--){const it=R.items[k];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){if(sel!==it){sel=it;$('colorBox').hidden=true;selUI();snd(660,.04);say(`「${IT[it.i].n}」をえらんだよ。十字ボタンで動かせるよ`)}return}}
- if(selOK()){const w=fw(sel.i),h=fh(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));sel.y=Math.max(0,Math.min(ty-h+1,ROWS-h));save();return snd(880,.03)}
+ if(selOK()){const w=fw(sel.i),h=fh(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));sel.y=Math.max(0,Math.min(ty-h+1,ROWS-h));snapSurf(sel,tx,ty);surfMsg(sel);save();return snd(880,.03)}
  say('下のリストの家具をタップすると置けるよ');
 }
 // 長押しして、ゆびで動かして置く
@@ -740,7 +758,7 @@ function startDrag(i,from,cx,cy){
 }
 function endDrag(){if(!drag)return;const R=s.rooms[s.cur],d=drag;drag=null;gh.hidden=true;document.body.classList.remove('dragging');
  if(d.over){let c=d.c;if(!d.from){if(!(s.inv[d.i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');s.inv[d.i]--;c=takeC(d.i)}
-  {const it=withC({i:d.i,x:d.tx,y:d.ty},c);R.items.push(it);sel=it}snd(523,.08);say(`「${IT[d.i].n}」を置いたよ`)}
+  {const it=withC({i:d.i,x:d.tx,y:d.ty},c);R.items.push(it);sel=it;const fx=d.tx+Math.floor(fw(d.i)/2),fy=d.ty+fh(d.i)-1;snapSurf(it,fx,fy)}snd(523,.08);say(`「${IT[d.i].n}」を置いたよ`);surfMsg(sel)}
  else if(d.from){if(d.toInv){stash({i:d.i,c:d.c});sel=null;say(`「${IT[d.i].n}」をしまった`)}else{R.items.splice(Math.min(d.from.k,R.items.length),0,withC({i:d.i,x:d.from.x,y:d.from.y},d.c));sel=null;say('もとの場所にもどしたよ')}}
  save();itemsUI();setTimeout(()=>skipClick=false,50)}
 function cancelLP(){clearTimeout(lpT);lpStart=null}
