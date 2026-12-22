@@ -725,7 +725,7 @@ $('saveChara').onclick=()=>{
  if(!/[1-9a-f]/.test(draft))return say('なにか描いてね！');
  if(mateMode){const nm=$('nm2').value.trim().slice(0,8);if(!nm)return say('なかまの名前をつけてね！');const k=mateMode.k;
   if(k>=0&&s.mates[k]){s.mates[k].spr=draft;s.mates[k].name=nm;syncMates();save();mateMode=null;say(`${nm}のすがたを変えたよ！`);return setTab('home')}
-  return ask(`「${nm}」をなかまにむかえる？（${MATE_PRICE}コイン）`,()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(!pay(MATE_PRICE))return;s.mates.push({name:nm,spr:draft,t:Date.now()});syncMates();save();ui();mateMode=null;setTab('home');toast(`🐾 「${nm}」がなかまになった！`);snd(659,.1);setTimeout(()=>snd(880,.15),120)})}
+  return ask(`「${nm}」をなかまにむかえる？（${matePrice()}コイン）`,()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(!pay(matePrice()))return;s.mates.push({name:nm,spr:draft,t:Date.now()});syncMates();save();ui();mateMode=null;setTab('home');toast(`🐾 「${nm}」がなかまになった！`);snd(659,.1);setTimeout(()=>snd(880,.15),120)})}
  const n=$('nm2').value.trim().slice(0,8)||'もち';
  if(childMode&&s.pet&&!s.pet.dead&&s.pet.partner){if(!$('nm2').value.trim())return say('こどもの名前をつけてね！');return ask(`「${n}」をむかえる？\n${s.pet.name}はアルバムで見守る係になるよ（いなくなるわけじゃないよ）。`,()=>{bornChild(n);save();ui();setTab('home')})}
  if(!s.pet||s.pet.dead){if(s.pet&&s.pet.dead)toAlbum();s.pet=newPet(n,draft);toast(`「${n}」がやってきた！`)}else{s.pet.spr=draft;s.pet.name=n;say('キャラを変えたよ！')}
@@ -733,7 +733,8 @@ $('saveChara').onclick=()=>{
 };
 
 // ========== なかま（いっしょに住むペット・お世話いらず） ==========
-const MATE_PRICE=3000,MATE_MAX=3;
+const MATE_PRICES=[3000,5000,8000],MATE_MAX=3;
+const matePrice=()=>MATE_PRICES[Math.min((s.mates||[]).length,MATE_PRICES.length-1)];
 let mateMode=null,mateObjs=[];
 function syncMates(){mateObjs=(s.mates||[]).map((m,k)=>{const old=mateObjs[k];return Object.assign(mkPet(m.spr,{mate:1,name:m.name}),old?{x:old.x,y:old.y}:{})})}
 function mateUI(){const box=$('mateTag');if(!box)return;const L=s.mates||[];
@@ -742,8 +743,8 @@ function mateUI(){const box=$('mateTag');if(!box)return;const L=s.mates||[];
  box.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{mateMode={k:+b.dataset.me};setTab('chara')});
  box.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mx,m=L[k];ask(`「${m.name}」とおわかれする？\n（コインはもどらないよ）`,()=>{s.mates.splice(k,1);syncMates();save();mateUI();say(`${m.name}、またね！`)})})}
 function mateShopUI(){const box=$('mateShop');if(!box)return;const n=(s.mates||[]).length;
- box.innerHTML=`<div class="mateshop"><div><b style="font-weight:400">🐾 なかまをむかえる</b><br><span class="sub">自分で描いたキャラが、いっしょに部屋に住むよ。お世話はいらない！（${n}/${MATE_MAX}ひき）</span></div><button class="pri" id="mateBuy" ${n>=MATE_MAX?'disabled':''}>${MATE_PRICE}コイン</button></div>`;
- $('mateBuy').onclick=()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(s.coins<MATE_PRICE)return say(`コインが足りないよ（${MATE_PRICE}コイン）`);mateMode={k:-1};setTab('chara');say('なかまを描いて、名前をつけてね')}}
+ box.innerHTML=`<div class="mateshop"><div><b style="font-weight:400">🐾 なかまをむかえる</b><br><span class="sub">自分で描いたキャラが、いっしょに部屋に住むよ。お世話はいらない！（${n}/${MATE_MAX}ひき）<br>${MATE_PRICES.map((p,k)=>`${k+1}ひき目 ${p}`).join('・')}コイン</span></div><button class="pri" id="mateBuy" ${n>=MATE_MAX?'disabled':''}>${n>=MATE_MAX?'いっぱい':matePrice()+'コイン'}</button></div>`;
+ $('mateBuy').onclick=()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(s.coins<matePrice())return say(`コインが足りないよ（${matePrice()}コイン）`);mateMode={k:-1};setTab('chara');say('なかまを描いて、名前をつけてね')}}
 function mateHit(q){if(visit||!s||s.cur!==0)return null;return mateObjs.find(m=>q.x>=m.x&&q.x<=m.x+32&&q.y>=m.y&&q.y<=m.y+34)}
 // ---------- ショップ ----------
 const HOUSE=[{n:'2つめの部屋',p:3000},{n:'3つめの部屋',p:10000}];
@@ -1322,7 +1323,7 @@ function setTab(t){
  $('roomWrap').style.display=(t==='home'||t==='deco')?'':'none';
  if(t!=='chara')mateMode=null;
  if(t==='home')mateUI();if(t==='shop')mateShopUI();
- if(t==='chara'&&mateMode){const m=mateMode.k>=0?s.mates[mateMode.k]:null;$('charaTitle').textContent=m?'なかまをなおす（32×32ドット）':'なかまを描く（32×32ドット）';$('saveChara').textContent=m?'このすがたにする':`むかえる（${MATE_PRICE}コイン）`;draft=m?m.spr:tpl('blob');$('nm2').value=m?m.name:'';hist=[];$('mixBox').hidden=true;drawPaint()}
+ if(t==='chara'&&mateMode){const m=mateMode.k>=0?s.mates[mateMode.k]:null;$('charaTitle').textContent=m?'なかまをなおす（32×32ドット）':'なかまを描く（32×32ドット）';$('saveChara').textContent=m?'このすがたにする':`むかえる（${matePrice()}コイン）`;draft=m?m.spr:tpl('blob');$('nm2').value=m?m.name:'';hist=[];$('mixBox').hidden=true;drawPaint()}
  else if(t==='chara'){const alive=s.pet&&!s.pet.dead;if(childMode&&!(alive&&s.pet.partner))childMode=null;
   if(childMode){$('charaTitle').textContent='こどもを描く（32×32ドット）';$('saveChara').textContent='この子をむかえる';if(!childMode.drafted){childMode.drafted=true;draft=childMode.mix[0].d;$('nm2').value='';hist=[]}}
   else{$('charaTitle').textContent=alive?'キャラをなおす（32×32ドット）':'新しいキャラをつくる（32×32ドット）';$('saveChara').textContent='このキャラにする';draft=alive?s.pet.spr:tpl('blob');$('nm2').value=alive?s.pet.name:'';hist=[]}
