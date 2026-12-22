@@ -178,6 +178,7 @@ html,body,button{touch-action:manipulation}
 .dpad button{min-height:0;padding:0;font-size:20px;touch-action:none;background:var(--panel);color:var(--ink)}
 .dpad button.pri{font-size:13px;background:var(--acc);color:#fff}
 .selact{display:grid;grid-template-columns:1fr;gap:5px;flex:1;min-width:0}
+.selact button.on{background:#ffe066;color:#2b2236}.selact{max-height:252px;overflow:auto}
 .selact button{min-height:38px;font-size:13px;padding:2px 6px}
 .artcard{width:min(380px,100%)}
 #artCv{width:100%;aspect-ratio:4/3;image-rendering:pixelated;border:3px solid var(--line);border-radius:8px;touch-action:none;background:#fff;margin:6px 0}
@@ -254,10 +255,10 @@ html,body,button{touch-action:manipulation}
  <!-- かざる -->
  <section class="sec" id="sec-deco">
   <div class="panel selbox" id="selBox" hidden>
-   <div class="selhead">えらんでいる家具：<b id="selName" style="font-weight:400"></b></div>
+   <div class="selhead">えらんでいる家具：<b id="selName" style="font-weight:400"></b><div class="sub" id="selHint" hidden style="font-size:12px">部屋の家具をタップすると、足したり外したりできるよ</div></div>
    <div class="selgrid">
     <div class="dpad"><span></span><button data-mv="0,-1" aria-label="上">▲</button><span></span><button data-mv="-1,0" aria-label="左">◀</button><button class="pri" data-sd="done">できた</button><button data-mv="1,0" aria-label="右">▶</button><span></span><button data-mv="0,1" aria-label="下">▼</button><span></span></div>
-    <div class="selact"><button data-sd="art" id="selArt" hidden>🖌 絵をかく</button><button data-sd="plush" id="selPlush" hidden>🔄 今のキャラの見た目にする</button><button data-sd="color" id="selColor">🎨 色をかえる</button><button data-sd="front">前に出す</button><button data-sd="back">後ろにする</button><button data-sd="stash">しまう</button></div>
+    <div class="selact"><button data-sd="art" id="selArt" hidden>🖌 絵をかく</button><button data-sd="plush" id="selPlush" hidden>🔄 今のキャラの見た目にする</button><button data-sd="color" id="selColor">🎨 色をかえる</button><button data-sd="multi" id="selMulti">☐ 複数えらぶ</button><button data-sd="all" id="selAll" hidden>ぜんぶえらぶ</button><button data-sd="front">前に出す</button><button data-sd="back">後ろにする</button><button data-sd="stash">しまう</button></div>
    </div>
   </div>
   <div class="panel">
@@ -639,7 +640,7 @@ function loop(t){
  pets.forEach(q=>{wander(q,dt);if(q.heart>0)q.heart-=dt;if(q.food>0)q.food-=dt});
  guests=guests.filter(g=>Date.now()<g.until);
  drawRoom(ctx,room,pets,t,ex);
- if(selOK()&&!drag){const w=IT[sel.i].s[0].length*2,h=IT[sel.i].s.length*2;ctx.save();ctx.strokeStyle=Math.floor(t/300)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(sel.x*8-.5,sel.y*8-.5,w+1,h+1);ctx.restore()}
+ if(selOK()&&!drag){ctx.save();ctx.strokeStyle=Math.floor(t/300)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);group().forEach(it=>{const w=IT[it.i].s[0].length*2,h=IT[it.i].s.length*2;ctx.strokeRect(it.x*8-.5,it.y*8-.5,w+1,h+1)});ctx.restore()}
  if(drag&&drag.over&&!visit){const d=IT[drag.i],w=d.s[0].length*2,h=d.s.length*2;ctx.save();ctx.globalAlpha=.75;spr(ctx,itemRows(drag.i,drag.c),drag.tx*8,drag.ty*8,false,2);ctx.globalAlpha=1;ctx.strokeStyle=Math.floor(t/250)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(drag.tx*8+.5,drag.ty*8+.5,w-1,h-1);ctx.restore()}
  requestAnimationFrame(loop);
 }
@@ -774,21 +775,27 @@ function itemsUI(){
 }
 $('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||skipClick||b.dataset.i==null)return;placeNew(+b.dataset.i)});
 // ---- えらんで動かす（十字ボタン） ----
-let sel=null;
+let sel=null,multi=false,extra=[];
+const group=()=>selOK()?[sel,...extra.filter(it=>it!==sel&&curR().items.includes(it))]:[];
 const curR=()=>s.rooms[s.cur];
 const selOK=()=>sel&&!visit&&tab==='deco'&&curR().items.includes(sel);
 function placeNew(i){const R=curR();if(!(s.inv[i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
  const w=fw(i),h=fh(i),it=withC({i,x:Math.max(0,Math.floor((COLS-w)/2)),y:Math.max(0,Math.min(ROWS-h,10-h))},takeC(i));
  if(IT[i].art==='plush'&&!it.art&&s.pet)it.art=s.pet.spr;
  R.items.push(it);s.inv[i]--;sel=it;$('colorBox').hidden=true;save();itemsUI();snd(523,.06);say(`「${IT[i].n}」を置いたよ。十字ボタンで動かしてね`);$('roomWrap').scrollIntoView({block:'nearest',behavior:'smooth'})}
-function moveSel(dx,dy){if(!selOK())return;const w=fw(sel.i),h=fh(sel.i),nx=Math.max(0,Math.min(COLS-w,sel.x+dx)),ny=Math.max(0,Math.min(ROWS-h,sel.y+dy));if(nx===sel.x&&ny===sel.y)return;sel.x=nx;sel.y=ny;snd(880,.02);surfMsg(sel);save()}
-function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;box.hidden=true;return}box.hidden=false;
- $('selName').textContent=IT[sel.i].n;$('selColor').hidden=!RECOLOR[sel.i];$('selArt').hidden=IT[sel.i].art!=='frame';$('selPlush').hidden=IT[sel.i].art!=='plush'}
+function moveSel(dx,dy){if(!selOK())return;const G=group();G.forEach(it=>{dx=Math.max(-it.x,Math.min(COLS-fw(it.i)-it.x,dx));dy=Math.max(-it.y,Math.min(ROWS-fh(it.i)-it.y,dy))});if(!dx&&!dy)return;G.forEach(it=>{it.x+=dx;it.y+=dy});snd(880,.02);if(G.length===1)surfMsg(sel);save()}
+function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;extra=[];multi=false;box.hidden=true;return}box.hidden=false;const G=group(),one=G.length===1;
+ $('selName').textContent=one?IT[sel.i].n:`${G.length}こ（${G.map(it=>IT[it.i].n).slice(0,3).join('、')}${G.length>3?'…':''}）`;$('selColor').hidden=!one||!RECOLOR[sel.i];$('selArt').hidden=!one||IT[sel.i].art!=='frame';$('selPlush').hidden=!one||IT[sel.i].art!=='plush';
+ $('selMulti').classList.toggle('on',multi);$('selMulti').textContent=multi?'☑ 複数えらぶ：ON':'☐ 複数えらぶ';$('selAll').hidden=!multi;$('selHint').hidden=!multi}
 function selDo(k){if(!selOK())return;const R=curR();
- if(k==='done'){sel=null;$('colorBox').hidden=true;selUI();return say('できた！')}
- if(k==='front'){R.items.splice(R.items.indexOf(sel),1);R.items.push(sel);save();return say('いちばん前に出したよ')}
- if(k==='back'){R.items.splice(R.items.indexOf(sel),1);R.items.unshift(sel);save();return say('いちばん後ろにしたよ')}
- if(k==='stash'){R.items.splice(R.items.indexOf(sel),1);stash(sel);const n=IT[sel.i].n;sel=null;$('colorBox').hidden=true;save();itemsUI();return say(`「${n}」をしまった`)}
+ const G=group();
+ if(k==='done'){sel=null;extra=[];multi=false;$('colorBox').hidden=true;selUI();return say('できた！')}
+ if(k==='multi'){multi=!multi;if(!multi)extra=[];selUI();return say(multi?'動かしたい家具を部屋でタップして、えらんでね（もう一度タップで外す）':'1つだけえらぶにもどしたよ')}
+ if(k==='all'){extra=R.items.filter(it=>it!==sel);selUI();return say(`ぜんぶ（${R.items.length}こ）えらんだよ`)}
+ if(k==='front'){G.forEach(it=>{R.items.splice(R.items.indexOf(it),1);R.items.push(it)});save();return say('いちばん前に出したよ')}
+ if(k==='back'){G.slice().reverse().forEach(it=>{R.items.splice(R.items.indexOf(it),1);R.items.unshift(it)});save();return say('いちばん後ろにしたよ')}
+ if(k==='stash'){const go=()=>{G.forEach(it=>{R.items.splice(R.items.indexOf(it),1);stash(it)});const n=G.length===1?`「${IT[G[0].i].n}」`:`${G.length}こ`;sel=null;extra=[];multi=false;$('colorBox').hidden=true;save();itemsUI();say(`${n}をしまった`)};
+  return G.length>2?ask(`えらんだ${G.length}この家具をしまう？`,go):go()}
  if(k==='color')colorPanel(sel);
  if(k==='art')openArt(sel);
  if(k==='plush'){if(!s.pet||s.pet.dead)return say('キャラがいないよ');sel.art=s.pet.spr;save();say(`${s.pet.name}そっくりのぬいぐるみになったよ！`)}}
@@ -799,6 +806,8 @@ function selDo(k){if(!selOK())return;const R=curR();
  document.querySelectorAll('#selBox [data-sd]').forEach(b=>b.onclick=()=>selDo(b.dataset.sd))}
 function deco(q){
  if(!s)return;const R=curR(),tx=Math.floor(q.x/8),ty=Math.floor(q.y/8);
+ if(multi&&selOK()){const it=R.items.slice().reverse().find(it=>tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i));if(!it)return say('家具をタップしてえらんでね');
+  if(it===sel){if(extra.length){sel=extra.shift()}else return say('最後の1こは外せないよ')}else if(extra.includes(it))extra=extra.filter(x=>x!==it);else extra.push(it);snd(660,.04);selUI();return}
  if(selOK()&&IT[sel.i].sm){const hit=R.items.slice().reverse().find(it=>it!==sel&&IT[it.i].top&&tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i));if(hit){const w=fw(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));if(snapSurf(sel,tx,ty)){surfMsg(sel);save();return snd(880,.03)}}}
  for(let k=R.items.length-1;k>=0;k--){const it=R.items[k];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){if(sel!==it){sel=it;$('colorBox').hidden=true;selUI();snd(660,.04);say(`「${IT[it.i].n}」をえらんだよ。十字ボタンで動かせるよ`)}return}}
  if(selOK()){const w=fw(sel.i),h=fh(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));sel.y=Math.max(0,Math.min(ty-h+1,ROWS-h));snapSurf(sel,tx,ty);surfMsg(sel);save();return snd(880,.03)}
@@ -816,6 +825,7 @@ function dragMove(cx,cy){if(!drag)return;const t=tileAt(cx,cy);drag.over=t.insid
  const it=$('items').getBoundingClientRect();drag.toInv=cy>=it.top-10&&cy<=it.bottom+10&&cx>=it.left&&cx<=it.right;
  gh.hidden=drag.over;gh.style.left=cx+'px';gh.style.top=(cy-LIFT)+'px';gh.classList.toggle('inv',drag.toInv)}
 function startDrag(i,from,cx,cy){
+ extra=[];multi=false;
  drag={i,from,c:from?from.c:peekC(i),over:false,tx:0,ty:0,toInv:false,off:from?{x:from.x-from.fx,y:from.y-from.fy}:null};skipClick=true;
  const d=IT[i];gh.width=d.s[0].length;gh.height=d.s.length;gh.getContext('2d').clearRect(0,0,gh.width,gh.height);spr(gh.getContext('2d'),itemRows(i,drag.c),0,0);
  const r=cv.getBoundingClientRect(),k=r.width/RW*2;gh.style.width=d.s[0].length*k+'px';gh.style.height=d.s.length*k+'px';
