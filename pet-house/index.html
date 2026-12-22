@@ -733,7 +733,7 @@ $('saveChara').onclick=()=>{
 };
 
 // ========== なかま（いっしょに住むペット・お世話いらず） ==========
-const MATE_PRICE=1500,MATE_MAX=3;
+const MATE_PRICE=3000,MATE_MAX=3;
 let mateMode=null,mateObjs=[];
 function syncMates(){mateObjs=(s.mates||[]).map((m,k)=>{const old=mateObjs[k];return Object.assign(mkPet(m.spr,{mate:1,name:m.name}),old?{x:old.x,y:old.y}:{})})}
 function mateUI(){const box=$('mateTag');if(!box)return;const L=s.mates||[];
