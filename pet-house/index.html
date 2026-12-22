@@ -97,7 +97,7 @@ label.ck input{width:22px;height:22px}
 .dead canvas{width:96px;height:96px;image-rendering:pixelated;filter:grayscale(1);opacity:.7}
 .toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#2b2236;color:#fff;border:3px solid var(--gold);border-radius:14px;padding:8px 16px;z-index:20;max-width:92vw;text-align:center;transition:opacity .3s}
 .toast[hidden]{display:none}
-.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:30}.dlg[hidden]{display:none}
+.dlg{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:16px;z-index:80}.dlg[hidden]{display:none}
 .dlg .panel{width:min(420px,100%)}
 /* ミニゲーム画面 */
 .mg{position:fixed;inset:0;background:#1e1a26;z-index:15;display:flex;flex-direction:column;color:#fff}
@@ -316,7 +316,7 @@ html,body,button{touch-action:manipulation}
   </div>
   <div class="panel">
    <h2>データの引っこし</h2>
-   <p class="sub" style="margin-top:-4px">機種変更やブラウザを変えるときに使うよ。前の端末で「引っこしコード」を作って、新しい端末で入れると、ペット・コイン・家具・ともだちがそのまま移るよ（コードは3日間有効）。</p>
+   <p class="sub" style="margin-top:-4px">機種変更やブラウザを変えるときに使うよ。前の端末で「引っこしコード」を作って、新しい端末で入れると、ペット・コイン・家具・ともだちがそのまま移るよ（コードは3日間有効）。<br>📱 <b style="font-weight:400;color:var(--ink)">ホーム画面に追加して使うとき</b>も、ブラウザとはデータが別々なので、この引っこしコードで移してね。</p>
    <button id="moveB" style="width:100%">引っこしコードを作る（前の端末で）</button>
    <div id="moveOut" hidden style="margin-top:8px;text-align:center"><div class="sub">引っこしコード</div><div class="mycode" id="moveCode"></div><div class="sub">新しい端末の「あそびかた」で入れてね</div></div>
    <div class="row"><input type="text" id="moveIn" maxlength="14" placeholder="引っこしコード（新しい端末で）" autocomplete="off" style="flex:1;text-transform:uppercase"><button id="moveGo">入れる</button></div>
@@ -760,7 +760,7 @@ const keyOf=()=>Date.now().toString(36)+genCode(4);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'たった今':m<60?m+'分前':m<1440?Math.floor(m/60)+'時間前':Math.floor(m/1440)+'日前'};
 // セーブデータをととのえる（オンラインから戻したときに消えた空の項目を補う）
 function normalize(d){
- if(!d)return d;['inv','vlog','awards','carelog','props','propSent'].forEach(k=>d[k]=d[k]||{});['album','friends'].forEach(k=>d[k]=d[k]||[]);
+ if(!d)return d;['inv','vlog','awards','carelog','props','propSent'].forEach(k=>d[k]=d[k]||{});['album','friends','seenLinks'].forEach(k=>d[k]=d[k]||[]);
  d.best=Object.assign({puppu:0,order:0,sort:0},d.best||{});d.rooms=(d.rooms||[newRoom()]).map(r=>Object.assign(newRoom(),r,{items:(r&&r.items)||[]}));
  if(d.pet){const p=d.pet;p.poops=p.poops||[];p.best=Object.assign({puppu:0,order:0,sort:0},p.best||{});}
  d.album.forEach(a=>a.best=Object.assign({puppu:0,order:0,sort:0},a.best||{}));
@@ -1111,9 +1111,20 @@ function setTab(t){
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.t)});
 $('startB').onclick=()=>setTab('chara');
 $('resetB').onclick=()=>ask('ペット・コイン・家具・ともだち帳がぜんぶ消えます。いい？',()=>{try{localStorage.removeItem(KEY)}catch(e){}s=fresh();me=null;guests=[];leaveVisit();save();setTab('home');say('新しくはじめよう！')});
+addEventListener('pagehide',()=>save());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
 let tick=0,ready=false;setInterval(()=>{if(!s||!ready)return;if(++tick%60===0)publish(true);const n=Date.now(),p=s.pet;step((n-s.last)/60000);s.last=n;if(p&&!p.dead)checkAwards();save();if($('mg').hidden)ui();
  if(msgT&&n>msgT&&!visit&&p){$('msg').textContent=p.dead?'':p.sleeping?'Zzz…':p.sick?'ぐあいが悪そう…':p.hunger<30?'おなかすいた…':p.mood<30?'かまってほしそう':p.poops.length?'うんちが落ちてる':'';msgT=0}},1000);
 // 起動
+// ホーム画面から開いたアプリは、Safariとは保存場所が別なので、引っこしで連れてくる
+function appWelcome(){const box=$('evo');box.hidden=false;
+ box.innerHTML=`<div class="evocard" style="text-align:left"><div class="evot" style="text-align:center;font-size:22px">🏠 ホーム画面へようこそ</div>
+ <p class="sub" style="margin:6px 0">ホーム画面から開いたときは、<b style="font-weight:400;color:var(--ink)">Safariなどのブラウザとはデータが別々</b>になっています。ブラウザで育てていたペットを連れてくるには：</p>
+ <ol class="sub" style="margin:0 0 8px;padding-left:1.3em"><li>ブラウザでこのゲームを開く</li><li>「あそびかた」→「引っこしコードを作る」</li><li>出てきた10文字を、ここに入れる</li></ol>
+ <div class="row" style="margin-top:0"><input type="text" id="awIn" maxlength="14" placeholder="引っこしコード" autocomplete="off" style="flex:1;text-transform:uppercase;min-width:0"><button class="pri" id="awGo">入れる</button></div>
+ <div class="ok" id="awMsg"></div>
+ <button id="awNew" style="width:100%;margin-top:8px">新しくはじめる</button></div>`;
+ $('awGo').onclick=async()=>{$('awMsg').textContent='さがしています…';const m=await useMove($('awIn').value);$('awMsg').textContent=m};
+ $('awNew').onclick=()=>box.hidden=true}
 // フレンドコードの画面
 function codeUI(){$('myCode').textContent=s.uid.replace(/(.{4})/,'$1-');const url=base()+'#f-'+s.uid;
  $('lineCode').href='https://line.me/R/msg/text/?'+encodeURIComponent(`ドットペットハウスで友だちになろう！\nフレンドコード：${s.uid}\n${url}`)}
@@ -1121,6 +1132,10 @@ $('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText(s.uid);$
 $('fcodeGo').onclick=async()=>{$('fcodeGo').disabled=true;$('fcodeMsg').textContent='さがしています…';const m=await addByCode($('fcodeIn').value);$('fcodeGo').disabled=false;$('fcodeMsg').textContent=m||'追加しました！';if(!m){$('fcodeIn').value='';friendsUI()}};
 $('moveB').onclick=makeMove;
 $('moveGo').onclick=async()=>{$('moveMsg').textContent='さがしています…';const m=await useMove($('moveIn').value);$('moveMsg').textContent=m};
+const startHash=location.hash||'';
+if(startHash){try{history.replaceState(null,'',base())}catch(e){}}
+const isApp=(()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true}catch(e){return false}})();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const saved=load();
 let fresh0=false;
 if(saved&&saved.rooms){s=normalize(saved)}else{s=normalize(fresh());fresh0=true}
@@ -1132,10 +1147,14 @@ say('読みこみ中…');
  const care=await goOnline();
  if(!fresh0){const got=catchUpWith(care||[]);if(s.pet&&!s.pet.dead){me=mkPet(s.pet.spr);say('おかえり！'+s.pet.name+'が待ってたよ')}else say('おかえり！');careToast(got)}
  else say('ようこそ！');
+ if(fresh0&&isApp)appWelcome();
  ready=true;save();ui();
  if(online){listenInbox();listenFamily();publish(true);refreshFriends()}
- const h=location.hash;
- if(/^#f-[A-Za-z0-9]{6,}/.test(h)){const id=cleanCode(h.slice(3));if(id!==s.uid&&online){const m=await addByCode(id);if(!m)goVisitOnline(id)}}
+ // リンク（#f-… や #p-…）は1回だけ使う。使ったらアドレスから消す
+ const h=startHash;s.seenLinks=s.seenLinks||[];const seen=h.length>1&&s.seenLinks.includes(h.slice(0,60));
+ if(h.length>1&&!seen){s.seenLinks.push(h.slice(0,60));if(s.seenLinks.length>30)s.seenLinks.shift();save()}
+ if(seen||h.length<2){}
+ else if(/^#f-[A-Za-z0-9]{6,}/.test(h)){const id=cleanCode(h.slice(3));if(id!==s.uid&&online){const m=await addByCode(id);if(!m)goVisitOnline(id)}}
  else{const hf=h.length>1?parseCard(h):null;if(hf&&!isMine(hf)){addFriend(hf);goVisit(hf)}}
 })();
 }
