@@ -166,6 +166,19 @@ body.dragging #items{outline:3px dashed var(--acc);outline-offset:4px;border-rad
 #dlgText{white-space:pre-line}
 html,body,button{touch-action:manipulation}
 .mg,.mg *{touch-action:none!important;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.items .paintb{background:#ffe8f0}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cols button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;font-size:12px;min-height:0}
+.cols button.on{background:#ffe066;color:#2b2236}
+.cols canvas{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
+.selbox{position:sticky;top:6px;z-index:20;background:#fff6d6;color:#2b2236;padding:10px}
+.selhead{margin-bottom:6px}
+.selgrid{display:flex;gap:10px;align-items:center}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px;flex:none}
+.dpad button{min-height:0;padding:0;font-size:20px;touch-action:none;background:var(--panel);color:var(--ink)}
+.dpad button.pri{font-size:13px;background:var(--acc);color:#fff}
+.selact{display:grid;grid-template-columns:1fr;gap:5px;flex:1;min-width:0}
+.selact button{min-height:38px;font-size:13px;padding:2px 6px}
 </style>
 </head>
 <body>
@@ -229,11 +242,19 @@ html,body,button{touch-action:manipulation}
 
  <!-- かざる -->
  <section class="sec" id="sec-deco">
+  <div class="panel selbox" id="selBox" hidden>
+   <div class="selhead">えらんでいる家具：<b id="selName" style="font-weight:400"></b></div>
+   <div class="selgrid">
+    <div class="dpad"><span></span><button data-mv="0,-1" aria-label="上">▲</button><span></span><button data-mv="-1,0" aria-label="左">◀</button><button class="pri" data-sd="done">できた</button><button data-mv="1,0" aria-label="右">▶</button><span></span><button data-mv="0,1" aria-label="下">▼</button><span></span></div>
+    <div class="selact"><button data-sd="color" id="selColor">🎨 色をかえる</button><button data-sd="front">前に出す</button><button data-sd="back">後ろにする</button><button data-sd="stash">しまう</button></div>
+   </div>
+  </div>
   <div class="panel">
    <h2>家具をおく</h2>
-   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">長押しして動かせるよ！</b>　下の家具を長押し→部屋の上ではなすと置ける。部屋の家具を長押しすると場所を動かせて、この家具リストの所ではなすと、しまえるよ。<br>（家具をえらんで部屋をタップでも置けます）</p>
+   <p class="sub" style="margin-top:-4px"><b style="font-weight:400;color:var(--ink)">下の家具をタップすると置けるよ。</b>あとは十字ボタンで動かしてね。<br>部屋の家具をタップすると、えらび直せるよ。</p>
    <div class="items" id="items"></div>
   </div>
+  <div class="panel" id="colorBox" hidden></div>
   <div class="panel">
    <h2>かべとゆか（この部屋）</h2>
    <div class="row"><span class="lb">かべの色</span><span id="wc"></span></div>
@@ -355,6 +376,14 @@ const FLOORS=['#c98d5b','#e7c79a','#8a5a3b','#d7d2cc','#9ccfb0','#a9c4e8','#f2a7
 const WPAT=['むじ','しま','ドット','チェック'],FPAT=['むじ','木目','タイル','じゅうたん'];
 const RW=192,RH=120,WALLH=48,COLS=24,ROWS=15;
 // 家具：名前, 絵, 値段, 種類, ひらたい(ペットの下に描く), 限定の条件
+// ---------- 家具の色かえ ----------
+// 色をかえられる家具：番号 → ぬりかえる色
+const RECOLOR={1:'6',2:'e',4:'c',9:'c',11:'4',12:'c',13:'c',14:'4',17:'4',18:'4',24:'c'};
+const ICOL=['4','5','6','7','8','9','a','b','c','2','3','e'],ICOL_N=['あか','オレンジ','きいろ','みどり','あおみどり','みずいろ','あお','むらさき','ピンク','しろ','はいいろ','ちゃいろ'];
+const colorCost=i=>IT[i].c==='castle'?500:50;
+const rowsCache={};
+function itemRows(i,c){const d=IT[i],k=RECOLOR[i];if(c==null||!k||ICOL[c]==null)return d.s;const key=i+'-'+c;
+ return rowsCache[key]||(rowsCache[key]=d.s.map(r=>r.split(k).join(ICOL[c])))}
 const IT=[
 {n:'しょくぶつ',p:60,c:'base',s:["...77...",".7.77.7.",".777777.","..7777..","...77...","..eeee..","..eeee..","...ee..."]},
 {n:'ランプ',p:80,c:'base',s:["..6666..",".666666.","66666666","...ff...","...ff...","...ff...","..ffff..",".ffffff."]},
@@ -452,7 +481,7 @@ function drawRoom(c,room,pets,t,ex){
  for(let y=WALLH;y<RH;y++)for(let x=0;x<RW;x++){const p=room.fp,yy=y-WALLH;if((p===1&&(yy%6===0||((x+(Math.floor(yy/6)%2)*16)%32===0)))||(p===2&&((x>>3)+(yy>>3))%2)||(p===3&&x%4===1&&yy%4===1))c.fillRect(x,y,1,1)}
  c.fillStyle=shade(wc,-.35);c.fillRect(0,WALLH-1,RW,2);
  const ds=[];
- room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2;if(d.f)spr(c,d.s,it.x*8,it.y*8,false,2);else ds.push({b:it.y*8+h,f:()=>spr(c,d.s,it.x*8,it.y*8,false,2)})});
+ room.items.forEach(it=>{const d=IT[it.i];if(!d)return;const h=d.s.length*2,rw=itemRows(it.i,it.c);if(d.f)spr(c,rw,it.x*8,it.y*8,false,2);else ds.push({b:it.y*8+h,f:()=>spr(c,rw,it.x*8,it.y*8,false,2)})});
  (ex.poops||[]).forEach(p=>ds.push({b:p.y+10,f:()=>spr(c,SP.POOP,p.x,p.y,false,2)}));
  if(ex.ball)ds.push({b:ex.ball.y+8,f:()=>spr(c,SP.BALL,Math.round(ex.ball.x),Math.round(ex.ball.y),false,2)});
  pets.forEach(p=>ds.push({b:p.y+32,f:()=>{
@@ -551,10 +580,11 @@ function loop(t){
  pets.forEach(q=>{wander(q,dt);if(q.heart>0)q.heart-=dt;if(q.food>0)q.food-=dt});
  guests=guests.filter(g=>Date.now()<g.until);
  drawRoom(ctx,room,pets,t,ex);
- if(drag&&drag.over&&!visit){const d=IT[drag.i],w=d.s[0].length*2,h=d.s.length*2;ctx.save();ctx.globalAlpha=.75;spr(ctx,d.s,drag.tx*8,drag.ty*8,false,2);ctx.globalAlpha=1;ctx.strokeStyle=Math.floor(t/250)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(drag.tx*8+.5,drag.ty*8+.5,w-1,h-1);ctx.restore()}
+ if(selOK()&&!drag){const w=IT[sel.i].s[0].length*2,h=IT[sel.i].s.length*2;ctx.save();ctx.strokeStyle=Math.floor(t/300)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(sel.x*8-.5,sel.y*8-.5,w+1,h+1);ctx.restore()}
+ if(drag&&drag.over&&!visit){const d=IT[drag.i],w=d.s[0].length*2,h=d.s.length*2;ctx.save();ctx.globalAlpha=.75;spr(ctx,itemRows(drag.i,drag.c),drag.tx*8,drag.ty*8,false,2);ctx.globalAlpha=1;ctx.strokeStyle=Math.floor(t/250)%2?'#ff5a4e':'#fff';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(drag.tx*8+.5,drag.ty*8+.5,w-1,h-1);ctx.restore()}
  requestAnimationFrame(loop);
 }
-function roomNav(){const n=visit?visit.f.rooms.length:s?s.rooms.length:1,i=visit?visit.ri:s?s.cur:0;$('rnav').hidden=n<2;$('rName').textContent=`へや ${i+1} / ${n}`}
+function roomNav(){if(typeof selUI==='function')setTimeout(selUI,0);const n=visit?visit.f.rooms.length:s?s.rooms.length:1,i=visit?visit.ri:s?s.cur:0;$('rnav').hidden=n<2;$('rName').textContent=`へや ${i+1} / ${n}`}
 function moveRoom(d){if(visit){const n=visit.f.rooms.length;visit.ri=(visit.ri+d+n)%n}else if(s){const n=s.rooms.length;s.cur=(s.cur+d+n)%n;save();decoUI()}roomNav()}
 $('rPrev').onclick=()=>moveRoom(-1);$('rNext').onclick=()=>moveRoom(1);
 // ---------- キャラ作り ----------
@@ -640,20 +670,55 @@ $('sec-shop').addEventListener('click',e=>{const b=e.target.closest('button');if
  if(b.dataset.house){const h=HOUSE[+b.dataset.house];ask(`${h.n}を${h.p.toLocaleString()}コインでつくる？`,()=>{if(!pay(h.p))return;s.rooms.push(newRoom());save();ui();shopUI();roomNav();toast(`${h.n}ができた！部屋の下の ▶ で移動できるよ`)})}});
 // ---------- かざる ----------
 let pick=-1;
+function colorPanel(it){const box=$('colorBox'),i=it.i,d=IT[i];
+ if(!RECOLOR[i]){box.hidden=true;return say(`「${d.n}」は色をかえられないよ`)}
+ const cost=colorCost(i);box.hidden=false;
+ box.innerHTML=`<h2>🎨 「${d.n}」の色をかえる</h2><p class="sub" style="margin-top:-4px">1回 ${cost}コイン（もとの色にもどすのは無料）。しまっても色はそのままだよ。</p>
+ <div class="cols"><button data-cc="-1" class="${it.c==null?'on':''}"><canvas></canvas>もとの色</button>${ICOL.map((_,k)=>ICOL[k]===RECOLOR[i]?'':`<button data-cc="${k}" class="${it.c===k?'on':''}"><canvas></canvas>${ICOL_N[k]}</button>`).join('')}</div>
+ <div class="row"><button id="colorClose" style="flex:1">とじる</button></div>`;
+ box.querySelectorAll('[data-cc]').forEach(b=>{const k=+b.dataset.cc,c=b.querySelector('canvas'),rw=itemRows(i,k<0?null:k);c.width=rw[0].length;c.height=rw.length;spr(c.getContext('2d'),rw,0,0);
+  b.onclick=()=>{if((k<0&&it.c==null)||k===it.c)return;
+   const apply=()=>{if(k<0)delete it.c;else it.c=k;save();snd(660,.08);colorPanel(it);say(k<0?'もとの色にもどしたよ':`「${d.n}」を${ICOL_N[k]}にしたよ！`)};
+   if(k<0)return apply();ask(`「${d.n}」を${ICOL_N[k]}にする？（${cost}コイン）`,()=>{if(!pay(cost))return;apply()})}});
+ $('colorClose').onclick=()=>box.hidden=true;box.scrollIntoView({block:'nearest',behavior:'smooth'})}
+// しまった家具の色をおぼえておく（つぎに置くときに使う）
+function stash(it){s.inv[it.i]=(s.inv[it.i]||0)+1;if(it.c!=null){(s.invc[it.i]=s.invc[it.i]||[]).push(it.c)}}
+function takeC(i){const a=s.invc[i];return a&&a.length?a.pop():null}
+const peekC=i=>{const a=s.invc[i];return a&&a.length?a[a.length-1]:null};
+const withC=(o,c)=>{if(c!=null)o.c=c;return o};
 function itemsUI(){
  const list=IT.map((d,i)=>i).filter(i=>(s.inv[i]||0)>0);
- if(pick>=0&&!(s.inv[pick]>0))pick=-1;
- $('items').innerHTML=list.map(i=>`<button data-i="${i}" class="${i===pick?'on':''}"><canvas class="thumb" data-th="${i}"></canvas>${IT[i].n}<br>×${s.inv[i]}</button>`).join('')+`<button data-i="-1" class="${pick<0?'on':''}">しまう</button>`+(list.length?'':'<p class="sub" style="grid-column:1/-1;margin:0">持ち物の家具がないよ。ショップで買ってね。</p>');
+ $('items').innerHTML=list.map(i=>`<button data-i="${i}"><canvas class="thumb" data-th="${i}"></canvas>${IT[i].n}<br>×${s.inv[i]}</button>`).join('')+(list.length?'':'<p class="sub" style="grid-column:1/-1;margin:0">しまってある家具がないよ。ショップで買ってね。</p>');
  document.querySelectorAll('#items [data-th]').forEach(c=>thumb(+c.dataset.th,c));
+ selUI();
 }
-$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||skipClick)return;pick=+b.dataset.i;itemsUI()});
+$('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||skipClick||b.dataset.i==null)return;placeNew(+b.dataset.i)});
+// ---- えらんで動かす（十字ボタン） ----
+let sel=null;
+const curR=()=>s.rooms[s.cur];
+const selOK=()=>sel&&!visit&&tab==='deco'&&curR().items.includes(sel);
+function placeNew(i){const R=curR();if(!(s.inv[i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
+ const w=fw(i),h=fh(i),it=withC({i,x:Math.max(0,Math.floor((COLS-w)/2)),y:Math.max(0,Math.min(ROWS-h,10-h))},takeC(i));
+ R.items.push(it);s.inv[i]--;sel=it;$('colorBox').hidden=true;save();itemsUI();snd(523,.06);say(`「${IT[i].n}」を置いたよ。十字ボタンで動かしてね`);$('roomWrap').scrollIntoView({block:'nearest',behavior:'smooth'})}
+function moveSel(dx,dy){if(!selOK())return;const w=fw(sel.i),h=fh(sel.i),nx=Math.max(0,Math.min(COLS-w,sel.x+dx)),ny=Math.max(0,Math.min(ROWS-h,sel.y+dy));if(nx===sel.x&&ny===sel.y)return;sel.x=nx;sel.y=ny;snd(880,.02);save()}
+function selUI(){const box=$('selBox');if(!box)return;if(!selOK()){sel=null;box.hidden=true;return}box.hidden=false;
+ $('selName').textContent=IT[sel.i].n;$('selColor').hidden=!RECOLOR[sel.i]}
+function selDo(k){if(!selOK())return;const R=curR();
+ if(k==='done'){sel=null;$('colorBox').hidden=true;selUI();return say('できた！')}
+ if(k==='front'){R.items.splice(R.items.indexOf(sel),1);R.items.push(sel);save();return say('いちばん前に出したよ')}
+ if(k==='back'){R.items.splice(R.items.indexOf(sel),1);R.items.unshift(sel);save();return say('いちばん後ろにしたよ')}
+ if(k==='stash'){R.items.splice(R.items.indexOf(sel),1);stash(sel);const n=IT[sel.i].n;sel=null;$('colorBox').hidden=true;save();itemsUI();return say(`「${n}」をしまった`)}
+ if(k==='color')colorPanel(sel)}
+{let rep=0,rept=0;const stop=()=>{clearTimeout(rept);clearInterval(rep)};
+ document.querySelectorAll('#selBox [data-mv]').forEach(b=>{const [dx,dy]=b.dataset.mv.split(',').map(Number);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();moveSel(dx,dy);stop();rept=setTimeout(()=>rep=setInterval(()=>moveSel(dx,dy),90),320)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))});
+ document.querySelectorAll('#selBox [data-sd]').forEach(b=>b.onclick=()=>selDo(b.dataset.sd))}
 function deco(q){
- if(!s)return;const R=s.rooms[s.cur],tx=Math.floor(q.x/8),ty=Math.floor(q.y/8);
- if(pick<0){for(let k=R.items.length-1;k>=0;k--){const it=R.items[k];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){R.items.splice(k,1);s.inv[it.i]=(s.inv[it.i]||0)+1;save();itemsUI();return say(`「${IT[it.i].n}」をしまった`)}}return say('そこには家具がないよ')}
- if(!(s.inv[pick]>0))return;
- if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');
- const w=fw(pick),h=fh(pick),x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w)),y=Math.max(0,Math.min(ty-h+1,ROWS-h));
- R.items.push({i:pick,x,y});s.inv[pick]--;save();itemsUI();
+ if(!s)return;const R=curR(),tx=Math.floor(q.x/8),ty=Math.floor(q.y/8);
+ for(let k=R.items.length-1;k>=0;k--){const it=R.items[k];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){if(sel!==it){sel=it;$('colorBox').hidden=true;selUI();snd(660,.04);say(`「${IT[it.i].n}」をえらんだよ。十字ボタンで動かせるよ`)}return}}
+ if(selOK()){const w=fw(sel.i),h=fh(sel.i);sel.x=Math.max(0,Math.min(tx-Math.floor(w/2),COLS-w));sel.y=Math.max(0,Math.min(ty-h+1,ROWS-h));save();return snd(880,.03)}
+ say('下のリストの家具をタップすると置けるよ');
 }
 // 長押しして、ゆびで動かして置く
 let drag=null,lpT=0,lpStart=null,skipClick=false;
@@ -667,25 +732,25 @@ function dragMove(cx,cy){if(!drag)return;const t=tileAt(cx,cy);drag.over=t.insid
  const it=$('items').getBoundingClientRect();drag.toInv=cy>=it.top-10&&cy<=it.bottom+10&&cx>=it.left&&cx<=it.right;
  gh.hidden=drag.over;gh.style.left=cx+'px';gh.style.top=(cy-LIFT)+'px';gh.classList.toggle('inv',drag.toInv)}
 function startDrag(i,from,cx,cy){
- drag={i,from,over:false,tx:0,ty:0,toInv:false,off:from?{x:from.x-from.fx,y:from.y-from.fy}:null};skipClick=true;
- const d=IT[i];gh.width=d.s[0].length;gh.height=d.s.length;gh.getContext('2d').clearRect(0,0,gh.width,gh.height);spr(gh.getContext('2d'),d.s,0,0);
+ drag={i,from,c:from?from.c:peekC(i),over:false,tx:0,ty:0,toInv:false,off:from?{x:from.x-from.fx,y:from.y-from.fy}:null};skipClick=true;
+ const d=IT[i];gh.width=d.s[0].length;gh.height=d.s.length;gh.getContext('2d').clearRect(0,0,gh.width,gh.height);spr(gh.getContext('2d'),itemRows(i,drag.c),0,0);
  const r=cv.getBoundingClientRect(),k=r.width/RW*2;gh.style.width=d.s[0].length*k+'px';gh.style.height=d.s.length*k+'px';
  document.body.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}snd(660,.06);dragMove(cx,cy);
  say(from?'動かして、はなすと置けるよ（下の家具の所ではなすと、しまう）':'部屋の上ではなすと置けるよ');
 }
 function endDrag(){if(!drag)return;const R=s.rooms[s.cur],d=drag;drag=null;gh.hidden=true;document.body.classList.remove('dragging');
- if(d.over){if(!d.from){if(!(s.inv[d.i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');s.inv[d.i]--}
-  R.items.push({i:d.i,x:d.tx,y:d.ty});snd(523,.08);say(`「${IT[d.i].n}」を置いたよ`)}
- else if(d.from){if(d.toInv){s.inv[d.i]=(s.inv[d.i]||0)+1;say(`「${IT[d.i].n}」をしまった`)}else{R.items.splice(Math.min(d.from.k,R.items.length),0,{i:d.i,x:d.from.x,y:d.from.y});say('もとの場所にもどしたよ')}}
+ if(d.over){let c=d.c;if(!d.from){if(!(s.inv[d.i]>0))return;if(R.items.length>=30)return say('この部屋にはもう置けないよ（30こまで）');s.inv[d.i]--;c=takeC(d.i)}
+  {const it=withC({i:d.i,x:d.tx,y:d.ty},c);R.items.push(it);sel=it}snd(523,.08);say(`「${IT[d.i].n}」を置いたよ`)}
+ else if(d.from){if(d.toInv){stash({i:d.i,c:d.c});sel=null;say(`「${IT[d.i].n}」をしまった`)}else{R.items.splice(Math.min(d.from.k,R.items.length),0,withC({i:d.i,x:d.from.x,y:d.from.y},d.c));sel=null;say('もとの場所にもどしたよ')}}
  save();itemsUI();setTimeout(()=>skipClick=false,50)}
 function cancelLP(){clearTimeout(lpT);lpStart=null}
 // 部屋の家具を長押し
 cv.addEventListener('pointerdown',e=>{if(tab!=='deco'||visit||!s)return;const q=pos(e),tx=Math.floor(q.x/8),ty=Math.floor(q.y/8),R=s.rooms[s.cur];
  let k=-1;for(let j=R.items.length-1;j>=0;j--){const it=R.items[j];if(tx>=it.x&&tx<it.x+fw(it.i)&&ty>=it.y&&ty<it.y+fh(it.i)){k=j;break}}
  if(k<0)return;lpStart={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}
- lpT=setTimeout(()=>{if(!lpStart)return;const it=R.items.splice(k,1)[0];startDrag(it.i,{x:it.x,y:it.y,k,fx:tx,fy:ty},lpStart.x,lpStart.y);lpStart=null},300)});
+ lpT=setTimeout(()=>{if(!lpStart)return;const it=R.items.splice(k,1)[0];startDrag(it.i,{x:it.x,y:it.y,k,fx:tx,fy:ty,c:it.c},lpStart.x,lpStart.y);lpStart=null},300)});
 // 下の家具リストを長押し
-$('items').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!s||+b.dataset.i<0)return;const i=+b.dataset.i;lpStart={x:e.clientX,y:e.clientY};
+$('items').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||!s||!(+b.dataset.i>=0))return;const i=+b.dataset.i;lpStart={x:e.clientX,y:e.clientY};
  lpT=setTimeout(()=>{if(!lpStart)return;pick=i;startDrag(i,null,lpStart.x,lpStart.y);lpStart=null;try{b.releasePointerCapture&&b.releasePointerCapture(e.pointerId)}catch(_){}},320)});
 addEventListener('pointermove',e=>{if(lpStart&&Math.hypot(e.clientX-lpStart.x,e.clientY-lpStart.y)>10)cancelLP();if(drag)dragMove(e.clientX,e.clientY)});
 addEventListener('pointerup',e=>{cancelLP();if(drag){dragMove(e.clientX,e.clientY);endDrag()}});
@@ -700,9 +765,9 @@ function decoUI(){if(!s)return;['wc','wp','fc','fp'].forEach(k=>$(k).querySelect
 // ---------- ともだち（リンク） ----------
 function rle(t){let o='';for(let i=0;i<t.length;){const c=t[i];let r=1;while(i+r<t.length&&t[i+r]===c&&r<21)r++;o+=c+(r>1?String.fromCharCode(101+r):'');i+=r}return o}
 function unrle(t){let o='';for(const c of t){if(/[0-9a-f]/.test(c))o+=c;else{const r=c.charCodeAt(0)-101;if(!o)return '';o+=o[o.length-1].repeat(r-1)}}return o}
-const encRoom=r=>[r.wc,r.wp,r.fc,r.fp].map(v=>v.toString(16)).join('')+r.items.map(i=>i.i.toString(16).padStart(2,'0')+i.x.toString(36)+i.y.toString(36)).join('');
-function decRoom(t){if(!/^[0-9a-f]{4}(?:[0-9a-f]{2}[0-9a-z]{2}){0,30}$/.test(t))return null;const P=i=>parseInt(t[i],16),r={wc:P(0)%8,wp:P(1)%4,fc:P(2)%8,fp:P(3)%4,items:[]};
- for(let k=4;k+3<t.length+0;k+=4){const i=parseInt(t.slice(k,k+2),16);if(IT[i])r.items.push({i,x:Math.min(parseInt(t[k+2],36),COLS-fw(i)),y:Math.min(parseInt(t[k+3],36),ROWS-fh(i))})}return r}
+const encRoom=r=>[r.wc,r.wp,r.fc,r.fp].map(v=>v.toString(16)).join('')+r.items.map(i=>i.i.toString(16).padStart(2,'0')+i.x.toString(36)+i.y.toString(36)+(i.c!=null?String.fromCharCode(71+i.c):'')).join('');
+function decRoom(t){if(!/^[0-9a-f]{4}(?:[0-9a-f]{2}[0-9a-z]{2}[G-R]?){0,30}$/.test(t))return null;const P=i=>parseInt(t[i],16),r={wc:P(0)%8,wp:P(1)%4,fc:P(2)%8,fp:P(3)%4,items:[]};
+ for(let k=4;k+3<t.length;k+=4){const i=parseInt(t.slice(k,k+2),16),cc=/[G-R]/.test(t[k+4]||'')?t.charCodeAt(k+4)-71:null;if(IT[i])r.items.push(withC({i,x:Math.min(parseInt(t[k+2],36),COLS-fw(i)),y:Math.min(parseInt(t[k+3],36),ROWS-fh(i))},cc));if(cc!=null)k++}return r}
 function cardOf(){const p=s.pet;return 'p-'+toHex(p.name)+'-'+rle(p.spr)+'-'+p.lv.toString(36)+'-'+s.rooms.map(encRoom).join('-')}
 function parseCard(str){
  const m=String(str).trim().match(/p-([0-9a-f]+)-([0-9a-z]+)-([0-9a-z]{1,2})-([0-9a-z-]+)/);if(!m)return null;
@@ -760,7 +825,7 @@ const keyOf=()=>Date.now().toString(36)+genCode(4);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'たった今':m<60?m+'分前':m<1440?Math.floor(m/60)+'時間前':Math.floor(m/1440)+'日前'};
 // セーブデータをととのえる（オンラインから戻したときに消えた空の項目を補う）
 function normalize(d){
- if(!d)return d;['inv','vlog','awards','carelog','props','propSent'].forEach(k=>d[k]=d[k]||{});['album','friends','seenLinks'].forEach(k=>d[k]=d[k]||[]);
+ if(!d)return d;['inv','vlog','awards','carelog','props','propSent','invc'].forEach(k=>d[k]=d[k]||{});['album','friends','seenLinks'].forEach(k=>d[k]=d[k]||[]);
  d.best=Object.assign({puppu:0,order:0,sort:0},d.best||{});d.rooms=(d.rooms||[newRoom()]).map(r=>Object.assign(newRoom(),r,{items:(r&&r.items)||[]}));
  if(d.pet){const p=d.pet;p.poops=p.poops||[];p.best=Object.assign({puppu:0,order:0,sort:0},p.best||{});}
  d.album.forEach(a=>a.best=Object.assign({puppu:0,order:0,sort:0},a.best||{}));
@@ -842,7 +907,7 @@ function giftPanel(f){
  $('giftClose').onclick=()=>$('giftBox').hidden=true;
  const send=g=>{const k=keyOf();R(`pets/${f.id}/gifts/${k}`).set(Object.assign({from:s.uid,name:s.pet?s.pet.name:'ともだち',t:Date.now()},g)).then(()=>toast(`${f.name}にプレゼントを送った！`)).catch(()=>toast('送れなかった…'))};
  $('giftBox').querySelectorAll('[data-gc]').forEach(b=>b.onclick=()=>{const v=+b.dataset.gc;ask(`${f.name}に${v}コイン送る？`,()=>{if(!pay(v))return;save();ui();send({kind:'coin',v});giftPanel(f)})});
- $('giftBox').querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.gi;ask(`${f.name}に「${IT[i].n}」を送る？`,()=>{if(!(s.inv[i]>0))return;s.inv[i]--;save();send({kind:'item',i});giftPanel(f)})});
+ $('giftBox').querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>{const i=+b.dataset.gi;ask(`${f.name}に「${IT[i].n}」を送る？`,()=>{if(!(s.inv[i]>0))return;s.inv[i]--;takeC(i);save();send({kind:'item',i});giftPanel(f)})});
 }
 function bindVisit(f){
  const box=$('visitAct');if(!box)return;box.innerHTML=visitActions(f);
@@ -1094,7 +1159,7 @@ function ask(t,fn){$('dlgText').textContent=t;dlgFn=fn;$('dlg').hidden=false}
 $('dlgYes').onclick=()=>{$('dlg').hidden=true;dlgFn&&dlgFn()};$('dlgNo').onclick=()=>{$('dlg').hidden=true};
 function setTab(t){
  if(!s)return;
- if((t==='deco'||t==='shop')&&visit)leaveVisit();
+ if((t==='deco'||t==='shop')&&visit)leaveVisit();if(t!=='deco'){sel=null}else setTimeout(selUI,0);
  tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+t));
  $('roomWrap').style.display=(t==='home'||t==='deco')?'':'none';
  if(t==='chara'){const alive=s.pet&&!s.pet.dead;if(childMode&&!(alive&&s.pet.partner))childMode=null;
