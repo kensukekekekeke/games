@@ -184,6 +184,10 @@ html,body,button{touch-action:manipulation}
 #artCv{width:100%;height:auto;image-rendering:pixelated;border:3px solid var(--line);border-radius:8px;touch-action:none;background:#fff;margin:6px 0}
 .arttools{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.arttools button{min-height:38px;font-size:13px;padding:2px}.arttools button.on{background:#ffe066;color:#2b2236}
 .artpal{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:8px 0}.artpal button{-webkit-tap-highlight-color:transparent;aspect-ratio:1;min-height:0;padding:0;border-radius:8px}.artpal button.psel{outline:3px solid var(--acc);outline-offset:2px}
+.mates{margin-top:8px;background:var(--soft);border:2px solid var(--line);border-radius:12px;padding:6px 8px}
+.mate{display:flex;align-items:center;gap:6px;margin-top:4px}.mate canvas{width:36px;height:36px;image-rendering:pixelated}.mate span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mate button{min-height:34px;font-size:12px;padding:2px 8px}
+.mateshop{display:flex;gap:10px;align-items:center}.mateshop>div{flex:1}.mateshop button{min-height:48px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -225,6 +229,7 @@ html,body,button{touch-action:manipulation}
     <p class="sub" id="ageTag" style="margin:6px 0 0"></p>
     <p class="sub" id="persTag" style="margin:4px 0 0"></p>
     <div id="familyTag"></div>
+    <div id="mateTag"></div>
    </div>
    <div class="grid3" id="acts">
     <button data-a="meal">ごはん<small>5コイン</small></button><button data-a="snack">おやつ<small>15コイン</small></button><button data-a="play">あそぶ<small>ボール</small></button>
@@ -247,6 +252,7 @@ html,body,button{touch-action:manipulation}
  <!-- ランキングは あそぶ のあと -->
  <!-- ショップ -->
  <section class="sec" id="sec-shop">
+  <div class="panel" id="mateShop"></div>
   <div class="panel"><h2>家の拡張</h2><div class="shop" id="shopHouse"></div></div>
   <div class="panel"><h2>ふつうの家具</h2><div class="shop" id="shopBase"></div></div>
   <div class="panel"><h2>お城シリーズ（超高級）</h2><div class="shop" id="shopCastle"></div></div>
@@ -623,6 +629,7 @@ let lastPet=0;
 cv.addEventListener('click',e=>{
  const q=pos(e);
  if(tab==='deco'&&!visit){if(skipClick)return;return deco(q)}
+ {const m=mateHit(q);if(m&&Date.now()-lastPet>800){lastPet=Date.now();m.heart=1200;snd(784,.06);say(`${m.name}もうれしそう！`);return}}
  const p=s&&s.pet;if(!me||!p||p.dead)return;
  if(!visit&&s.cur===0&&p.tp){const tl=curR().items.find(it=>it.i===TOILET);if(tl&&q.x>=tl.x*8&&q.x<tl.x*8+fw(TOILET)*8&&q.y>=tl.y*8&&q.y<tl.y*8+fh(TOILET)*8){flushToilet(p);return}}
  if(q.x>=me.x&&q.x<=me.x+32&&q.y>=me.y&&q.y<=me.y+34&&Date.now()-lastPet>1500){lastPet=Date.now();me.heart=1200;if(!p.sleeping){p.mood=clamp(p.mood+3*(persOf(p).pet||1));addXp(1);say(p.name+'はうれしそう！')}save();ui()}
@@ -640,8 +647,8 @@ function loop(t){
  const dt=Math.min(64,t-prevT||16);prevT=t;
  if(!$('mg').hidden){requestAnimationFrame(loop);return}
  let pets=[],ex={};const room=curRoom(),p=s&&s.pet;
- if(visit){if(visit.ri===0)pets.push(visit.pet);if(me&&p&&!p.dead&&visit.ri===0){me.st=stageOf(p);pets.push(me)}}
- else if(s){if(me&&p&&!p.dead&&s.cur===0){me.sleeping=p.sleeping;me.sick=p.sick;me.st=stageOf(p);pets.push(me);ex.poops=p.poops;ex.tp=p.tp||0;ex.dark=p.sleeping}if(s.cur===0)pets.push(...guests.map(g=>g.pet));ex.grid=tab==='deco'}
+ if(visit){if(visit.ri===0){pets.push(visit.pet);if(visit.mates)pets.push(...visit.mates)}if(me&&p&&!p.dead&&visit.ri===0){me.st=stageOf(p);pets.push(me)}}
+ else if(s){if(me&&p&&!p.dead&&s.cur===0){me.sleeping=p.sleeping;me.sick=p.sick;me.st=stageOf(p);pets.push(me);ex.poops=p.poops;ex.tp=p.tp||0;ex.dark=p.sleeping}if(s.cur===0){pets.push(...mateObjs);pets.push(...guests.map(g=>g.pet))}ex.grid=tab==='deco'}
  if(ball&&me){ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;if(ball.x<2||ball.x>RW-18)ball.vx*=-1;if(ball.y<52||ball.y>RH-10)ball.vy*=-1;ball.x=Math.max(2,Math.min(RW-18,ball.x));ball.y=Math.max(52,Math.min(RH-10,ball.y));
   me.target={x:ball.x-12,y:ball.y-24};if(Math.hypot(me.x-me.target.x,me.y-me.target.y)<4){ball.n++;me.heart=600;ball.vx=(Math.random()<.5?-1:1)*(.06+Math.random()*.05);ball.vy=(Math.random()-.5)*.07;if(ball.n>=4){ball=null;me.target=null;me.heart=1500;say('たのしかった！')}}}
  ex.ball=ball;
@@ -716,11 +723,28 @@ function pixelize(img,cut){
 }
 $('saveChara').onclick=()=>{
  if(!/[1-9a-f]/.test(draft))return say('なにか描いてね！');
+ if(mateMode){const nm=$('nm2').value.trim().slice(0,8);if(!nm)return say('なかまの名前をつけてね！');const k=mateMode.k;
+  if(k>=0&&s.mates[k]){s.mates[k].spr=draft;s.mates[k].name=nm;syncMates();save();mateMode=null;say(`${nm}のすがたを変えたよ！`);return setTab('home')}
+  return ask(`「${nm}」をなかまにむかえる？（${MATE_PRICE}コイン）`,()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(!pay(MATE_PRICE))return;s.mates.push({name:nm,spr:draft,t:Date.now()});syncMates();save();ui();mateMode=null;setTab('home');toast(`🐾 「${nm}」がなかまになった！`);snd(659,.1);setTimeout(()=>snd(880,.15),120)})}
  const n=$('nm2').value.trim().slice(0,8)||'もち';
  if(childMode&&s.pet&&!s.pet.dead&&s.pet.partner){if(!$('nm2').value.trim())return say('こどもの名前をつけてね！');return ask(`「${n}」をむかえる？\n${s.pet.name}はアルバムで見守る係になるよ（いなくなるわけじゃないよ）。`,()=>{bornChild(n);save();ui();setTab('home')})}
  if(!s.pet||s.pet.dead){if(s.pet&&s.pet.dead)toAlbum();s.pet=newPet(n,draft);toast(`「${n}」がやってきた！`)}else{s.pet.spr=draft;s.pet.name=n;say('キャラを変えたよ！')}
  me=mkPet(s.pet.spr);if(visit)addFriend(visit.f);save();ui();setTab('home');
 };
+
+// ========== なかま（いっしょに住むペット・お世話いらず） ==========
+const MATE_PRICE=1500,MATE_MAX=3;
+let mateMode=null,mateObjs=[];
+function syncMates(){mateObjs=(s.mates||[]).map((m,k)=>{const old=mateObjs[k];return Object.assign(mkPet(m.spr,{mate:1,name:m.name}),old?{x:old.x,y:old.y}:{})})}
+function mateUI(){const box=$('mateTag');if(!box)return;const L=s.mates||[];
+ box.innerHTML=L.length?`<div class="mates"><b style="font-weight:400">🐾 なかま</b>${L.map((m,k)=>`<div class="mate"><canvas width="32" height="32" data-mt="${k}"></canvas><span>${esc(m.name)}</span><button data-me="${k}">なおす</button><button data-mx="${k}">おわかれ</button></div>`).join('')}</div>`:'';
+ box.querySelectorAll('[data-mt]').forEach(c=>spr(c.getContext('2d'),rowsOf(L[+c.dataset.mt].spr),0,0));
+ box.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{mateMode={k:+b.dataset.me};setTab('chara')});
+ box.querySelectorAll('[data-mx]').forEach(b=>b.onclick=()=>{const k=+b.dataset.mx,m=L[k];ask(`「${m.name}」とおわかれする？\n（コインはもどらないよ）`,()=>{s.mates.splice(k,1);syncMates();save();mateUI();say(`${m.name}、またね！`)})})}
+function mateShopUI(){const box=$('mateShop');if(!box)return;const n=(s.mates||[]).length;
+ box.innerHTML=`<div class="mateshop"><div><b style="font-weight:400">🐾 なかまをむかえる</b><br><span class="sub">自分で描いたキャラが、いっしょに部屋に住むよ。お世話はいらない！（${n}/${MATE_MAX}ひき）</span></div><button class="pri" id="mateBuy" ${n>=MATE_MAX?'disabled':''}>${MATE_PRICE}コイン</button></div>`;
+ $('mateBuy').onclick=()=>{if((s.mates||[]).length>=MATE_MAX)return say(`なかまは${MATE_MAX}ひきまでだよ`);if(s.coins<MATE_PRICE)return say(`コインが足りないよ（${MATE_PRICE}コイン）`);mateMode={k:-1};setTab('chara');say('なかまを描いて、名前をつけてね')}}
+function mateHit(q){if(visit||!s||s.cur!==0)return null;return mateObjs.find(m=>q.x>=m.x&&q.x<=m.x+32&&q.y>=m.y&&q.y<=m.y+34)}
 // ---------- ショップ ----------
 const HOUSE=[{n:'2つめの部屋',p:3000},{n:'3つめの部屋',p:10000}];
 function shopUI(){
@@ -950,7 +974,7 @@ const keyOf=()=>Date.now().toString(36)+genCode(4);
 const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'たった今':m<60?m+'分前':m<1440?Math.floor(m/60)+'時間前':Math.floor(m/1440)+'日前'};
 // セーブデータをととのえる（オンラインから戻したときに消えた空の項目を補う）
 function normalize(d){
- if(!d)return d;['inv','vlog','awards','carelog','props','propSent','invc'].forEach(k=>d[k]=d[k]||{});['album','friends','seenLinks'].forEach(k=>d[k]=d[k]||[]);
+ if(!d)return d;['inv','vlog','awards','carelog','props','propSent','invc'].forEach(k=>d[k]=d[k]||{});['album','friends','seenLinks','mates'].forEach(k=>d[k]=d[k]||[]);
  d.best=Object.assign({puppu:0,order:0,sort:0},d.best||{});d.rooms=(d.rooms||[newRoom()]).map(r=>Object.assign(newRoom(),r,{items:(r&&r.items)||[]}));
  if(d.pet){const p=d.pet;p.poops=p.poops||[];p.best=Object.assign({puppu:0,order:0,sort:0},p.best||{});}
  d.album.forEach(a=>a.best=Object.assign({puppu:0,order:0,sort:0},a.best||{}));
@@ -959,7 +983,7 @@ function normalize(d){
 // ペットの今のようす（友だちに見せる用）
 function statusOf(){const p=s.pet;if(!p||p.dead)return null;return{hunger:Math.round(p.hunger),mood:Math.round(p.mood),energy:Math.round(p.energy),sleeping:!!p.sleeping,sick:!!p.sick,poops:p.poops.length,t:Date.now()}}
 function profileOf(){const p=s.pet,alive=p&&!p.dead;
- return{name:alive?p.name:(p?p.name:'（ペットなし）'),spr:alive?p.spr:(p?p.spr:''),lv:p?p.lv:0,alive:!!alive,stage:p?stageOf(p).k:'',born:p?p.born:0,partner:alive&&p.partner?p.partner.name:'',gen:p?p.gen||1:1,rooms:s.rooms.map(encRoom),best:s.best,status:statusOf(),t:Date.now()}}
+ return{name:alive?p.name:(p?p.name:'（ペットなし）'),spr:alive?p.spr:(p?p.spr:''),lv:p?p.lv:0,alive:!!alive,stage:p?stageOf(p).k:'',born:p?p.born:0,partner:alive&&p.partner?p.partner.name:'',mates:(s.mates||[]).map(m=>({name:m.name,spr:m.spr})),gen:p?p.gen||1:1,rooms:s.rooms.map(encRoom),best:s.best,status:statusOf(),t:Date.now()}}
 let pubT=0,pubTimer=null;
 function publish(now){if(!online||!s)return;if(!now&&pubTimer)return;clearTimeout(pubTimer);const wait=now?0:Math.max(0,20000-(Date.now()-pubT));
  pubTimer=setTimeout(()=>{pubTimer=null;pubT=Date.now();R(`pets/${s.uid}/profile`).set(profileOf()).catch(()=>{})},wait)}
@@ -991,7 +1015,7 @@ async function goOnline(){
 }
 // ---------- 友だち ----------
 async function fetchProfile(id){try{const v=(await withTimeout(R(`pets/${id}/profile`).once('value'),6000)).val();return v}catch(e){return null}}
-function profToFriend(id,pf){const rooms=(Array.isArray(pf.rooms)?pf.rooms:Object.values(pf.rooms||{})).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',partner:pf.partner||'',gen:pf.gen||1,t:pf.t||0,online:1}}
+function profToFriend(id,pf){const rooms=(Array.isArray(pf.rooms)?pf.rooms:Object.values(pf.rooms||{})).map(decRoom).filter(Boolean);return{id,name:pf.name,spr:pf.spr||tpl('blob'),lv:pf.lv||1,rooms:rooms.length?rooms:[newRoom()],best:pf.best||{},status:pf.status||null,alive:!!pf.alive,stage:pf.stage||'',partner:pf.partner||'',mates:(Array.isArray(pf.mates)?pf.mates:Object.values(pf.mates||{})).filter(m=>m&&typeof m.spr==='string'&&/^[0-9a-f]{1024}$/.test(m.spr)).slice(0,MATE_MAX).map(m=>({name:String(m.name||'').slice(0,8),spr:m.spr})),gen:pf.gen||1,t:pf.t||0,online:1}}
 async function refreshFriends(){if(!online||!s)return;const L=s.friends.filter(f=>f.online);
  await Promise.all(L.map(async f=>{const pf=await fetchProfile(f.id);if(pf){Object.assign(f,profToFriend(f.id,pf),{at:f.at})}}));save()}
 async function addByCode(raw){
@@ -1059,7 +1083,7 @@ async function goVisitOnline(id){
  const pf=await fetchProfile(id);if(!pf)return toast('家が見つからなかった');
  const f=profToFriend(id,pf);const i=s.friends.findIndex(x=>x.id===id);if(i>=0)Object.assign(s.friends[i],f);save();
  R(`pets/${id}/foot/${s.uid}`).update({name:s.pet?s.pet.name:'ともだち',spr:s.pet&&!s.pet.dead?s.pet.spr:'',t:Date.now()});
- goVisit(f);visit.pet.st=STAGES.find(x=>x.k===f.stage)||STAGES[2];
+ goVisit(f);visit.pet.st=STAGES.find(x=>x.k===f.stage)||STAGES[2];visit.mates=(f.mates||[]).map(m=>mkPet(m.spr,{mate:1,name:m.name}));
  $('visitBar').insertAdjacentHTML('beforeend',`<div id="visitAct"></div>`);bindVisit(f);
 }
 // 足あと（だれが遊びに来たか）
@@ -1296,7 +1320,10 @@ function setTab(t){
  if((t==='deco'||t==='shop')&&visit)leaveVisit();if(t!=='deco'){sel=null}else setTimeout(selUI,0);
  tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(x=>x.classList.toggle('on',x.id==='sec-'+t));
  $('roomWrap').style.display=(t==='home'||t==='deco')?'':'none';
- if(t==='chara'){const alive=s.pet&&!s.pet.dead;if(childMode&&!(alive&&s.pet.partner))childMode=null;
+ if(t!=='chara')mateMode=null;
+ if(t==='home')mateUI();if(t==='shop')mateShopUI();
+ if(t==='chara'&&mateMode){const m=mateMode.k>=0?s.mates[mateMode.k]:null;$('charaTitle').textContent=m?'なかまをなおす（32×32ドット）':'なかまを描く（32×32ドット）';$('saveChara').textContent=m?'このすがたにする':`むかえる（${MATE_PRICE}コイン）`;draft=m?m.spr:tpl('blob');$('nm2').value=m?m.name:'';hist=[];$('mixBox').hidden=true;drawPaint()}
+ else if(t==='chara'){const alive=s.pet&&!s.pet.dead;if(childMode&&!(alive&&s.pet.partner))childMode=null;
   if(childMode){$('charaTitle').textContent='こどもを描く（32×32ドット）';$('saveChara').textContent='この子をむかえる';if(!childMode.drafted){childMode.drafted=true;draft=childMode.mix[0].d;$('nm2').value='';hist=[]}}
   else{$('charaTitle').textContent=alive?'キャラをなおす（32×32ドット）':'新しいキャラをつくる（32×32ドット）';$('saveChara').textContent='このキャラにする';draft=alive?s.pet.spr:tpl('blob');$('nm2').value=alive?s.pet.name:'';hist=[]}
   mixUI();drawPaint()}
@@ -1340,7 +1367,7 @@ let fresh0=false;
 if(saved&&saved.rooms){s=normalize(saved)}else{s=normalize(fresh());fresh0=true}
 if(!s.uid)s.uid=genCode(8);
 if(s.pet&&!s.pet.pers)s.pet.pers=PERS_K[Math.random()*PERS_K.length|0];
-setTab('home');drawPaint();requestAnimationFrame(loop);requestAnimationFrame(drawPrev);
+syncMates();setTab('home');drawPaint();requestAnimationFrame(loop);requestAnimationFrame(drawPrev);
 say('読みこみ中…');
 (async()=>{
  const care=await goOnline();
