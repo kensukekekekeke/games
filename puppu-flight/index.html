@@ -162,7 +162,6 @@ html,body{margin:0;height:100%;background:#7cc8f2;overflow:hidden;font:16px/1.5 
   function hit(){
     const cx = girl.x + PW * .08, cy = girl.y + PH * .02, rx = PW * .36, ry = PH * .4;
     if(cy + ry > H - GROUND){ girl.y = H - GROUND - ry - PH * .02; return true; }
-    if(cy - ry < -40) return false;
     for(const tw of towers){
       const nx = Math.max(tw.x, Math.min(cx, tw.x + TW));
       for(const [y0, y1] of [[-100, tw.top], [tw.top + tw.gap, H]]){
@@ -253,6 +252,8 @@ html,body{margin:0;height:100%;background:#7cc8f2;overflow:hidden;font:16px/1.5 
       scroll += SPEED0 * .5 * dt;
     }else if(state === 'play' || state === 'falling'){
       girl.vy += GRAV * dt; girl.y += girl.vy * dt;
+      // 天井：画面より上には行けない
+      { const top = girl.y + PH * .02 - PH * .4; if(top < 0){ girl.y -= top; if(girl.vy < 0) girl.vy = 0; } }
       girl.rot = Math.max(-.45, Math.min(state === 'falling' ? 1.4 : .9, girl.vy / 900));
       girl.squash = Math.max(0, girl.squash - dt * 6);
       if(state === 'play'){
