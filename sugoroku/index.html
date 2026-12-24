@@ -392,7 +392,7 @@ body{padding-bottom:0}
 </div>
 
 <div class="game" id="scrGame" hidden>
- <div class="top"><b>ONE LIFE</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnSync" title="画面がずれたら押す">↻</button><button class="snd" id="btnSnd">音ON</button></span></div>
+ <div class="top"><b>ONE LIFE</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnSync" title="画面がずれたら押す">↻</button><button class="snd" id="btnBgm">BGM ON</button><button class="snd" id="btnSnd">音ON</button></span></div>
  <div class="chips" id="chips"></div>
  <div class="boardwrap" id="boardWrap"><div class="board" id="board"></div></div>
  <div class="bar"><div class="last" id="last"></div><div id="act"></div></div>
@@ -1261,6 +1261,69 @@ function playPush(){if(!sndOn)return;if(pushBuf&&playPushWA())return;let done=fa
  const fb=()=>{if(done)return;done=true;if(!playPushWA())sfx('gyuin')};
  try{if(!pushAu)pushAu=new Audio(PUSH_MP3);if(pushAu){pushAu.currentTime=0;pushAu.volume=1;const pr=pushAu.play();if(pr&&pr.then)pr.then(()=>{done=true}).catch(fb);else done=true}else fb()}catch(e){fb()}}
 const sfx=k=>{try{SFX[k]&&SFX[k]()}catch(e){}};
+
+// ===== BGM（場所ごとに曲が変わる。出来事の画面が出ているあいだは止まる） =====
+// 音の高さ：0=ド(C4) 2=レ 4=ミ 5=ファ 7=ソ 9=ラ 11=シ 12=上のド … null=休み。1つ＝8分音符
+const BGM_SONGS={
+ school:{n:'こども時代',bpm:138,w:'square',bw:'triangle',
+  m:[7,null,7,9,7,null,4,null,5,null,5,7,5,null,2,null,4,null,4,5,4,null,0,null,2,4,5,7,9,null,7,null],
+  b:[-12,null,-5,null,-12,null,-5,null,-17,null,-10,null,-17,null,-10,null,-15,null,-8,null,-15,null,-8,null,-17,null,-10,null,-12,null,-5,null]},
+ campus:{n:'青春',bpm:126,w:'square',bw:'triangle',
+  m:[12,null,11,9,7,null,9,null,11,null,12,null,14,null,null,null,12,null,11,9,7,null,4,null,5,null,7,null,7,null,null,null],
+  b:[-12,null,-12,null,-8,null,-8,null,-10,null,-10,null,-5,null,-5,null,-12,null,-12,null,-15,null,-15,null,-17,null,-17,null,-5,null,-5,null]},
+ office:{n:'しごと',bpm:120,w:'square',bw:'triangle',
+  m:[0,null,4,null,7,null,4,null,5,null,9,null,7,null,null,null,4,null,7,null,12,null,11,9,7,null,5,null,4,null,null,null],
+  b:[-12,-12,null,-12,-7,-7,null,-7,-10,-10,null,-10,-5,-5,null,-5,-12,-12,null,-12,-15,-15,null,-15,-17,-17,null,-17,-12,-12,null,-12]},
+ city:{n:'都会',bpm:132,w:'square',bw:'sawtooth',
+  m:[9,null,12,null,9,7,null,4,7,null,9,null,null,null,null,null,9,null,12,null,14,12,null,9,7,null,4,null,null,null,null,null],
+  b:[-15,null,-3,null,-15,null,-3,null,-17,null,-5,null,-17,null,-5,null,-19,null,-7,null,-19,null,-7,null,-17,null,-5,null,-17,null,-5,null]},
+ safe:{n:'こつこつ',bpm:112,w:'triangle',bw:'triangle',
+  m:[4,null,5,null,7,null,null,null,7,null,9,null,7,null,null,null,5,null,4,null,2,null,null,null,4,null,2,null,0,null,null,null],
+  b:[-12,null,null,null,-5,null,null,null,-7,null,null,null,-12,null,null,null,-10,null,null,null,-5,null,null,null,-17,null,null,null,-12,null,null,null]},
+ challenge:{n:'チャレンジ',bpm:150,w:'sawtooth',bw:'square',
+  m:[9,9,null,12,null,9,null,7,9,null,4,null,null,7,null,null,9,9,null,12,null,14,null,16,14,null,12,null,null,9,null,null],
+  b:[-15,-15,-15,-15,-15,-15,-15,-15,-19,-19,-19,-19,-19,-19,-19,-19,-17,-17,-17,-17,-17,-17,-17,-17,-20,-20,-20,-20,-20,-20,-20,-20]},
+ family:{n:'家族',bpm:108,w:'triangle',bw:'triangle',
+  m:[7,null,null,4,5,null,7,null,12,null,null,null,9,null,7,null,5,null,null,2,4,null,5,null,7,null,null,null,null,null,null,null],
+  b:[-12,null,-5,null,-12,null,-5,null,-7,null,0,null,-7,null,0,null,-10,null,-3,null,-10,null,-3,null,-5,null,2,null,-5,null,2,null]},
+ sea:{n:'海',bpm:100,w:'sine',bw:'triangle',
+  m:[4,null,7,null,11,null,9,null,7,null,4,null,2,null,null,null,4,null,7,null,9,null,11,null,12,null,null,null,null,null,null,null],
+  b:[-12,null,null,-5,null,null,-12,null,-15,null,null,-8,null,null,-15,null,-17,null,null,-10,null,null,-17,null,-12,null,null,-5,null,null,-12,null]},
+ mount:{n:'山',bpm:128,w:'square',bw:'triangle',
+  m:[2,null,5,null,9,null,7,5,7,null,null,null,5,null,2,null,0,null,2,null,5,null,9,null,7,null,null,null,null,null,null,null],
+  b:[-10,null,-10,-3,-10,null,-10,-3,-14,null,-14,-7,-14,null,-14,-7,-12,null,-12,-5,-12,null,-12,-5,-17,null,-17,-10,-17,null,-17,-10]},
+ secret:{n:'ひみつの島',bpm:116,w:'sine',bw:'triangle',
+  m:[12,null,16,null,19,null,16,null,14,null,17,null,21,null,17,null,16,null,19,null,24,null,19,null,17,null,16,null,14,null,null,null],
+  b:[0,null,null,null,-5,null,null,null,2,null,null,null,-3,null,null,null,4,null,null,null,0,null,null,null,-5,null,null,null,-7,null,null,null]},
+ elder:{n:'老後',bpm:92,w:'triangle',bw:'sine',
+  m:[9,null,null,null,7,null,4,null,5,null,null,null,4,null,2,null,0,null,null,null,2,null,4,null,2,null,null,null,null,null,null,null],
+  b:[-15,null,null,null,-8,null,null,null,-19,null,null,null,-12,null,null,null,-17,null,null,null,-10,null,null,null,-17,null,null,null,-10,null,null,null]}
+};
+let bgmOn=true;try{bgmOn=localStorage.getItem('sg-bgm')!=='0'}catch(e){}
+const BGM={key:null,step:0,next:0,gain:null,timer:null};
+const hz=n=>261.63*Math.pow(2,n/12);
+function bgmNote(a,f,t,d,type,v){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(BGM.gain);o.start(t);o.stop(t+d+.02)}
+// いま見ている人のコマがある場所の曲
+function bgmWant(){const st=Net.room&&Net.room.state;if(!st||st.phase!=='play'||$('scrGame').hidden)return null;
+ const P=st.players,me=Net.mode==='fb'?P.find(p=>p.id===myId):P[st.turn];const p=me||P[st.turn];if(!p)return null;const id=disp[p.id]!=null?disp[p.id]:p.pos,q=N[id];if(!q)return null;
+ return q.area==='secret'?'secret':BGM_SONGS[q.area]?q.area:id<5?'school':'elder'}
+// 出来事の画面や大当たりの演出が出ているあいだは止める
+const bgmBusy=()=>!$('ov').hidden||!!document.querySelector('.mega,.pachi,.warpfx,.festov');
+function bgmTick(){const a=AC;if(!a||!bgmOn||!sndOn||document.hidden)return;
+ if(!BGM.gain){BGM.gain=a.createGain();BGM.gain.gain.value=0;BGM.gain.connect(a.destination)}
+ const want=bgmWant(),busy=bgmBusy(),now=a.currentTime,G=BGM.gain.gain;
+ const target=want&&!busy?1:0;G.cancelScheduledValues(now);G.setTargetAtTime(target,now,target?.25:.08);
+ if(!want)return;
+ if(want!==BGM.key){BGM.key=want;BGM.step=0;BGM.next=now+.05}
+ if(busy){BGM.next=Math.max(BGM.next,now+.05);return}
+ const S=BGM_SONGS[BGM.key],dt=60/S.bpm/2;if(BGM.next<now-.2)BGM.next=now+.05;
+ while(BGM.next<now+.25){const i=BGM.step%S.m.length,t=BGM.next;
+  if(S.m[i]!=null)bgmNote(a,hz(S.m[i]),t,dt*1.6,S.w,S.w==='sine'?.06:.028);
+  if(S.b[i]!=null)bgmNote(a,hz(S.b[i]),t,dt*1.4,S.bw,S.bw==='sawtooth'?.02:.05);
+  if(i%4===0&&S.bpm>=120)bgmNote(a,90,t,.05,'square',.02);
+  BGM.step++;BGM.next+=dt}}
+setInterval(bgmTick,60);
+function setBgmBtn(){const b=$('btnBgm');if(b)b.textContent=bgmOn?'BGM ON':'BGM OFF'}
 function setSndBtn(){const b=$('btnSnd');if(b)b.textContent=sndOn?'音ON':'音OFF'}
 document.addEventListener('pointerdown',()=>{ac();loadPushSnd();loadDigSnd()},{once:true});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1841,7 +1904,7 @@ function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.s
 try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
 function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
 $('chips').addEventListener('scroll',chipsHint,{passive:true});
-renderLocalLen();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
+renderLocalLen();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();setBgmBtn();$('btnBgm').onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem('sg-bgm',bgmOn?'1':'0')}catch(e){}setBgmBtn();ac();if(!bgmOn&&BGM.gain)BGM.gain.gain.setTargetAtTime(0,AC.currentTime,.05)};$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
 function showRejoin(pk){
