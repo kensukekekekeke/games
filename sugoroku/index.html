@@ -1246,7 +1246,9 @@ function pachinko(labels,idx,head,ev,done){
   d.querySelector('.pbtn').onclick=e=>{e.stopPropagation();if(d.classList.contains('ready'))push()};
  },1500);
 }
-const megaThen=(ev,cb)=>()=>{if(!reduce&&Math.abs(ev.amt||0)>=MEGA)megaFx(ev.amt,cb);else cb()};
+// 家を買うなど、自分で決めた買い物では「大ピンチ」演出を出さない
+const NO_MEGA=new Set(['house']);
+const megaThen=(ev,cb)=>()=>{if(!reduce&&!NO_MEGA.has(ev.kind)&&Math.abs(ev.amt||0)>=MEGA)megaFx(ev.amt,cb);else cb()};
 // 紙ふぶき
 const FXC={parts:[],run:false};
 function confetti(n=120,big=false){
