@@ -1565,7 +1565,7 @@ function play(s){
  if(ev.type==='move'){
   s.players.forEach(x=>{if(x.id!==ev.pid)disp[x.id]=x.pos});disp[ev.pid]=ev.from;renderPieces(ev.pid);
   const path=ev.path||[];
-  const go=cb=>{if(ev.rolls)spinWheel([1,2,3,4,5,6,7,8,9,10],ev.rolls[0]-1,head+'<div class="sub">ダブルルーレット 1回目</div>',()=>spinWheel([1,2,3,4,5,6,7,8,9,10],ev.rolls[1]-1,head+`<div class="sub">2回目（合計 ${ev.roll}）</div>`,cb));
+  const go=cb=>{if(ev.rolls)spinWheel([1,2,3,4,5,6,7,8,9,10],ev.rolls[0]-1,head+'<div class="sub">ダブルルーレット 1回目</div>',()=>spinWheel([1,2,3,4,5,6,7,8,9,10],ev.rolls[1]-1,head+`<div class="sub">ダブルルーレット 2回目（1回目は ${ev.rolls[0]}）</div>`,()=>{const r=$('wres');if(r){r.textContent=`${ev.rolls[0]} + ${ev.rolls[1]} = ${ev.roll}`;r.classList.remove('pop');void r.offsetWidth;r.classList.add('pop')}setTimeout(cb,1100)}));
    else if(ev.wl&&ev.wl.length===1)card(head,`🎯 ぴったり ${ev.roll}！`,[],cb);
    else spinWheel(ev.wl||[1,2,3,4,5,6,7,8,9,10],ev.wi!=null?ev.wi:ev.roll-1,head+'<div class="sub">ルーレット</div>',cb)};
   go(()=>{$('ov').hidden=true;let j=0;
