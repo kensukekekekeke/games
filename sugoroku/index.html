@@ -1312,7 +1312,7 @@ const bgmBusy=()=>!!document.querySelector('.mega,.pachi,.warpfx');
 function bgmTick(){const a=AC;if(!a||!bgmOn||!sndOn||document.hidden)return;
  if(!BGM.gain){BGM.gain=a.createGain();BGM.gain.gain.value=0;BGM.gain.connect(a.destination)}
  const want=bgmWant(),busy=bgmBusy(),now=a.currentTime,G=BGM.gain.gain;
- const target=want&&!busy?1:0;G.cancelScheduledValues(now);G.setTargetAtTime(target,now,target?.25:.08);
+ const target=want&&!busy?1:0;G.cancelScheduledValues(now);if(busy)G.setValueAtTime(0,now);else G.setTargetAtTime(target,now,target?.25:.08);
  if(!want)return;
  if(want!==BGM.key){BGM.key=want;BGM.step=0;BGM.next=now+.05}
  if(busy){BGM.next=Math.max(BGM.next,now+.05);return}
@@ -1335,7 +1335,7 @@ function megaFx(amt,cb){
  const title=win?(huge?'超・超・大当たり！！！':big?'超大当たり！！':'大当たり！'):(huge?'人生最大のピンチ…！！':big?'大ピンチ…！！':'うわぁ…！');
  d.innerHTML=`<div class="mrays"></div><div class="mbox"><div class="mt">${title}</div><div class="mamt">${win?'+':'-'}${fmt(Math.abs(amt)).replace('円','')}<small>円</small></div></div>`+
   Array.from({length:win?(huge?28:18):14},(_,i)=>`<span class="mrain" style="left:${(i*37)%100}%;animation-delay:${(i%7)*.12}s;font-size:${22+(i%3)*10}px">${win?(i%3?'💰':'🪙'):(i%2?'💸':'😱')}</span>`).join('');
- document.body.appendChild(d);
+ document.body.appendChild(d);bgmTick();
  if(win){sfx('fan');setTimeout(()=>sfx('good'),700);if(big)setTimeout(()=>sfx('fan'),1200);confetti(huge?400:260,true);setTimeout(()=>confetti(huge?300:160,true),600);if(huge)setTimeout(()=>confetti(300,true),1200)}
  else{sfx('bad');setTimeout(()=>sfx('bad'),450);shakeScreen();setTimeout(shakeScreen,500)}
  flash();
@@ -1353,7 +1353,7 @@ function pachinko(labels,idx,head,ev,done){
   // 急にルーレットが消えて、画面が切りかわる
   const d=document.createElement('div');d.className='pachi';
   d.innerHTML=`<div class="pin"><button class="pbtn" aria-label="押す">PUSH</button></div>`;
-  document.body.appendChild(d);sfx('blk');
+  document.body.appendChild(d);bgmTick();sfx('blk');
   setTimeout(()=>{d.classList.add('ready');sfx('pyun')},2200);
   let pushed=false;const auto=setTimeout(()=>push(),10500);
   const push=()=>{if(pushed)return;pushed=true;clearTimeout(auto);d.classList.add('go');playPush();flash();
@@ -1377,7 +1377,7 @@ function pachinko(labels,idx,head,ev,done){
 function warpFx(cb){
  const d=document.createElement('div');d.className='warpfx';
  d.innerHTML=`<div class="wp1"></div><div class="wp2"></div><div class="wstars">${Array.from({length:40},(_,i)=>`<i style="--a:${i*37}deg;--d:${(i%5)*.12}s"></i>`).join('')}</div><div class="wbox"><div class="wt1">✨ ぴったり！ ✨</div><div class="wt2">ひみつの島へ<br>ワープ！！</div><div class="wisl">🏝️</div><div class="wt3">+10,000円 ＆ お宝ざくざくの島ルートへ</div></div>`;
- document.body.appendChild(d);sfx('warp');flash();setTimeout(()=>{sfx('fan');confetti(220,true)},1300);
+ document.body.appendChild(d);bgmTick();sfx('warp');flash();setTimeout(()=>{sfx('fan');confetti(220,true)},1300);
  let gone=false;const end=()=>{if(gone)return;gone=true;d.classList.add('out');setTimeout(()=>{d.remove();cb&&cb()},400)};
  setTimeout(()=>d.onclick=end,800);setTimeout(end,3600)}
 // 家を買うなど、自分で決めた買い物では「大ピンチ」演出を出さない
