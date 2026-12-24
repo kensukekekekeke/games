@@ -314,12 +314,14 @@ body{padding-bottom:0}
 .pachi.win{background:#000;animation:none}
 .prb{position:absolute;inset:-60%;background:conic-gradient(#ff0040,#ff8c00,#ffe600,#2bd45a,#00c8ff,#5a4dff,#d400ff,#ff0040);animation:mSpin 1.6s linear infinite;filter:saturate(1.3)}
 .prb::after{content:'';position:absolute;inset:0;background:repeating-conic-gradient(rgba(255,255,255,.55) 0 4deg,transparent 4deg 14deg);animation:mSpin 3s linear infinite reverse}
-.pres{position:relative;text-align:center;background:rgba(0,0,0,.35);border-radius:28px;padding:14px 20px;animation:mPop .6s cubic-bezier(.2,1.8,.4,1)}
+.pres{position:relative;text-align:center;max-width:94vw;box-sizing:border-box;background:rgba(0,0,0,.35);border-radius:28px;padding:14px 20px;animation:mPop .6s cubic-bezier(.2,1.8,.4,1)}
 .pr1{font-family:'Dela Gothic One',sans-serif;font-size:clamp(40px,12vw,70px);color:#fff;-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000;animation:mBounce .45s ease-in-out infinite alternate}
 .pr2{font-family:'Dela Gothic One',sans-serif;font-size:26px;color:#fff;-webkit-text-stroke:1.5px #000;margin-top:4px}
-.pr3{font-family:'Dela Gothic One',sans-serif;font-size:clamp(58px,19vw,130px);line-height:1.05;background:linear-gradient(90deg,#ff0040,#ffe600,#2bd45a,#00c8ff,#d400ff,#ff0040);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #fff;filter:drop-shadow(0 6px 0 #000);animation:pRain 1s linear infinite}
+.pr3{font-family:'Dela Gothic One',sans-serif;line-height:1.05;white-space:nowrap;background:linear-gradient(90deg,#ff0040,#ffe600,#2bd45a,#00c8ff,#d400ff,#ff0040);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #fff;filter:drop-shadow(0 6px 0 #000);animation:pRain 1s linear infinite}
 @keyframes pRain{to{background-position:200% 0}}
 .pachi.out{animation:mOut .35s ease-in forwards}
+.pr3.slam{animation:pRain 1s linear infinite,pSlam .45s cubic-bezier(.2,2,.4,1)}
+@keyframes pSlam{0%{transform:scale(1.6)}100%{transform:none}}
 .warpfx{position:fixed;inset:0;z-index:205;display:grid;place-items:center;overflow:hidden;background:#0b0630;animation:mIn .3s}
 .warpfx.out{animation:mOut .4s ease-in forwards}
 .wp1{position:absolute;width:200vmax;height:200vmax;left:50%;top:50%;margin:-100vmax 0 0 -100vmax;background:repeating-conic-gradient(from 0deg,#3a1cff 0 15deg,#00d4ff 15deg 30deg,#b14dff 30deg 45deg);border-radius:50%;animation:wSwirl 1.2s linear infinite,wZoom 3.6s ease-in forwards;filter:blur(2px)}
@@ -1216,6 +1218,7 @@ const SFX={
  bad:()=>{tone(220,0,.25,'sawtooth',.06,150);tone(180,.22,.35,'sawtooth',.06,110)},
  drum:()=>{for(let i=0;i<22;i++)tone(90+Math.random()*40,i*.045,.05,'triangle',.09);tone(330,1.0,.2,'square',.05)},
  warp:()=>{for(let i=0;i<24;i++)tone(200+i*60,i*.04,.1,'sine',.05);for(let i=0;i<12;i++)tone(1500+Math.random()*1500,.9+i*.05,.05,'sine',.03);tone(1047,1.2,.6,'triangle',.06)},
+ do:()=>{tone(90,0,.06,'square',.12,60);tone(180,0,.03,'sawtooth',.05)},
  pyun:()=>{tone(300,0,.22,'sine',.12,2600);tone(600,.02,.18,'square',.04,3200)},
  gyuin:()=>{for(let i=0;i<3;i++){tone(180,i*.3,.32,'sawtooth',.16,1800);tone(240,i*.3,.32,'square',.08,2400)}tone(1047,.95,.7,'triangle',.1);tone(1319,.95,.7,'triangle',.08);tone(1568,.95,.8,'triangle',.08);for(let i=0;i<12;i++)tone(2400+Math.random()*1800,1+i*.06,.06,'sine',.04)},
  blk:()=>{tone(80,0,.5,'sawtooth',.09,40);tone(1200,.55,.08,'square',.05);tone(1600,.65,.08,'square',.05)},
@@ -1257,9 +1260,15 @@ function pachinko(labels,idx,head,ev,done){
   let pushed=false;const auto=setTimeout(()=>push(),10500);
   const push=()=>{if(pushed)return;pushed=true;clearTimeout(auto);d.classList.add('go');sfx('gyuin');flash();
    const amt=ev.amt>0?fmt(ev.amt):String(ev.pick);
-   setTimeout(()=>{d.innerHTML=`<div class="prb"></div><div class="pres"><div class="pr1">大当たり！！</div><div class="pr3">${amt}</div></div>`;d.classList.add('win');confetti(400,true);setTimeout(()=>confetti(300,true),500);setTimeout(()=>sfx('fan'),1100)},120);
+   setTimeout(()=>{d.innerHTML=`<div class="prb"></div><div class="pres"><div class="pr1">大当たり！！</div><div class="pr3">${amt}</div></div>`;d.classList.add('win');
+    // 数字を画面の横はばにおさめる
+    const el=d.querySelector('.pr3'),maxW=Math.min(innerWidth,600)*.84;let fs=130;el.style.fontSize=fs+'px';while(el.scrollWidth>maxW&&fs>28){fs-=4;el.style.fontSize=fs+'px'}
+    // ドドドド…と数字がふえていく
+    if(ev.amt>0){const N0=22,T=1300;let k=0;el.textContent=fmt(0);const iv=setInterval(()=>{k++;const t=k/N0,v=k>=N0?ev.amt:Math.round(ev.amt*(1-Math.pow(1-t,2))/100)*100;el.textContent=fmt(v);sfx('do');
+      if(k>=N0){clearInterval(iv);el.classList.add('slam');sfx('fan');confetti(400,true);setTimeout(()=>confetti(300,true),500)}},T/N0)}
+    else{confetti(400,true);setTimeout(()=>sfx('fan'),300)}},120);
    let gone=false;const end=()=>{if(gone)return;gone=true;d.classList.add('out');setTimeout(()=>{d.remove();done()},350)};
-   setTimeout(()=>{d.onclick=end;setTimeout(end,3200)},900)};
+   setTimeout(()=>{d.onclick=end;setTimeout(end,3400)},1900)};
   d.querySelector('.pbtn').onclick=e=>{e.stopPropagation();if(d.classList.contains('ready'))push()};
  },1500);
 }
