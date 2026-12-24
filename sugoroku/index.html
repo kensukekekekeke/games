@@ -341,6 +341,25 @@ body{padding-bottom:0}
 .wt3{font-size:16px;font-weight:700;color:#fff;background:rgba(0,0,0,.35);border-radius:99px;padding:6px 14px;display:inline-block}
 .doom .ring{animation:doomPulse 1.6s ease-in-out infinite}
 @keyframes doomPulse{50%{filter:drop-shadow(0 0 6px #ff2a2a) brightness(1.25)}}
+.hayasel{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.hayasel button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;border-radius:12px;font-weight:800;line-height:1.3}
+.hayasel button span{font-size:11px;font-weight:400;opacity:.85}
+.hayasel button.sel{background:#ffd23f;box-shadow:0 3px 0 #2a1d14}
+.duelask{border:3px solid #d8362b;border-radius:14px;padding:8px}
+.mini{position:fixed;inset:0;z-index:190;background:rgba(30,18,10,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;color:#fff;text-align:center}
+.mhd{font-size:18px;font-weight:800}
+.mbar{position:relative;width:min(92vw,420px);height:64px;border-radius:14px;background:#3b2a1d;border:3px solid #fff;overflow:hidden}
+.mz{position:absolute;top:0;bottom:0;background:#ffd23f}
+.mmk{position:absolute;top:-4px;bottom:-4px;width:8px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #2a1d14}
+.mbtn{width:min(92vw,420px);height:72px;font-size:24px}
+.mref{width:min(92vw,420px);height:min(60vh,360px);border-radius:20px;display:grid;place-items:center;font-size:44px;font-weight:900;user-select:none;-webkit-user-select:none;touch-action:none;cursor:pointer}
+.mref small{font-size:16px;font-weight:600}
+.mref.red{background:#d8362b}.mref.green{background:#2bb35a}
+.mq{font-family:'Dela Gothic One',sans-serif;font-size:clamp(40px,12vw,64px)}
+.mch{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(92vw,420px)}
+.mch button{height:64px;font-size:26px;font-weight:900}
+.mres{font-family:'Dela Gothic One',sans-serif;font-size:36px;min-height:44px;opacity:0;transform:scale(.6);transition:all .25s cubic-bezier(.2,1.8,.4,1)}
+.mres.show{opacity:1;transform:none}.mres.ok{color:#ffe066}.mres.ng{color:#ff8a8a}
 </style>
 </head>
 <body>
@@ -360,6 +379,7 @@ body{padding-bottom:0}
   <div class="local" id="localNames"></div>
   <p class="sub" style="margin:4px 0 0">左の丸をタップすると色を変えられます</p>
   <div class="lens" id="localLen" style="margin-top:10px"></div>
+  <div class="hayasel" id="localHaya"></div>
   <div class="row"><button id="btnLocal" class="pri">1台であそぶ</button></div>
  </div>
 </div>
@@ -380,6 +400,8 @@ body{padding-bottom:0}
   <h2 style="margin-top:14px">長さ</h2>
   <div class="lens" id="lobbyLen"></div>
   <p class="sub" id="lenNote" style="margin:6px 0 0"></p>
+  <h2 style="margin-top:14px">早口言葉</h2>
+  <div class="hayasel" id="lobbyHaya"></div>
  </div>
  <div class="card">
   <h2>集まった人（<span id="lobbyCount">0</span>/6）</h2>
@@ -745,13 +767,14 @@ const END_BONUS=[
 const itemSum=p=>(p.items||[]).reduce((a,x)=>a+x.v,0);
 // アイテム（持てるのは3つまで）
 const CARDS={
+ duel:{n:'決闘状',e:'⚔️',d:'好きな人に決闘を挑める。負けても何もなし、勝てば1,000〜10,000円うばえる'},
  small:{n:'ちびルーレット',e:'🐣',d:'1〜5しか出ない'},
  big:{n:'でかルーレット',e:'🚀',d:'6〜10しか出ない'},
  double:{n:'ダブルルーレット',e:'🎲',d:'2回回して合計だけ進む'},
  exact:{n:'ぴったりカード',e:'🎯',d:'1〜10から好きな数を選んで進む'},
  charm:{n:'おまもり',e:'🧿',d:'マイナスのマス（はらう・休み・戻る・☠️％・👹地獄）に止まったとき、使うかどうか選べる。使うと1回だけ無効にする'},
  jama:{n:'じゃまカード',e:'😈',d:'だれか1人の次のルーレットを1〜3にする'}};
-const CARD_WHEEL=['small','big','double','charm','small','big','double','charm','jama','exact'];
+const CARD_WHEEL=['small','big','double','charm','duel','big','double','charm','jama','exact'];
 const CARD_MAX=3;
 // 海の釣りルーレット（マイナスなし・こまめ）と、山の採掘ルーレット（当たれば大きい）
 const FISH=[['小魚',1000],['アジ',2000],['長ぐつ',0],['タイ',5000],['小魚',1000],['ブリ',8000],['マグロ',15000],['アジ',2000]];
@@ -801,8 +824,8 @@ const yen=v=>v<1000?v+'円':v>=10000?(+(v/10000).toFixed(1))+'万':(v/1000)+'千
 const SQ_SMALL=new Set(['gain','lose','chi','skip','fwd','back','allminus','allplus','steal','robin']);
 const SQ_BIG=new Set(['fest','job','exam','marry','house','warp','big','change']);
 function sqTier(q){if(['start','goal','fork'].includes(q.t))return 3;if(q.area==='secret')return 2;if(SQ_BIG.has(q.t)||isStop(q))return 2;if(SQ_SMALL.has(q.t))return 0;return 1}
-const SQ_ICON={loan:'🎓',fest:'🏃',fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',haya:'👅',lucky:'⭐',pct:'☠️',hell:'👹'};
-function label(q){return{hell:'地獄',loan:'奨学金',start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fest:'大運動会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:'早口言葉'}[q.t]}
+const SQ_ICON={loan:'🎓',fest:'🏃',fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',get haya(){return window.__noHaya?'🎯':'👅'},lucky:'⭐',pct:'☠️',hell:'👹'};
+function label(q){return{hell:'地獄',loan:'奨学金',start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fest:'大運動会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:window.__noHaya?'目押し':'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
@@ -917,9 +940,9 @@ function prevOf(p,id){const ps=PREV[id];if(!ps.length)return null;if(ps.length==
 /* =========================================================
    ルール（全員が同じ計算をする）
    ========================================================= */
-function newGame(players,len){
+function newGame(players,len,opt){
  len=LENS[len]?len:'normal';buildCourse(len);
- return{phase:'play',len,hist:[],seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:p.color!=null?p.color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}}))};
+ return{phase:'play',len,noHaya:!!(opt&&opt.noHaya),hist:[],seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:p.color!=null?p.color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}}))};
 }
 const clone=o=>JSON.parse(JSON.stringify(o));
 const giveAll=(P,to,amt)=>{let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
@@ -1014,7 +1037,7 @@ function land(s,p,lines,path,depth){
   case 'dig':return{kind:'dig',node:p.pos,segs:DIG.map((_,i)=>i)};
   case 'race':return{kind:'race',node:p.pos,segs:raceSegs(P,q.stat)};
   case 'quiz':{let used=s.qUsed||[];if(used.length>=QUIZ.length)used=[];const free=QUIZ.map((_,i)=>i).filter(i=>!used.includes(i)),qi=free[rnd(free.length)];s.qUsed=used.concat([qi]);return{kind:'quiz',node:p.pos,qi,ord:[1,2,3,4].sort(()=>Math.random()-.5)}}
-  case 'haya':{let used=s.hUsed||[];if(used.length>=HAYA.length)used=[];const free=HAYA.map((_,i)=>i).filter(i=>!used.includes(i)),wi=free[rnd(free.length)];s.hUsed=used.concat([wi]);return{kind:'judge',node:p.pos,wi}}
+  case 'haya':if(s.noHaya)return{kind:'judge',node:p.pos,meoshi:1,wi:0};{let used=s.hUsed||[];if(used.length>=HAYA.length)used=[];const free=HAYA.map((_,i)=>i).filter(i=>!used.includes(i)),wi=free[rnd(free.length)];s.hUsed=used.concat([wi]);return{kind:'judge',node:p.pos,wi}}
   case 'exam':
   case 'try':{const k=rateOf(p,q),segs=Array.from({length:10},(_,i)=>i<k?1:0).sort(()=>Math.random()-.5);return{kind:'try',node:p.pos,segs}}
   case 'house':if(p.house){lines.push(['','もう家がある']);break}return{kind:'house',node:p.pos};
@@ -1075,7 +1098,7 @@ function resolve(st,ans){
   else{p.money+=d[1];lines.push([d[1]?'+':'',d[1]?`⛏ ${d[0]}を掘り当てた！ +${fmt(d[1])}`:'⛏ 石ころしか出なかった…'])}}
  if(pd.kind==='quiz'){const Q=QUIZ[pd.qi],ok=ans===1;pick=Q[ans];title=`クイズ：${Q[0]}`;
   if(ok){p.quizOk=(p.quizOk||0)+1;lines.push(['+',`正解！「${Q[1]}」`]);applyFx(p,q.ok,lines)}else{lines.push(['-',`ざんねん…正解は「${Q[1]}」`]);applyFx(p,q.ng,lines)}}
- if(pd.kind==='judge'){const ok=ans===1;pick=ok?'成功':'失敗';title=`早口言葉「${HAYA[pd.wi]}」`;
+ if(pd.kind==='judge'){const ok=ans===1;pick=ok?'成功':'失敗';title=pd.meoshi?'🎯 目押しチャレンジ':`早口言葉「${HAYA[pd.wi]}」`;
   if(ok){p.hayaOk=(p.hayaOk||0)+1;lines.push(['+','みんなの判定：言えた！']);applyFx(p,q.ok,lines);prizeCard(p,lines)}else{lines.push(['-','みんなの判定：かんだ…']);applyFx(p,q.ng,lines);if(!q.ng||!Object.keys(q.ng).length)lines.push(['','ざんねん'])}}
  if(pd.kind==='choice'){const o=q.opts[ans];pick=o[0];applyFx(p,o[1],lines);if(!lines.length)lines.push(['','のんびりすごした'])}
  if(pd.kind==='house'){const h=HOUSES[ans]&&!houseTaken(s,p,HOUSES[ans][0])?HOUSES[ans]:null;if(h){p.house={n:h[0],sell:h[2]};p.money-=h[1];pick=h[0];lines.push(['-',`${h[0]}を買った -${fmt(h[1])}`]);lines.push(['',`ゴールで ${fmt(h[2])} で売れる`])}else{pick='買わない';lines.push(['','今回は見送った'])}}
@@ -1113,7 +1136,34 @@ function castVote(st,id,v){
  const n=s.players.length-1;let ok=0,ng=0;Object.values(pd.votes).forEach(x=>x?ok++:ng++);
  if(ok*2>n)return resolve(s,1);if(ng*2>=n)return resolve(s,0);return s;
 }
-function endTurn(s,p,lines){
+// ===== 決闘 =====
+const DUEL_TYPES={calc:{n:'計算スピード勝負',d:'同じ計算問題。正解をえらぶまでの速さで勝負（まちがえたら負け）'},reflex:{n:'早撃ち勝負',d:'画面が赤から緑になったら、すぐタップ。早すぎるとフライングで負け'},meoshi:{n:'目押し勝負',d:'動く印を、まん中にいちばん近く止めた人の勝ち'}};
+const DUEL_K=Object.keys(DUEL_TYPES),DUEL_FAIL=1e9;
+// 同じマスに止まったら決闘（みんなが必ず止まるマスはのぞく）
+function duelTarget(s,p){const q=N[p.pos];if(!q||isStop(q)||['start','goal','fork','warp'].includes(q.t))return null;const os=s.players.filter(o=>o.id!==p.id&&!o.done&&o.pos===p.pos);return os.length?os[rnd(os.length)]:null}
+function mkDuel(a,b,by){return{kind:'duel',pid:a.id,node:a.pos,a:a.id,b:b.id,by,type:DUEL_K[rnd(DUEL_K.length)],seed:1+rnd(2e9),res:{},t:Date.now()}}
+function useDuel(st,id,target){const s=clone(st),p=s.players.find(x=>x.id===id),t=s.players.find(x=>x.id===target);const i=(p.cards||[]).indexOf('duel');if(i<0||!t||t.done||t.id===p.id||s.pending)return s;
+ p.cards.splice(i,1);s.pending=mkDuel(p,t,'item');s.seq++;s.ev=null;s.log=[`⚔️ ${p.name}が${t.name}に決闘状をたたきつけた！`].concat(s.log||[]).slice(0,20);return s}
+function duelSubmit(st,id,score){const s=clone(st),pd=s.pending;if(!pd||pd.kind!=='duel'||(id!==pd.a&&id!==pd.b))return s;pd.res=pd.res||{};if(pd.res[id]!=null)return s;
+ const v=+score;pd.res[id]=isFinite(v)&&v>=0?Math.min(DUEL_FAIL,v):DUEL_FAIL;
+ if(pd.res[pd.a]==null||pd.res[pd.b]==null)return s;return duelFinish(s)}
+// 来ない人は負け（待ちきれないとき）
+function duelForfeit(st){const s=clone(st),pd=s.pending;if(!pd||pd.kind!=='duel')return s;pd.res=pd.res||{};[pd.a,pd.b].forEach(id=>{if(pd.res[id]==null)pd.res[id]=DUEL_FAIL});return duelFinish(s)}
+function duelScoreText(type,v){return v>=DUEL_FAIL?'失敗':type==='meoshi'?`まん中から ${(+v).toFixed(1)}`:`${(v/1000).toFixed(2)}秒`}
+function duelFinish(s){const pd=s.pending,A=s.players.find(x=>x.id===pd.a),B=s.players.find(x=>x.id===pd.b),ra=pd.res[pd.a],rb=pd.res[pd.b],lines=[],T=DUEL_TYPES[pd.type];
+ lines.push(['',`${A.name}：${duelScoreText(pd.type,ra)}`]);lines.push(['',`${B.name}：${duelScoreText(pd.type,rb)}`]);
+ let w=null,l=null;if(ra<rb){w=A;l=B}else if(rb<ra){w=B;l=A}
+ let spin=null,idx=0,pick='引き分け';
+ if(!w){lines.push(['','引き分け！お金は動かない'])}
+ else if(pd.by==='item'&&w.id===pd.b){pick=`${B.name}の勝ち`;lines.push(['',`${B.name}が守りきった！（決闘状なので、挑んだ側は何もとられない）`])}
+ else{const n=1+rnd(10),v=n*1000;spin=[1,2,3,4,5,6,7,8,9,10].map(x=>(x*1000).toLocaleString());idx=n-1;l.money-=v;w.money+=v;pick=`${w.name}の勝ち`;lines.push(['+',`⚔️ ${w.name}の勝ち！ ${l.name}から ${n} × 1,000 = ${fmt(v)} うばった`])}
+ s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:'duel',pid:pd.a,title:`⚔️ 決闘（${T.n}）`,pick,spin,idx,lines,amt:0};
+ s.log=[`⚔️ 決闘 ${A.name} vs ${B.name} → ${pick}`].concat(s.log||[]).slice(0,20);
+ const by=pd.by;s.pending=null;settle(s,A,lines);
+ if(by==='land')endTurn(s,A,lines,true);
+ return s}
+function endTurn(s,p,lines,noDuel){
+ if(!noDuel&&!p.done&&p.pos!==GOAL){const o=duelTarget(s,p);if(o){s.pending=mkDuel(p,o,'land');s.log=[`⚔️ ${p.name}と${o.name}が同じマスに！決闘だ！`].concat(s.log||[]).slice(0,20);return}}
  if(p.pos===GOAL&&!p.done){p.done=true;p.rank=s.players.filter(o=>o.done).length;const b=goalBonus(s.players.length)[p.rank-1]||0;p.money+=b;lines.push(['+',`${p.rank}位でゴール！ボーナス +${fmt(b)}`]);if(p.notes){const c=p.notes*NOTE_BACK;p.money-=c;lines.push(['-',`約束手形${p.notes}枚を利息つきで返した -${fmt(c)}`]);p.notes=0}}
  nextTurn(s);
 }
@@ -1186,7 +1236,7 @@ async function startGame(){
  const ps=Object.entries(Net.room.players||{}).sort((a,b)=>a[1].joined-b[1].joined).map(([id,p])=>({id,name:p.name,color:p.color}));
  if(ps.length<2)return;
  {const used=new Set();ps.forEach(p=>{if(p.color==null||used.has(p.color))p.color=[...Array(COLORS.length).keys()].find(c=>!used.has(c));used.add(p.color)})}
- await ref().update({phase:'play',state:newGame(ps,Net.room.len)});
+ await ref().update({phase:'play',state:newGame(ps,Net.room.len,{noHaya:!!Net.room.noHaya})});
 }
 async function act(fn,guard){
  if(Net.mode==='local'){Net.room.state=fn(Net.room.state);onRoom();return}
@@ -1200,12 +1250,15 @@ const roll=opt=>{const r=1+rnd(10);opt=opt||{};if(opt.card==='double')opt.r2=1+r
 const jama=t=>act(s=>useJama(s,s.players[s.turn].id,t),cur=>!cur.pending&&(Net.mode==='local'||cur.players[cur.turn].id===myId));
 const answer=a=>act(s=>resolve(s,a),cur=>cur.pending&&cur.pending.pid===myId);
 const skip=()=>act(skipTurn,()=>true);
+const duelSend=(who,score)=>act(s=>duelSubmit(s,who,score),cur=>cur.pending&&cur.pending.kind==='duel'&&(cur.pending.res||{})[who]==null);
+const duelItem=t=>act(s=>useDuel(s,s.players[s.turn].id,t),cur=>!cur.pending&&(Net.mode==='local'||cur.players[cur.turn].id===myId));
+const duelGiveUp=()=>act(duelForfeit,cur=>cur.pending&&cur.pending.kind==='duel');
 const vote=v=>act(s=>castVote(s,myId,v),cur=>cur.pending&&cur.pending.kind==='judge'&&cur.pending.pid!==myId&&!(cur.pending.votes||{})[myId]);
 async function again(){
  const ps=Net.room.state.players.map(p=>({id:p.id,name:p.name}));
- const L=Net.room.state.len;
- if(Net.mode==='local'){Net.room.state=newGame(ps,L);shown=0;onRoom();return}
- await ref('state').set(newGame(ps,L));
+ const L=Net.room.state.len,O={noHaya:!!Net.room.state.noHaya};
+ if(Net.mode==='local'){Net.room.state=newGame(ps,L,O);shown=0;onRoom();return}
+ await ref('state').set(newGame(ps,L,O));
 }
 function leave(){
  if(Net.mode==='fb'&&db&&Net.code){ref().off();ref('online/'+myId).remove();if(Net.room&&Net.room.phase==='lobby')ref('players/'+myId).remove()}
@@ -1597,11 +1650,14 @@ function onRoom(){
 }
 function lenButtons(cur,can){return Object.entries(LENS).map(([k,v])=>`<button data-len="${k}" class="${k===cur?'sel':''}" ${can?'':'disabled'}>${v.n}<span>${courseSize(k)}マス・${v.d}</span></button>`).join('')}
 const _cs={};function courseSize(k){if(_cs[k])return _cs[k];const keep=CUR_LEN;buildCourse(k);_cs[k]=N.length;buildCourse(keep);return _cs[k]}
-let localLen='normal';
+let localLen='normal',localNoHaya=false;
+function hayaButtons(no,can){return `<button data-h="0" class="${no?'':'sel'}" ${can?'':'disabled'}>👅 早口言葉あり<span>声に出して言う。みんなで判定</span></button><button data-h="1" class="${no?'sel':''}" ${can?'':'disabled'}>🎯 早口言葉なし<span>しゃべれない所でもOK。代わりに目押しチャレンジ</span></button>`}
+function renderLocalHaya(){$('localHaya').innerHTML=hayaButtons(localNoHaya,true);$('localHaya').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>{localNoHaya=b.dataset.h==='1';renderLocalHaya()})}
 function renderLocalLen(){$('localLen').innerHTML=lenButtons(localLen,true);$('localLen').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>{localLen=b.dataset.len;renderLocalLen()})}
 function renderLobby(){
  {const R=Net.room,cur=R.len||'normal';$('lobbyLen').innerHTML=lenButtons(cur,isHost());$('lenNote').textContent=isHost()?'部屋をつくった人が選べます':'部屋をつくった人が選んでいます';
-  if(isHost())$('lobbyLen').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>ref('len').set(b.dataset.len))}
+  if(isHost())$('lobbyLen').querySelectorAll('[data-len]').forEach(b=>b.onclick=()=>ref('len').set(b.dataset.len));
+  $('lobbyHaya').innerHTML=hayaButtons(!!R.noHaya,isHost());if(isHost())$('lobbyHaya').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>ref('noHaya').set(b.dataset.h==='1'))}
  show('scrLobby');const R=Net.room,ps=Object.entries(R.players||{}).sort((a,b)=>a[1].joined-b[1].joined);
  $('lobbyCode').textContent=Net.code;$('lobbyCount').textContent=ps.length;
  $('lobbyList').innerHTML=ps.map(([id,p],i)=>`<div class="pl"><span class="dot" style="background:${COLORS[p.color!=null?p.color:i]}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${id===R.host?' <span class="sub">（部屋をつくった人）</span>':''}${id===myId?' <span class="sub">あなた</span>':''}${Net.online[id]?'':' <span class="sub">オフライン</span>'}</div>`).join('');
@@ -1658,18 +1714,62 @@ function bindCards(p,s){
   if(k==='small'||k==='big'||k==='double'){lock();roll({card:k}).catch(fail);return}
   if(k==='exact'){$('act').innerHTML=`<div class="ask">🎯 何マス進む？</div><div class="nums">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div>${back}`;
    $('act').querySelectorAll('[data-n]').forEach(x=>x.onclick=()=>{lock();roll({card:'exact',n:+x.dataset.n}).catch(fail)});$('cBack').onclick=()=>renderGame();return}
+  if(k==='duel'){const ts=s.players.filter(x=>x.id!==p.id&&!x.done);$('act').innerHTML=`<div class="ask">⚔️ だれに決闘を挑む？</div><p class="sub" style="text-align:center;margin:-4px 0 8px">負けても何もとられない。勝てば 1,000〜10,000円うばえる</p><div class="opts">${ts.map(x=>`<button data-t="${x.id}"><span>${esc(x.name)}</span><small>${fmt(x.money)}</small></button>`).join('')}</div>${back}`;
+   $('act').querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{lock();duelItem(x.dataset.t).then(()=>{if(Net.mode==='local')renderGame()}).catch(fail)});$('cBack').onclick=()=>renderGame();return}
   if(k==='jama'){const ts=s.players.filter(x=>x.id!==p.id&&!x.done);$('act').innerHTML=`<div class="ask">😈 だれをじゃまする？</div><div class="opts">${ts.map(x=>`<button data-t="${x.id}"><span>${esc(x.name)}</span><small>${x.jama?'もうじゃまされている':'次のルーレットが1〜3になる'}</small></button>`).join('')}</div>${back}`;
    $('act').querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{lock();jama(x.dataset.t).then(()=>{if(Net.mode==='local')renderGame()}).catch(fail)});$('cBack').onclick=()=>renderGame();return}
  });
 }
+function renderDuel(s,pd){
+ const A=s.players.find(x=>x.id===pd.a),B=s.players.find(x=>x.id===pd.b),T=DUEL_TYPES[pd.type],res=pd.res||{};
+ const st=x=>res[x.id]!=null?'✅ 終わった':'…まだ';
+ let me=null;if(Net.mode==='local')me=[A,B].find(x=>res[x.id]==null);else me=[A,B].find(x=>x.id===myId&&res[x.id]==null);
+ const waited=Date.now()-(pd.t||0)>60000,canGiveUp=waited&&(Net.mode==='local'||isHost()||[A.id,B.id].includes(myId));
+ $('act').innerHTML=`<div class="ask duelask">⚔️ 決闘！<br><b>${who(A)}</b> vs <b>${who(B)}</b><br><span class="dela" style="color:#d8362b">${T.n}</span><br><span class="sub">${T.d}</span>${pd.by==='item'?`<br><span class="sub">（${esc(A.name)}の決闘状：${esc(A.name)}は負けても何もとられない）</span>`:''}</div>
+  <div class="sub" style="text-align:center;margin:-2px 0 8px">${esc(A.name)}：${st(A)}　/　${esc(B.name)}：${st(B)}</div>`+
+  (me?`<button class="pri big" id="btnDuel">${esc(me.name)}：勝負する！</button>`:'<div class="wait">相手の勝負を待っています…</div>')+
+  (canGiveUp&&!me?'<button id="btnGiveUp" style="width:100%;margin-top:8px">待たずに決着（終わっていない人は負け）</button>':'');
+ if(me)$('btnDuel').onclick=()=>{$('btnDuel').disabled=true;miniGame(pd.type,pd.seed,me.name,'duel',v=>duelSend(me.id,v).catch(()=>resync()))};
+ if($('btnGiveUp'))$('btnGiveUp').onclick=()=>{$('btnGiveUp').disabled=true;duelGiveUp().catch(()=>resync())};
+ if(!me&&!waited)setTimeout(()=>{if(Net.room&&Net.room.state&&Net.room.state.pending&&Net.room.state.pending.kind==='duel')renderGame()},Math.max(1000,60000-(Date.now()-(pd.t||0))+200));
+}
+// ===== ミニゲーム（決闘・目押しチャレンジ） =====
+const MEO_OK=5;   // 目押しチャレンジ：まん中から5以内（はば10%）で成功
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function miniGame(type,seed,name,mode,done){
+ const R=rng(seed),d=document.createElement('div');d.className='mini';document.body.appendChild(d);
+ let over=false;const finish=v=>{if(over)return;over=true;const ok=mode==='challenge'?v<=MEO_OK:v<DUEL_FAIL;
+  d.querySelector('.mres').textContent=mode==='challenge'?(ok?'成功！':'失敗…'):duelScoreText(type,v);d.querySelector('.mres').className='mres show '+(ok?'ok':'ng');sfx(ok?'good':'bad');if(ok&&mode==='challenge')confetti(120);
+  setTimeout(()=>{d.remove();done(v)},1400)};
+ const head=`<div class="mhd">${esc(name)}　${mode==='challenge'?'🎯 目押しチャレンジ':'⚔️ '+DUEL_TYPES[type].n}</div>`;
+ if(type==='meoshi'){const w=mode==='challenge'?10:6,sp=mode==='challenge'?1.3:1.5;
+  d.innerHTML=head+`<div class="mbar"><div class="mz" style="left:${50-w/2}%;width:${w}%"></div><div class="mmk"></div></div><button class="pri big mbtn">ストップ！</button><div class="mres"></div>`;
+  let x=R()*20,dir=1,last=0,run=true;const mk=d.querySelector('.mmk');
+  const loop=t=>{if(!run)return;const dt=Math.min(40,t-(last||t));last=t;x+=dir*sp*(1+Math.sin(t/400)*.25)*dt/10;if(x>=100){x=100;dir=-1}if(x<=0){x=0;dir=1}mk.style.left=x+'%';requestAnimationFrame(loop)};requestAnimationFrame(loop);
+  const to=setTimeout(()=>{run=false;finish(mode==='challenge'?50:DUEL_FAIL)},10000);
+  d.querySelector('.mbtn').onclick=()=>{if(!run)return;run=false;clearTimeout(to);sfx('pop');finish(Math.abs(x-50))};return}
+ if(type==='reflex'){const wait=1500+R()*3000;
+  d.innerHTML=head+`<div class="mref red">まだ…<br><small>緑になったらタップ！</small></div><div class="mres"></div>`;const box=d.querySelector('.mref');let go=0,tm=null,to=null;
+  tm=setTimeout(()=>{go=performance.now();box.className='mref green';box.innerHTML='今だ！';sfx('pyun');to=setTimeout(()=>finish(DUEL_FAIL),4000)},wait);
+  box.onpointerdown=e=>{e.preventDefault();if(over)return;if(!go){clearTimeout(tm);box.innerHTML='フライング！';finish(DUEL_FAIL);return}clearTimeout(to);finish(performance.now()-go)};return}
+ // 計算
+ const ops=[()=>{const a=12+Math.floor(R()*78),b=12+Math.floor(R()*78);return[`${a} + ${b}`,a+b]},()=>{const a=40+Math.floor(R()*59),b=11+Math.floor(R()*(a-11));return[`${a} − ${b}`,a-b]},()=>{const a=3+Math.floor(R()*7),b=12+Math.floor(R()*18);return[`${a} × ${b}`,a*b]}];
+ const [q,ans]=ops[Math.floor(R()*3)]();const ch=new Set([ans]);while(ch.size<4){const dlt=[1,2,10,-1,-2,-10,9,11][Math.floor(R()*8)];if(ans+dlt>0)ch.add(ans+dlt)}const cs=[...ch].sort(()=>R()-.5);
+ d.innerHTML=head+`<div class="mq">3</div><div class="mch"></div><div class="mres"></div>`;const mq=d.querySelector('.mq');let n=3;
+ const cd=setInterval(()=>{n--;if(n>0){mq.textContent=n;sfx('tick')}else{clearInterval(cd);mq.textContent=q+' = ?';const t0=performance.now();sfx('pyun');
+  const mc=d.querySelector('.mch');mc.innerHTML=cs.map(v=>`<button data-v="${v}">${v}</button>`).join('');const to=setTimeout(()=>finish(DUEL_FAIL),15000);
+  mc.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(over)return;clearTimeout(to);mc.querySelectorAll('button').forEach(x=>x.disabled=true);finish(+b.dataset.v===ans?performance.now()-t0:DUEL_FAIL)})}},700);
+}
 function renderGame(){
- const s=Net.room.state;moneyShown={};s.players.forEach(p=>moneyShown[p.id]=p.money);
+ const s=Net.room.state;if(!!s.noHaya!==!!window.__noHaya){window.__noHaya=!!s.noHaya;buildBoard()}moneyShown={};s.players.forEach(p=>moneyShown[p.id]=p.money);
  $('gCode').textContent=Net.mode==='fb'?'合言葉 '+Net.code:'1台モード';
  renderChips();renderPieces();
  $('last').textContent=s.log&&s.log[0]?s.log[0]:'マスをタップすると説明が見られるよ';
  if(s.phase==='end'){renderEnd();return}
  const pd=s.pending,actor=pd?s.players.find(p=>p.id===pd.pid):s.players[s.turn],mine=Net.mode==='local'||actor.id===myId;
  const tag=Net.mode==='local'?esc(actor.name)+'：':'';
+ if(pd&&pd.kind==='duel'){renderDuel(s,pd);return}
+ if(pd&&pd.kind==='judge'&&pd.meoshi){const can=Net.mode==='local'||actor.id===myId;$('act').innerHTML=`<div class="ask">${who(actor)} の🎯 目押しチャレンジ！<br><span class="sub">動く印を、まん中の金色で止めたら成功！</span></div>`+(can?`<button class="pri big" id="btnMeo">${tag}チャレンジする！</button>`:'<div class="wait">挑戦中…</div>');if(can)$('btnMeo').onclick=()=>{$('btnMeo').disabled=true;miniGame('meoshi',1+rnd(1e9),actor.name,'challenge',v=>answer(v<=MEO_OK?1:0).catch(()=>resync()))};return}
  if(pd&&pd.kind==='judge'){
   const w=HAYA[pd.wi],vs=pd.votes||{},okN=Object.values(vs).filter(x=>x).length,ngN=Object.values(vs).length-okN;
   const head=`<div class="ask">${who(actor)} の早口言葉チャレンジ！<br><span class="dela" style="font-size:22px;color:#d8362b">「${esc(w)}」</span><br><span class="sub">3回つづけて言えたら成功！</span></div>`;
@@ -1703,7 +1803,7 @@ function renderGame(){
  $('act').innerHTML=h;
  $('act').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{$('act').querySelectorAll('button').forEach(x=>x.disabled=true);const a=b.dataset.a==='spin'?rnd(pd.segs.length):+b.dataset.a;answer(a).catch(()=>{})});
 }
-const TYPE_NAME={hell:'👹 地獄マス',loan:'奨学金マス',fest:'大運動会マス',fish:'釣りマス',dig:'採掘マス',warp:'ワープマス',robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',haya:'早口言葉マス',start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'☠️ 所持金が消えるマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
+const TYPE_NAME={hell:'👹 地獄マス',loan:'奨学金マス',fest:'大運動会マス',fish:'釣りマス',dig:'採掘マス',warp:'ワープマス',robin:'寄付マス',item:'アイテムマス',change:'転職マス',treasure:'お宝マス',race:'大会マス',exam:'受験マス',quiz:'クイズマス',get haya(){return window.__noHaya?'🎯 目押しマス':'早口言葉マス'},start:'スタート',goal:'ゴール',pay:'給料日マス',gain:'もらえるマス',lose:'はらうマス',job:'職業マス',raise:'昇給マス',back:'戻るマス',pct:'☠️ 所持金が消えるマス',steal:'うばうマス',grow:'のばすマス',try:'勝負マス',promo:'昇進チャンスマス',marry:'結婚マス',kid:'子どもマス',perkid:'子どもの出費マス',house:'マイホームマス',allplus:'みんなからもらうマス',allminus:'みんなにはらうマス',skip:'1回休みマス',fwd:'進むマス',chi:'知力マス',tai:'体力マス',sen:'センスマス',choice:'えらぶマス',lucky:'ラッキーマス',big:'一発勝負マス',fork:'分かれ道'};
 function descOf(q){
  const v=q.v;
  switch(q.t){
@@ -1748,6 +1848,7 @@ function descOf(q){
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
   case 'quiz':return `<p>4択クイズに答える。正解すると ${fxText(q.ok)}。</p>`;
+  case 'haya':if(window.__noHaya)return '<p>🎯 目押しチャレンジ。左右に動く印を、まん中の金色のところで止めたら成功（賞品がもらえる）。</p>';
   case 'haya':return `<p>画面に出た早口言葉を、通話で3回つづけて言う。ほかの人が「OK／ダメ」で判定して、多いほうで決まる。</p><p>成功：${fxText(q.ok)}＋賞品のアイテム1つ<br>失敗：${fxText(q.ng)}</p>`;
   case 'fork':return '<p>ここで必ず止まって、進むルートを選ぶ。</p><ul>'+q.opts.map(o=>`<li><b>${esc(o.n)}</b>：${esc(o.note)}</li>`).join('')+'</ul>';
  }
@@ -1823,7 +1924,7 @@ function play(s){
  }else if(ev.type==='spin'){
   if(ev.jp&&!reduce)pachinko(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,ev,()=>card(head,ev.title,ev.lines,finish));
   else spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,megaThen(ev,()=>card(head,ev.title,ev.lines,finish)),ev.cols);
- }else megaThen(ev,()=>card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish))();
+ }else megaThen(ev,()=>card(head,ev.kind==='quiz'||ev.kind==='judge'||ev.kind==='duel'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish))();
  if(ev.type!=='move'){s.players.forEach(x=>disp[x.id]=x.pos);renderPieces()}
  }catch(e){console.error(e);resync()}
 }
@@ -1904,7 +2005,7 @@ function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.s
 try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
 function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
 $('chips').addEventListener('scroll',chipsHint,{passive:true});
-renderLocalLen();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();setBgmBtn();$('btnBgm').onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem('sg-bgm',bgmOn?'1':'0')}catch(e){}setBgmBtn();ac();if(!bgmOn&&BGM.gain)BGM.gain.gain.setTargetAtTime(0,AC.currentTime,.05)};$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
+renderLocalLen();renderLocalHaya();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();setBgmBtn();$('btnBgm').onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem('sg-bgm',bgmOn?'1':'0')}catch(e){}setBgmBtn();ac();if(!bgmOn&&BGM.gain)BGM.gain.gain.setTargetAtTime(0,AC.currentTime,.05)};$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
 function showRejoin(pk){
@@ -1919,7 +2020,7 @@ let localColors=[0,1,2,3,4,5];
 function renderLocalDots(){document.querySelectorAll('[data-lc]').forEach(b=>{const i=+b.dataset.lc;b.style.background=COLORS[localColors[i]]})}
 $('localNames').innerHTML=[0,1,2,3,4,5].map(i=>`<div style="display:flex;gap:8px;align-items:center"><button class="dot lc" data-lc="${i}" style="background:${COLORS[i]}" title="タップで色を変える">${i+1}</button><input data-ln="${i}" maxlength="8" placeholder="${i<2?'名前（必須）':'名前（空ならなし）'}" value="${['Aさん','Bさん'][i]||''}" autocomplete="off"></div>`).join('');
 document.querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lc;let c=localColors[i];do{c=(c+1)%COLORS.length}while(localColors.some((x,j)=>j!==i&&x===c));localColors[i]=c;renderLocalDots()});
-$('btnLocal').onclick=()=>{const ps=[...document.querySelectorAll('[data-ln]')].map((e,i)=>({name:e.value.trim().slice(0,8),color:localColors[i]})).filter(x=>x.name).map((x,i)=>({id:'L'+i,name:x.name,color:x.color}));if(ps.length<2)return;Net.mode='local';Net.code=null;Net.room={phase:'play',state:newGame(ps,localLen)};shown=0;onRoom()};
+$('btnLocal').onclick=()=>{const ps=[...document.querySelectorAll('[data-ln]')].map((e,i)=>({name:e.value.trim().slice(0,8),color:localColors[i]})).filter(x=>x.name).map((x,i)=>({id:'L'+i,name:x.name,color:x.color}));if(ps.length<2)return;Net.mode='local';Net.code=null;Net.room={phase:'play',state:newGame(ps,localLen,{noHaya:localNoHaya})};shown=0;onRoom()};
 const hm=location.hash.match(/^#room(\d{4})$/);if(hm&&FIREBASE_CONFIG){$('joinCode').value=hm[1];$('homeMsg').textContent='名前を入れて「部屋に入る」を押してね'}
 }
 </script>
