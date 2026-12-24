@@ -1262,7 +1262,7 @@ function playPush(){if(!sndOn)return;if(pushBuf&&playPushWA())return;let done=fa
  try{if(!pushAu)pushAu=new Audio(PUSH_MP3);if(pushAu){pushAu.currentTime=0;pushAu.volume=1;const pr=pushAu.play();if(pr&&pr.then)pr.then(()=>{done=true}).catch(fb);else done=true}else fb()}catch(e){fb()}}
 const sfx=k=>{try{SFX[k]&&SFX[k]()}catch(e){}};
 
-// ===== BGM（場所ごとに曲が変わる。出来事の画面が出ているあいだは止まる） =====
+// ===== BGM（場所ごとに曲が変わる。すごい演出のあいだだけ止まる） =====
 // 音の高さ：0=ド(C4) 2=レ 4=ミ 5=ファ 7=ソ 9=ラ 11=シ 12=上のド … null=休み。1つ＝8分音符
 const BGM_SONGS={
  school:{n:'こども時代',bpm:138,w:'square',bw:'triangle',
@@ -1307,8 +1307,8 @@ function bgmNote(a,f,t,d,type,v){const o=a.createOscillator(),g=a.createGain();o
 function bgmWant(){const st=Net.room&&Net.room.state;if(!st||st.phase!=='play'||$('scrGame').hidden)return null;
  const P=st.players,me=Net.mode==='fb'?P.find(p=>p.id===myId):P[st.turn];const p=me||P[st.turn];if(!p)return null;const id=disp[p.id]!=null?disp[p.id]:p.pos,q=N[id];if(!q)return null;
  return q.area==='secret'?'secret':BGM_SONGS[q.area]?q.area:id<5?'school':'elder'}
-// 出来事の画面や大当たりの演出が出ているあいだは止める
-const bgmBusy=()=>!$('ov').hidden||!!document.querySelector('.mega,.pachi,.warpfx,.festov');
+// 大当たり・大ピンチ・ワープなどのすごい演出のあいだだけ止める（ふつうのルーレットや結果の画面では流しっぱなし）
+const bgmBusy=()=>!!document.querySelector('.mega,.pachi,.warpfx');
 function bgmTick(){const a=AC;if(!a||!bgmOn||!sndOn||document.hidden)return;
  if(!BGM.gain){BGM.gain=a.createGain();BGM.gain.gain.value=0;BGM.gain.connect(a.destination)}
  const want=bgmWant(),busy=bgmBusy(),now=a.currentTime,G=BGM.gain.gain;
