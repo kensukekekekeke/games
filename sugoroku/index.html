@@ -817,7 +817,8 @@ const houseTaken=(s,p,name)=>s.players.some(o=>o.id!==p.id&&o.house&&o.house.n==
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500;
 // ゴール順のボーナス（人数で変わる）
 const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[40000,20000,10000,5000,0],6:[50000,30000,10000,5000,3000,0]};
-const goalBonus=n=>GOAL_BONUS_BY[Math.min(6,Math.max(2,n))];
+const goalBonus=n=>GOAL_BONUS_BY[Math.min(6,Math.max(2,n))].map(v=>isSpace()?v*SPACE_GOAL_X:v);
+const SPACE_GOAL_X=3,SPACE_START=15000;
 const STOPS=new Set(['job','marry','house','goal','fork','exam']);
 const isStop=q=>STOPS.has(q.t)||!!q.stop;
 const ASK=new Set(['hell','loan','marry','fish','dig','change','treasure','choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
@@ -830,19 +831,19 @@ const okCount=v=>Math.min(9,3+Math.round(v*1.5));
 const examCount=p=>Math.min(9,3+p.chi+(p.ronin||0)*2);
 const rateOf=(p,q)=>q.t==='exam'?examCount(p):okCount(statOf(p,q.stat));
 const growOpts=v=>[['知力 +'+v,{chi:v}],['体力 +'+v,{tai:v}],['センス +'+v,{sen:v}]];
-const SQ_COLOR={shoot:'#fff36b',meteor:'#ffb3a8',worm:'#c9b6ff',alien:'#a8f5b0',bhole:'#2a1250',planet:'#ffd6f2',hell:'#3a0a0a',loan:'#d7c4ff',fest:'#ff9f43',fish:'#8fd9ff',dig:'#d9b38c',warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#c0283c',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
+const SQ_COLOR={rocket:'#ff9f43',swap:'#7fd3ff',rain:'#ffb3a8',boss:'#b07cff',slot:'#ffd23f',ufo:'#a8f5b0',shoot:'#fff36b',meteor:'#ffb3a8',worm:'#c9b6ff',alien:'#a8f5b0',bhole:'#2a1250',planet:'#ffd6f2',hell:'#3a0a0a',loan:'#d7c4ff',fest:'#ff9f43',fish:'#8fd9ff',dig:'#d9b38c',warp:'#ffd23f',robin:'#c3f0ca',item:'#b8f2e6',change:'#ffb3c6',treasure:'#ffe066',race:'#ffd6a5',exam:'#ff8a5c',quiz:'#7fd3ff',haya:'#ffa8e0',start:'#ffffff',goal:'#ffd23f',pay:'#9be3a8',gain:'#fff0a6',lose:'#c8d6ee',job:'#ffb3a8',raise:'#9be3a8',promo:'#9be3a8',marry:'#ffc2dd',kid:'#ffc2dd',perkid:'#c8d6ee',house:'#ffcf99',allplus:'#e2ccff',allminus:'#e2ccff',skip:'#d9d4cf',fwd:'#ffe0b3',chi:'#bfe3ff',tai:'#ffd0b0',sen:'#f6c8ff',grow:'#d4ecff',try:'#a8ecc0',pct:'#c0283c',steal:'#e2ccff',back:'#ffc2c2',choice:'#ffffff',lucky:'#fff36b',big:'#ffb02e',fork:'#2a1d14'};
 const yen=v=>v<1000?v+'円':v>=10000?(+(v/10000).toFixed(1))+'万':(v/1000)+'千';
 // マスの大きさ：0=小（お金の増減など）1=ふつう 2=大事（止まるマス・大勝負など）3=スタート・ゴール・分かれ道
 const SQ_SMALL=new Set(['gain','lose','chi','skip','fwd','back','allminus','allplus','steal','robin']);
-const SQ_BIG=new Set(['planet','bhole','fest','job','exam','marry','house','warp','big','change']);
+const SQ_BIG=new Set(['boss','slot','rocket','swap','planet','bhole','fest','job','exam','marry','house','warp','big','change']);
 function sqTier(q){if(['start','goal','fork'].includes(q.t))return 3;if(q.area==='secret')return 2;if(SQ_BIG.has(q.t)||isStop(q))return 2;if(SQ_SMALL.has(q.t))return 0;return 1}
-const SQ_ICON={shoot:'🌠',meteor:'☄️',worm:'🌀',alien:'👽',bhole:'🕳️',planet:'🪐',loan:'🎓',fest:'🏃',fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',get haya(){return window.__noHaya?'🎯':'👅'},lucky:'⭐',pct:'☠️',hell:'👹'};
-function label(q){if(q.lb)return q.lb;return{shoot:'流れ星',meteor:'いん石',worm:'ワープ',alien:'宇宙人',bhole:'ブラックホール',planet:q.nm||'星',hell:'地獄',loan:'奨学金',start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fest:'大運動会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:window.__noHaya?'目押し':'早口言葉'}[q.t]}
+const SQ_ICON={rocket:'🚀',swap:'🔀',rain:'☄️',boss:'👾',slot:'🎰',ufo:'🛸',shoot:'🌠',meteor:'☄️',worm:'🌀',alien:'👽',bhole:'🕳️',planet:'🪐',loan:'🎓',fest:'🏃',fish:'🎣',dig:'⛏',job:'💼',exam:'🎓',marry:'💍',house:'🏠',warp:'✨',big:'🎰',change:'🔄',kid:'👶',treasure:'💎',item:'🎁',race:'🏅',quiz:'❓',get haya(){return window.__noHaya?'🎯':'👅'},lucky:'⭐',pct:'☠️',hell:'👹'};
+function label(q){if(q.lb)return q.lb;return{rocket:'ブースト',swap:'シャッフル',rain:'流星雨',boss:'ボス',slot:'スロット',ufo:'UFO',shoot:'流れ星',meteor:'いん石',worm:'ワープ',alien:'宇宙人',bhole:'ブラックホール',planet:q.nm||'星',hell:'地獄',loan:'奨学金',start:'スタート',goal:'ゴール',pay:'給料日',gain:'+'+yen(q.v),lose:'-'+yen(q.v),job:'職業',raise:'昇給',promo:'昇進',marry:'結婚',kid:'子ども',perkid:'塾代',house:'家',allplus:'みんなから',allminus:'みんなへ',skip:'休み',fwd:q.v+'進む',chi:'知力+'+q.v,tai:'体力+'+q.v,sen:'センス+'+q.v,choice:'えらぶ',lucky:'ラッキー',big:'一発勝負',fork:'分かれ道',grow:'のばす',back:q.v+'戻る',pct:q.v+'%',steal:'うばう',try:(STAT_N[q.stat]||'')+'勝負',exam:'受験',quiz:'クイズ',race:(q.stat==='tai'?'体力':'センス')+'大会',fest:'大運動会',fish:'釣り',dig:'採掘',warp:'ワープ',robin:'寄付',item:'アイテム',change:'転職',treasure:'お宝',haya:window.__noHaya?'目押し':'早口言葉'}[q.t]}
 
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
 // コースの長さ（短い・ふつう・長い）
-const LENS={short:{n:'みじかめ',d:'約40分'},normal:{n:'ふつう',d:'約60分'},long:{n:'ながめ',d:'約90分'},xlong:{n:'とことん',d:'約2時間半'},space:{n:'🚀 宇宙開拓',d:'約2時間半・新コース'}};
+const LENS={short:{n:'みじかめ',d:'約40分'},normal:{n:'ふつう',d:'約60分'},long:{n:'ながめ',d:'約90分'},xlong:{n:'とことん',d:'約2時間半'},space:{n:'🚀 宇宙スピード',d:'約50分・仕事なしの速攻コース'}};
 const EXTRA={
  school:[{t:'quiz',txt:'漢字テスト',ok:{money:1000,chi:1}},{t:'race',stat:'tai',v:2000,txt:'ドッジボール大会'},{t:'choice',txt:'休み時間どうする？',opts:[['図鑑を読む',{chi:1}],['鬼ごっこ',{tai:1}],['お絵かき',{sen:1}]]},{t:'gain',v:500,txt:'お手伝いのごほうび'}],
  campus:[{t:'race',stat:'sen',v:3000,txt:'学園祭のステージ'},{t:'gain',v:2000,txt:'バイト代'}],
@@ -914,266 +915,139 @@ const SECRET_COIN=3000;
 const SPACE_COURSE=[
  {area:'launch',sq:[
   {t:'start',txt:'地球の発射基地'},
-  {t:'choice',txt:'宇宙学校の授業、なにをとる？',opts:[['ロケット工学',{chi:1}],['無重力トレーニング',{tai:1}],['宇宙デザイン',{sen:1}]]},
-  {t:'quiz',txt:'宇宙クイズ大会',ok:{money:1000,chi:1}},
-  {t:'gain',v:1000,txt:'宇宙グッズが売れた'},
-  {t:'try',stat:'tai',txt:'遠心力マシンにたえろ！',ok:{money:1000,tai:1},ng:{}},
-  {t:'shoot',v:1000,txt:'🌠 流れ星！みんなに+1,000円'},
-  {t:'haya',txt:'管制官と早口言葉',ok:{money:2000},ng:{}},
-  {t:'choice',txt:'自由研究のテーマ',opts:[['ブラックホールの研究',{chi:1}],['宇宙マラソン',{tai:1}],['星座の絵本',{sen:1}]]},
-  {t:'skip',txt:'宇宙酔いで1回休み'},
-  {t:'race',stat:'tai',v:3000,txt:'無重力かけっこ大会'},
-  {t:'lucky',txt:'ラッキースター！'},
-  {t:'worm',txt:'🌀 小さなワームホール'},
-  {t:'chi',v:1,txt:'望遠鏡で新しい星を発見'},
-  {t:'choice',txt:'クラブ活動',opts:[['天文部',{chi:1}],['宇宙サッカー部',{tai:1}],['宇宙ファッション部',{sen:1}]]},
-  {t:'quiz',txt:'星座テスト',ok:{money:2000,chi:1}},
-  {t:'race',stat:'sen',v:3000,txt:'宇宙ポスターコンテスト'},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'rocket',txt:'🚀 ロケットブースト！'},
+  {t:'quiz',txt:'宇宙クイズ',ok:{money:3000}},
+  {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
   {t:'alien',txt:'👽 はじめての宇宙人'},
-  {t:'gain',v:1500,txt:'ロケットのお手伝い代'},
-  {t:'meteor',v:1000,txt:'☄️ いん石が落ちてきた！みんな-1,000円'},
-  {t:'choice',txt:'発射前の最後の夏',opts:[['猛勉強',{chi:2,money:-2000}],['バイトでかせぐ',{money:3000}],['体をきたえる',{tai:2,money:-2000}]]},
-  {t:'try',stat:'chi',txt:'宇宙飛行士の筆記試験',ok:{money:2000,chi:1},ng:{}},
+  {t:'grow',v:1,txt:'宇宙トレーニング'},
+  {t:'slot',txt:'🎰 宇宙スロット'},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'worm',txt:'🌀 ワームホール'},
+  {t:'planet',nm:'月のクレーター',v:6000,r:2000,txt:'🪐 月のクレーターを買える'},
+  {t:'race',stat:'tai',v:5000,txt:'無重力かけっこ大会'},
+  {t:'treasure',txt:'宇宙ゴミの中にお宝'},
+  {t:'rain',v:3,txt:'☄️ 流星雨！ほかの人みんな3マス戻る'},
+  {t:'lucky',txt:'ラッキースター！'},
+  {t:'haya',txt:'管制官と早口言葉',ok:{money:4000},ng:{}},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'boss',v:15000,txt:'👾 宇宙ボス（ザコ）'},
+  {t:'steal',v:5000,txt:'🏴‍☠️ 宇宙海賊！いちばんお金持ちから5,000円'},
   {t:'grow',v:1,txt:'シミュレーター訓練'},
-  {t:'shoot',v:2000,txt:'🌠 流れ星の大群！みんなに+2,000円'},
-  {t:'lose',v:2000,txt:'宇宙服のレンタル代'},
-  {t:'worm',txt:'🌀 ゆらゆらワームホール'},
-  {t:'haya',txt:'カウントダウン早口言葉',ok:{money:2000},ng:{}},
-  {t:'lucky',txt:'ラッキースター！'},
-  {t:'gain',v:2000,txt:'打ち上げ記念の寄付'},
-  {t:'quiz',txt:'出発前の最終テスト',ok:{money:2000,chi:1}},
-  {t:'fwd',v:3,txt:'🚀 3・2・1 発射！3マス進む'}
+  {t:'swap',txt:'🔀 宇宙シャッフル'},
+  {t:'big',txt:'発射前の一発勝負'}
  ]},
- {fork:'宇宙への進路',
-  a:{name:'宇宙アカデミー',note:'試験に受かれば、アカデミー卒だけのエリート職につける',fx:{},area:'academy',sq:[
-   {t:'exam',stat:'chi',txt:'アカデミー入学試験！',ok:{edu:true}},
-   {t:'lose',v:3000,txt:'アカデミーの入学金'},
-   {t:'choice',txt:'専攻はどうする？',opts:[['宇宙物理学',{chi:1}],['宇宙パイロット科',{tai:1}],['宇宙建築科',{sen:1}]]},
-   {t:'quiz',txt:'宇宙物理の期末テスト',ok:{money:2000,chi:1}},
-   {t:'planet',nm:'月のクレーター',v:5000,r:1500,txt:'🪐 月のクレーターを買える'},
-   {t:'try',stat:'chi',txt:'宇宙奨学金の試験',ok:{money:5000},ng:{money:-1000}},
-   {t:'haya',txt:'入学式で早口言葉',ok:{money:2000},ng:{money:-1000}},
-   {t:'shoot',v:1000,txt:'🌠 流れ星！みんなに+1,000円'},
-   {t:'lucky',txt:'ラッキースター！'},
-   {t:'worm',txt:'🌀 研究室のワームホール'},
-   {t:'choice',txt:'実習先は？',opts:[['国際宇宙ステーション',{chi:1}],['月面の工事現場',{tai:1}],['宇宙ホテル',{sen:1}]]},
-   {t:'skip',txt:'レポートが終わらず1回休み'},
-   {t:'lose',v:1000,txt:'教科書（電子版）代'},
-   {t:'alien',txt:'👽 留学生の宇宙人'},
-   {t:'grow',v:2,txt:'卒業研究が大発見'},
-   {t:'quiz',txt:'卒業試験',ok:{money:3000,chi:1}},
-   {t:'job',txt:'宇宙の就職活動！'}]},
-  b:{name:'すぐに出発',note:'すぐ宇宙ではたらいてかせぐ。エリート職にはつけない',fx:{},area:'rookie',sq:[
-   {t:'job',txt:'宇宙で就職！'},
-   {t:'pay',txt:'給料日'},
-   {t:'try',stat:'tai',txt:'船外活動の修理',ok:{money:4000},ng:{money:-1000}},
-   {t:'shoot',v:1000,txt:'🌠 流れ星！みんなに+1,000円'},
-   {t:'haya',txt:'無線で早口言葉',ok:{money:2000},ng:{money:-1000}},
-   {t:'pay',txt:'給料日'},
-   {t:'planet',nm:'小さな衛星',v:8000,r:2000,txt:'🪐 小さな衛星を買える'},
-   {t:'grow',v:2,txt:'現場できたえられる'},
-   {t:'worm',txt:'🌀 倉庫のワームホール'},
-   {t:'pay',txt:'給料日'},
-   {t:'pay',txt:'給料日'},
-   {t:'raise',v:1000,txt:'早めの昇給'},
-   {t:'alien',txt:'👽 となりの席の宇宙人'},
-   {t:'quiz',txt:'昇格テスト',ok:{raise:500}},
-   {t:'lucky',txt:'ラッキースター！'},
-   {t:'meteor',v:1000,txt:'☄️ いん石！みんな-1,000円'},
-   {t:'gain',v:7000,txt:'宇宙ボーナス'},
-   {t:'pay',txt:'給料日'}]}},
- {area:'moon',sq:[
-  {t:'pay',txt:'月面の給料日'},
-  {t:'planet',nm:'静かの海',v:10000,r:2500,txt:'🪐 静かの海を買える'},
-  {t:'quiz',txt:'月面クイズ',ok:{money:3000}},
-  {t:'treasure',txt:'月の石を拾った'},
-  {t:'choice',txt:'休みの日はどうする？',opts:[['月面図書館',{chi:1}],['月面ジムで筋トレ',{tai:1}],['地球を見ながら作曲',{sen:1}]]},
-  {t:'worm',txt:'🌀 クレーターのワームホール'},
-  {t:'race',stat:'tai',v:6000,txt:'月面ジャンプ大会'},
-  {t:'pay',txt:'給料日'},
-  {t:'marry',txt:'月で結婚！'},
-  {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
-  {t:'alien',txt:'👽 月うさぎ星人'},
-  {t:'lose',v:3000,txt:'酸素ボンベの交換'},
-  {t:'pay',txt:'給料日'},
-  {t:'house',txt:'宇宙の家を買う？'},
-  {t:'planet',nm:'赤い惑星',v:12000,r:3000,txt:'🪐 赤い惑星を買える'},
-  {t:'haya',txt:'月面中継で早口言葉',ok:{money:3000},ng:{money:-1000}},
-  {t:'try',stat:'sen',txt:'月面ホテルのデザイン',ok:{money:5000},ng:{money:-2000}},
-  {t:'kid',txt:'宇宙ベビーが生まれた！'},
-  {t:'steal',v:5000,txt:'🏴‍☠️ 宇宙海賊！いちばんお金持ちから5,000円うばう'},
-  {t:'pay',txt:'給料日'},
-  {t:'lucky',txt:'ラッキースター！'},
-  {t:'worm',txt:'🌀 ゆがんだワームホール'},
-  {t:'meteor',v:2000,txt:'☄️ いん石の雨！みんな-2,000円'},
-  {t:'raise',v:1000,txt:'月面勤務手当'},
-  {t:'quiz',txt:'宇宙検定',ok:{money:4000}},
-  {t:'big',txt:'月面カジノの一発勝負'},
-  {t:'pay',txt:'給料日'},
-  {t:'planet',nm:'輪っかの惑星',v:20000,r:5000,txt:'🪐 輪っかの惑星を買える'},
-  {t:'skip',txt:'月面車がパンクして1回休み'},
-  {t:'grow',v:1,txt:'宇宙のくらしに慣れた'},
-  {t:'alien',txt:'👽 地底の宇宙人'},
-  {t:'change',txt:'転職のチャンス'},
-  {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
-  {t:'pay',txt:'給料日'}
- ]},
- {fork:'どこを旅する？',
-  a:{name:'小惑星帯',note:'体力勝負。採掘でひとやま当てる',fx:{},area:'asteroid',sq:[
+ {fork:'どこを通る？',
+  a:{name:'小惑星帯',note:'掘りまくり！体力勝負',fx:{},area:'asteroid',sq:[
    {t:'dig',txt:'小惑星で採掘'},
-   {t:'try',stat:'tai',txt:'いん石をよけろ！',ok:{money:5000},ng:{money:-3000}},
+   {t:'try',stat:'tai',txt:'いん石をよけろ！',ok:{money:6000},ng:{money:-3000}},
    {t:'dig',txt:'鉱石の小惑星'},
-   {t:'worm',txt:'🌀 岩かげのワームホール'},
-   {t:'pay',txt:'給料日'},
+   {t:'item',txt:'アイテムゲット'},
    {t:'dig',txt:'金の小惑星'},
    {t:'meteor',v:2000,txt:'☄️ 小惑星衝突！みんな-2,000円'},
-   {t:'try',stat:'tai',txt:'巨大いん石を押し返せ',ok:{money:8000},ng:{money:-3000}},
-   {t:'planet',nm:'鉄の小惑星',v:15000,r:4000,txt:'🪐 鉄の小惑星を買える'},
+   {t:'planet',nm:'鉄の小惑星',v:12000,r:4000,txt:'🪐 鉄の小惑星を買える'},
    {t:'dig',txt:'ダイヤの小惑星'},
-   {t:'pay',txt:'給料日'},
-   {t:'race',stat:'tai',v:8000,txt:'小惑星レース'},
-   {t:'dig',txt:'最後の採掘'},
-   {t:'lucky',txt:'ラッキースター！'},
-   {t:'pay',txt:'給料日'}]},
-  b:{name:'きらめく星雲',note:'センス勝負。マイナスなしで、こまめにかせぐ',fx:{},area:'nebula',sq:[
-   {t:'shoot',v:2000,txt:'🌠 星雲の流れ星！みんなに+2,000円'},
-   {t:'try',stat:'sen',txt:'星雲の絵をかく',ok:{money:5000},ng:{}},
+   {t:'rocket',txt:'🚀 ロケットブースト！'},
+   {t:'dig',txt:'最後の採掘'}]},
+  b:{name:'きらめく星雲',note:'マイナスなし。お宝とアイテムが多い',fx:{},area:'nebula',sq:[
    {t:'treasure',txt:'光る宇宙クラゲ'},
-   {t:'alien',txt:'👽 星雲の歌う宇宙人'},
-   {t:'pay',txt:'給料日'},
-   {t:'race',stat:'sen',v:8000,txt:'オーロラ写真コンテスト'},
-   {t:'planet',nm:'虹色の星',v:15000,r:4000,txt:'🪐 虹色の星を買える'},
-   {t:'gain',v:3000,txt:'星くずアクセサリーが人気'},
-   {t:'try',stat:'sen',txt:'宇宙ファッションショー',ok:{money:6000},ng:{}},
+   {t:'item',txt:'アイテムゲット'},
+   {t:'try',stat:'sen',txt:'星雲の絵をかく',ok:{money:6000},ng:{}},
+   {t:'shoot',v:3000,txt:'🌠 星雲の流れ星！みんなに+3,000円'},
+   {t:'planet',nm:'虹色の星',v:12000,r:4000,txt:'🪐 虹色の星を買える'},
    {t:'treasure',txt:'星雲の宝石'},
-   {t:'pay',txt:'給料日'},
-   {t:'worm',txt:'🌀 虹のワームホール'},
-   {t:'gain',v:4000,txt:'宇宙ライブが大成功'},
    {t:'lucky',txt:'ラッキースター！'},
-   {t:'pay',txt:'給料日'}]}},
+   {t:'item',txt:'アイテムゲット'},
+   {t:'slot',txt:'🎰 星雲スロット'},
+   {t:'ufo',txt:'🛸 UFOキャッチャー'}]}},
+ {area:'moon',sq:[
+  {t:'alien',txt:'👽 月うさぎ星人'},
+  {t:'planet',nm:'静かの海',v:15000,r:5000,txt:'🪐 静かの海を買える'},
+  {t:'quiz',txt:'月面クイズ',ok:{money:5000}},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'worm',txt:'🌀 クレーターのワームホール'},
+  {t:'race',stat:'sen',v:8000,txt:'月面ダンスバトル'},
+  {t:'ufo',txt:'🛸 UFOキャッチャー'},
+  {t:'big',txt:'月面カジノ'},
+  {t:'grow',v:2,txt:'月の重力でパワーアップ'},
+  {t:'rain',v:4,txt:'☄️ 流星雨！ほかの人みんな4マス戻る'},
+  {t:'slot',txt:'🎰 月面スロット'},
+  {t:'planet',nm:'赤い惑星',v:20000,r:6000,txt:'🪐 赤い惑星を買える'},
+  {t:'haya',txt:'月面中継で早口言葉',ok:{money:5000},ng:{money:-2000}},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'boss',v:30000,txt:'👾 月の番人（中ボス）'},
+  {t:'shoot',v:3000,txt:'🌠 流れ星！みんなに+3,000円'},
+  {t:'swap',txt:'🔀 宇宙シャッフル'}
+ ]},
  {area:'aplanet',sq:[
   {t:'alien',txt:'👽 宇宙人の星に到着！'},
-  {t:'pay',txt:'給料日'},
-  {t:'planet',nm:'双子星',v:25000,r:6000,txt:'🪐 双子星を買える'},
-  {t:'quiz',txt:'宇宙人語クイズ',ok:{money:4000}},
   {t:'treasure',txt:'宇宙人のおみやげ'},
-  {t:'kid',txt:'宇宙ベビーが生まれた！'},
-  {t:'worm',txt:'🌀 宇宙人のワームホール'},
-  {t:'perkid',v:3000,txt:'宇宙学校の学費（子ども1人3,000円）'},
+  {t:'rocket',txt:'🚀 ロケットブースト！'},
+  {t:'planet',nm:'双子星',v:25000,r:8000,txt:'🪐 双子星を買える'},
+  {t:'quiz',txt:'宇宙人語クイズ',ok:{money:6000}},
+  {t:'steal',v:10000,txt:'🏴‍☠️ 宇宙海賊！いちばんお金持ちから1万円'},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'try',stat:'chi',txt:'宇宙人の科学を学ぶ',ok:{money:10000,chi:1},ng:{money:-3000}},
   {t:'alien',txt:'👽 宇宙人の大統領'},
-  {t:'pay',txt:'給料日'},
-  {t:'race',stat:'sen',v:8000,txt:'宇宙人とダンスバトル'},
-  {t:'change',txt:'宇宙人の会社に転職？'},
-  {t:'shoot',v:3000,txt:'🌠 流れ星！みんなに+3,000円'},
-  {t:'planet',nm:'宇宙人の楽園',v:30000,r:8000,txt:'🪐 宇宙人の楽園を買える'},
-  {t:'steal',v:8000,txt:'🏴‍☠️ 宇宙海賊！いちばんお金持ちから8,000円うばう'},
-  {t:'haya',txt:'宇宙人語で早口言葉',ok:{money:4000},ng:{money:-2000}},
-  {t:'pay',txt:'給料日'},
-  {t:'big',txt:'宇宙人のカジノ'},
-  {t:'alien',txt:'👽 なぞの宇宙人'},
   {t:'meteor',v:3000,txt:'☄️ いん石の嵐！みんな-3,000円'},
-  {t:'try',stat:'chi',txt:'宇宙人の科学を学ぶ',ok:{money:8000,chi:1},ng:{money:-2000}},
-  {t:'worm',txt:'🌀 宇宙人のワームホール'},
-  {t:'pay',txt:'給料日'},
+  {t:'slot',txt:'🎰 宇宙人のスロット'},
   {t:'lucky',txt:'ラッキースター！'},
-  {t:'planet',nm:'黄金の惑星',v:40000,r:10000,txt:'🪐 黄金の惑星を買える'},
-  {t:'promo',v:2000,txt:'宇宙会社で昇進チャンス'},
-  {t:'alien',txt:'👽 宇宙人の長老'},
-  {t:'robin',v:3000,txt:'宇宙人の寄付！いちばんお金持ちがみんなに3,000円ずつ'},
-  {t:'quiz',txt:'銀河検定',ok:{money:5000}},
-  {t:'pay',txt:'給料日'},
-  {t:'shoot',v:3000,txt:'🌠 流れ星！みんなに+3,000円'},
-  {t:'lose',v:5000,txt:'宇宙船の車検'},
-  {t:'gain',v:10000,txt:'宇宙人と大きな取引'},
-  {t:'pay',txt:'給料日'}
+  {t:'worm',txt:'🌀 宇宙人のワームホール'},
+  {t:'race',stat:'tai',v:12000,txt:'🏆 宇宙グランプリ'},
+  {t:'item',txt:'アイテムゲット'},
+  {t:'planet',nm:'黄金の惑星',v:40000,r:12000,txt:'🪐 黄金の惑星を買える'},
+  {t:'big',late:1,txt:'宇宙人のカジノ'}
  ]},
  {fork:'最後の航路',
-  a:{name:'ブラックホール近道',note:'マスが少なくて早くゴールできる。でも吸いこまれると大ピンチ',fx:{},area:'bhole',sq:[
+  a:{name:'ブラックホール近道',note:'マスが少なくてすぐゴールに近づく。でも吸いこまれると大ピンチ',fx:{},area:'bhole',sq:[
    {t:'bhole',txt:'🕳️ ブラックホールのふち'},
-   {t:'big',late:1,txt:'事象の地平線で一発逆転'},
+   {t:'rocket',txt:'🚀 重力ブースト！'},
    {t:'bhole',txt:'🕳️ 重力に引っぱられる'},
-   {t:'worm',txt:'🌀 時空のワームホール'},
+   {t:'big',late:1,txt:'事象の地平線で一発逆転'},
    {t:'hell',lb:'ブラックホール',txt:'🕳️ ブラックホールの中心…出た数×1万円を払う'},
-   {t:'bhole',txt:'🕳️ ねじれた空間'},
-   {t:'treasure',txt:'時空のすきまのお宝'},
-   {t:'bhole',txt:'🕳️ 最後のブラックホール'},
-   {t:'big',late:1,txt:'ホワイトホールで一発逆転'},
-   {t:'pay',txt:'給料日'}]},
-  b:{name:'安全な航路',note:'遠回りだけど、こつこつ確実にかせげる',fx:{},area:'orbit',sq:[
-   {t:'pay',txt:'給料日'},
-   {t:'gain',v:3000,txt:'宇宙貨物の配達'},
-   {t:'quiz',txt:'航海士テスト',ok:{money:4000}},
-   {t:'planet',nm:'氷の惑星',v:15000,r:4000,txt:'🪐 氷の惑星を買える'},
-   {t:'raise',v:1000,txt:'安全運航で昇給'},
-   {t:'pay',txt:'給料日'},
+   {t:'bhole',txt:'🕳️ 最後のブラックホール'}]},
+  b:{name:'安全な航路',note:'遠回りだけど、イベント多めで安全',fx:{},area:'orbit',sq:[
+   {t:'item',txt:'アイテムゲット'},
+   {t:'quiz',txt:'航海士テスト',ok:{money:6000}},
    {t:'treasure',txt:'宇宙ステーションのフリマ'},
-   {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
-   {t:'gain',v:2000,txt:'宇宙旅行のガイド'},
-   {t:'race',stat:'chi',v:8000,txt:'宇宙ナビ大会'},
-   {t:'pay',txt:'給料日'},
-   {t:'worm',txt:'🌀 航路のワームホール'},
+   {t:'shoot',v:3000,txt:'🌠 流れ星！みんなに+3,000円'},
+   {t:'planet',nm:'氷の惑星',v:20000,r:6000,txt:'🪐 氷の惑星を買える'},
    {t:'lucky',txt:'ラッキースター！'},
-   {t:'gain',v:3000,txt:'こつこつ宇宙貯金'},
-   {t:'pay',txt:'給料日'},
-   {t:'quiz',txt:'宇宙法律テスト',ok:{money:4000}},
-   {t:'gain',v:2000,txt:'宇宙定期便の売上'},
+   {t:'race',stat:'chi',v:10000,txt:'宇宙ナビ大会'},
+   {t:'item',txt:'アイテムゲット'},
    {t:'alien',txt:'👽 旅の宇宙人'},
-   {t:'pay',txt:'給料日'},
-   {t:'meteor',v:2000,txt:'☄️ いん石！みんな-2,000円'},
-   {t:'lose',v:2000,txt:'宇宙ステーションの駐車代'},
-   {t:'pay',txt:'給料日'}]}},
+   {t:'slot',txt:'🎰 ステーションのスロット'},
+   {t:'treasure',txt:'漂流するお宝'}]}},
  {area:'galaxy',sq:[
-  {t:'gain',v:10000,txt:'銀河の果てへの旅立ち手当'},
-  {t:'planet',nm:'銀河の宝石星',v:50000,r:12000,txt:'🪐 銀河の宝石星を買える'},
-  {t:'quiz',txt:'銀河の大クイズ',ok:{money:8000}},
-  {t:'alien',txt:'👽 銀河の番人'},
+  {t:'boss',v:60000,txt:'👾 銀河の大ボス'},
+  {t:'planet',nm:'銀河の宝石星',v:50000,r:15000,txt:'🪐 銀河の宝石星を買える'},
+  {t:'swap',txt:'🔀 宇宙シャッフル'},
+  {t:'quiz',txt:'銀河の大クイズ',ok:{money:10000}},
   {t:'pct',v:20,txt:'☠️ 宇宙税の取り立て！所持金の20%が消える'},
-  {t:'try',stat:'sen',txt:'宇宙の資産運用',ok:{money:20000},ng:{money:-15000}},
-  {t:'shoot',v:5000,txt:'🌠 流星群！みんなに+5,000円'},
-  {t:'worm',txt:'🌀 銀河のワームホール'},
-  {t:'steal',v:20000,txt:'🏴‍☠️ 宇宙海賊の大ボス！いちばんお金持ちから2万円うばう'},
-  {t:'treasure',txt:'銀河の秘宝'},
-  {t:'big',late:1,txt:'人生最後の宇宙大勝負'},
-  {t:'meteor',v:5000,txt:'☄️ 巨大いん石！みんな-5,000円'},
-  {t:'try',stat:'tai',txt:'宇宙トライアスロン',ok:{money:15000},ng:{money:-5000}},
-  {t:'planet',nm:'伝説の星',v:60000,r:15000,txt:'🪐 伝説の星を買える'},
-  {t:'allminus',v:3000,txt:'宇宙の孫たちにお年玉。みんなに3,000円ずつ'},
+  {t:'rocket',txt:'🚀 ロケットブースト！'},
+  {t:'slot',txt:'🎰 銀河スロット'},
+  {t:'rain',v:5,txt:'☄️ 大流星雨！ほかの人みんな5マス戻る'},
+  {t:'steal',v:20000,txt:'🏴‍☠️ 宇宙海賊の大ボス！いちばんお金持ちから2万円'},
+  {t:'item',txt:'アイテムゲット'},
   {t:'bhole',txt:'🕳️ さまようブラックホール'},
-  {t:'gain',v:20000,txt:'宇宙の自伝がベストセラー'},
-  {t:'alien',txt:'👽 宇宙の神さま'},
-  {t:'worm',txt:'🌀 最後のワームホール'},
   {t:'big',late:1,txt:'銀河の一発逆転'},
-  {t:'pct',v:30,txt:'☠️ 宇宙詐欺…所持金の30%が消える'},
-  {t:'race',stat:'sen',v:10000,txt:'銀河の俳句コンテスト'},
-  {t:'shoot',v:5000,txt:'🌠 流星群！みんなに+5,000円'},
-  {t:'quiz',txt:'宇宙長寿クイズ',ok:{money:10000}},
-  {t:'hell',lb:'ブラックホール',txt:'🕳️ 巨大ブラックホール…出た数×1万円を払う'},
+  {t:'alien',txt:'👽 宇宙の神さま'},
+  {t:'ufo',txt:'🛸 UFOキャッチャー'},
+  {t:'worm',txt:'🌀 最後のワームホール'},
   {t:'treasure',txt:'星のかけら'},
-  {t:'allplus',v:5000,txt:'長寿のお祝い。みんなから5,000円ずつ'},
-  {t:'back',v:4,txt:'宇宙船の故障。4マス戻る'},
-  {t:'alien',txt:'👽 最後の宇宙人'},
-  {t:'gain',v:15000,txt:'銀河の年金'},
-  {t:'big',late:1,txt:'人生最後のギャラクシー勝負'},
-  {t:'back',v:6,txt:'忘れ物を取りに。6マス戻る'},
-  {t:'pay',txt:'給料日'},
-  {t:'shoot',v:3000,txt:'🌠 流れ星！みんなに+3,000円'},
-  {t:'lucky',txt:'ラッキースター！'},
-  {t:'gain',v:10000,txt:'宇宙の殿堂入り'},
-  {t:'pay',txt:'給料日'},
+  {t:'meteor',v:5000,txt:'☄️ 巨大いん石！みんな-5,000円'},
+  {t:'slot',txt:'🎰 ラストスロット'},
+  {t:'back',v:5,txt:'エンジン故障。5マス戻る'},
+  {t:'big',late:1,txt:'ゴール前の大勝負'},
   {t:'goal',txt:'銀河の果て（ゴール）'}
  ]}
 ];
-const SPACE_JOBS=[
- {n:'宇宙フリーター',s:1500},{n:'宇宙ギャンブラー',s:4000,gamble:1},{n:'宇宙会社員',s:3000},{n:'宇宙船の整備員',s:2800,hs:1},
- {n:'宇宙配達員',s:3200,need:{tai:2}},{n:'星空カメラマン',s:3600,need:{sen:2}},{n:'宇宙コック',s:3800,need:{sen:2}},{n:'宇宙ユーチューバー',s:4200,need:{sen:3}},
- {n:'宇宙プログラマー',s:4500,need:{chi:3}},{n:'宇宙レーサー',s:6000,need:{tai:3}},{n:'宇宙ファッションデザイナー',s:5000,need:{sen:4}},
- {n:'宇宙トラック運転手',s:4000,need:{tai:2},hs:1},{n:'宇宙大工の親方',s:5200,need:{tai:3},hs:1},{n:'宇宙美容師',s:3600,need:{sen:2},hs:1},{n:'宇宙料理長',s:4400,need:{sen:3},hs:1},{n:'採掘のプロ',s:3800,hs:1},
- {n:'宇宙役所の職員',s:4500,edu:1},{n:'宇宙銀行員',s:5000,need:{chi:2},edu:1},{n:'宇宙学校の先生',s:4800,need:{chi:2},edu:1},{n:'宇宙商社マン',s:6500,need:{chi:2,sen:2},edu:1},{n:'宇宙研究者',s:6200,need:{chi:4},edu:1},
- {n:'宇宙飛行士',s:7000,need:{tai:2,chi:2},edu:1},{n:'宇宙医者',s:7500,need:{chi:4},edu:1},{n:'宇宙弁護士',s:8000,need:{chi:5},edu:1},{n:'宇宙船の船長',s:9000,need:{chi:3,tai:2,sen:2},edu:1}
-];
-const SPACE_HOUSES=[['宇宙カプセル',8000,9000],['月面ドーム',15000,19000],['宇宙ステーションの部屋',25000,32000],['火星の別荘',40000,52000],['宇宙ホテルの最上階',80000,104000],['自分だけの小惑星',100000,130000]];
-const ALIEN=[['おみやげ +1万円',{money:10000}],['宇宙税 -5千円',{money:-5000}],['アイテムをくれた',{item:1}],['テレパシーで知力+1',{chi:1}],['宇宙ダンスでセンス+1',{sen:1}],['いちばんお金持ちと所持金を入れかえ！',{swap:1}],['宇宙宝石 +2万円',{money:20000}],['さらわれた… -1万円',{money:-10000}],['筋肉ビームで体力+1',{tai:1}],['宇宙人の宴 +5千円',{money:5000}]];
+const SPACE_JOBS=[];
+const SPACE_HOUSES=[];
+const ALIEN=[['おみやげ +1万円',{money:10000}],['宇宙税 -5千円',{money:-5000}],['アイテムをくれた',{item:1}],['テレパシーで知力+1',{chi:1}],['宇宙ダンスでセンス+1',{sen:1}],['いちばんお金持ちと所持金を入れかえ！',{swap:1}],['宇宙宝石 +2万円',{money:20000}],['さらわれた… -1万円',{money:-10000}],['筋肉ビームで体力+1',{tai:1}],['アイテムをくれた',{item:1}]];
 const WORM=[-6,-4,-2,3,5,7,9,12];
+const ROCKET=[3,4,5,6,7,8,10,12,15];
+const SLOT=[['💀💀💀',-20000],['はずれ',0],['はずれ',0],['🍒🍒🍒',5000],['はずれ',0],['🔔🔔🔔',15000],['🍒🍒🍒',5000],['⭐⭐⭐',30000],['はずれ',0],['7️⃣7️⃣7️⃣',77777]];
 
 // 宇宙モードかどうか（コースの種類で切りかえる）
 const isSpace=()=>CUR_LEN==='space';
@@ -1232,7 +1106,7 @@ function prevOf(p,id){const ps=PREV[id];if(!ps.length)return null;if(ps.length==
    ========================================================= */
 function newGame0(players,len,opt){
  len=LENS[len]?len:'normal';buildCourse(len);
- return{phase:'play',len,noHaya:!!(opt&&opt.noHaya),hist:[],seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:p.color!=null?p.color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}}))};
+ return{phase:'play',len,noHaya:!!(opt&&opt.noHaya),hist:[],seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:p.color!=null?p.color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}})).map(p=>isSpace()?Object.assign(p,{job:'宇宙ルーキー',money:SPACE_START}):p)};
 }
 // 最初の順番決め：みんなでルーレット（1〜10）を回して、大きい順。同じ数の人どうしはもう一回
 function newGame(players,len,opt){const s=newGame0(players,len,opt),P=s.players;
@@ -1347,6 +1221,17 @@ function land(s,p,lines,path,depth){
   case 'pct':{if(p.money>0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};if(p.money>0){const c=Math.floor(p.money*q.v/100/100)*100;p.money-=c;lines.push(['-',`☠️ 所持金の${q.v}%が消えた… -${fmt(c)}`])}else lines.push(['','お金がないのでセーフ']);break}
   case 'shoot':{P.forEach(o=>{if(!o.done)o.money+=q.v});lines.push(['+',`🌠 みんなに +${fmt(q.v)}！（ゴールした人以外）`]);break}
   case 'meteor':{if(charmAsk(p))return{kind:'charm',node:p.pos,depth};P.forEach(o=>{if(!o.done)o.money-=q.v});lines.push(['-',`☄️ みんな -${fmt(q.v)}…（ゴールした人以外）`]);break}
+  case 'rocket':if(depth>0){lines.push(['','🚀 燃料切れ…']);break}return{kind:'rocket',node:p.pos,segs:ROCKET.slice().sort(()=>Math.random()-.5)};
+  case 'boss':{const k=Math.min(9,2+Math.floor((p.chi+p.tai+p.sen)/2)),segs=Array.from({length:10},(_,i)=>i<k?1:0).sort(()=>Math.random()-.5);return{kind:'boss',node:p.pos,segs}}
+  case 'slot':return{kind:'slot',node:p.pos,segs:SLOT.map((_,i)=>i).sort(()=>Math.random()-.5)};
+  case 'swap':{const os=P.filter(o=>o!==p&&!o.done);if(!os.length){lines.push(['','だれもいない…']);break}const y=o=>N[o.pos].y,lead=os.slice().sort((a,b)=>y(b)-y(a))[0],last=os.slice().sort((a,b)=>y(a)-y(b))[0];
+   const t=y(lead)>y(p)?lead:last;if(t===p||y(t)===y(p)){lines.push(['','みんな同じ場所…なにも起きない']);break}
+   const ps=p.pos,pr=p.route;p.pos=t.pos;p.route=t.route;t.pos=ps;t.route=pr;
+   lines.push([t===lead?'+':'-',t===lead?`🔀 先頭の${t.name}と場所を入れかえ！一気にトップへ！`:`🔀 自分が先頭だったので、いちばん後ろの${t.name}と入れかえ…`]);break}
+  case 'rain':{let n=0;P.forEach(o=>{if(o===p||o.done)return;for(let k=0;k<q.v;k++){const pr=prevOf(o,o.pos);if(pr==null)break;o.pos=pr}n++});lines.push(['+',n?`☄️ ほかの${n}人が${q.v}マス戻った！`:'ほかにだれもいない…']);break}
+  case 'ufo':{const os=P.filter(o=>o!==p&&(o.items||[]).length);if(rnd(10)<5){lines.push(['-','🛸 アームがすべって落としちゃった…']);break}
+   if(!os.length){p.money+=8000;lines.push(['+','🛸 宇宙ぬいぐるみをゲット！ +8,000円']);break}
+   const o=os[rnd(os.length)],k=rnd(o.items.length),it=o.items.splice(k,1)[0];p.items=(p.items||[]).concat([it]);lines.push(['+',`🛸 ${o.name}のお宝「${it.n}」をつかみ取った！`]);break}
   case 'worm':if(depth>0){lines.push(['','🌀 ワームホールが閉じていた']);break}return{kind:'worm',node:p.pos,segs:WORM.slice().sort(()=>Math.random()-.5)};
   case 'alien':return{kind:'alien',node:p.pos,segs:ALIEN.map((_,i)=>i).sort(()=>Math.random()-.5)};
   case 'bhole':return{kind:'bhole',node:p.pos,segs:BHOLE.map((_,i)=>i).sort(()=>Math.random()-.5)};
@@ -1388,7 +1273,7 @@ function doTurn(st,roll,opt){
 }
 // ans：えらんだ番号（ルーレットなら止まった場所）
 // お金のルーレットで「いちばんえぐい所」（いちばん高い金額）に止まったら、パチンコ風の大当たり演出
-const JP_VAL={bhole:i=>BHOLE[i][1],big:x=>x,fish:i=>FISH[i][1],dig:i=>typeof DIG[i][1]==='number'?DIG[i][1]:0,lucky:x=>typeof x==='number'?x:0,marry:x=>x};
+const JP_VAL={slot:i=>SLOT[i][1],bhole:i=>BHOLE[i][1],big:x=>x,fish:i=>FISH[i][1],dig:i=>typeof DIG[i][1]==='number'?DIG[i][1]:0,lucky:x=>typeof x==='number'?x:0,marry:x=>x};
 function resolve(st,ans){
  const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[],m0=p.money;let title=q.txt,pick='',spin=null;
  if(pd.kind==='fork'){const o=q.opts[ans];p.route=p.route||{};p.route['f'+pd.node]=ans;pick=o.n;applyFx(p,o.fx,lines)}
@@ -1415,6 +1300,9 @@ function resolve(st,ans){
   if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}が出たけど、持ち物がいっぱい。代わりに +2,000円`])}else{p.cards.push(k);lines.push(['+',`${c.e}${c.n}を手に入れた！`]);lines.push(['',c.d])}}
  if(pd.kind==='change'){if(ans<0){pick='今の仕事を続ける';lines.push(['',`${p.job}を続ける`])}else{const j=pd.segs[ans],old=p.job,os=p.salary;spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push([isGamb(j[0])?'':j[1]>=os?'+':'-',`${old}から${j[0]}に転職！給料 ${salTxt(old,os)} → ${salTxt(j[0],j[1])}`])}}
  let charmPend=null;
+ if(pd.kind==='rocket'){const n=pd.segs[ans];spin=pd.segs.map(x=>'+'+x);pick=n+'マス';lines.push(['+',`🚀 ブースト点火！${n}マス進む！`]);const path=[];walk(p,n,path,lines,s);lines.push(['',`→ ${N[p.pos].txt}`]);if(N[p.pos].t!=='goal')charmPend=land(s,p,lines,path,1)}
+ if(pd.kind==='boss'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'勝ち':'負け');pick=ok?'勝ち':'負け';if(ok){p.money+=q.v;lines.push(['+',`👾 ボスをたおした！ +${fmt(q.v)}`]);prizeCard(p,lines)}else{const c=Math.round(q.v/3/1000)*1000;p.money-=c;lines.push(['-',`👾 ボスにやられた… -${fmt(c)}`])}}
+ if(pd.kind==='slot'){const S=SLOT[pd.segs[ans]];spin=pd.segs.map(i=>SLOT[i][0]);pick=S[0];p.money+=S[1];lines.push([S[1]>0?'+':S[1]<0?'-':'',S[1]>0?`🎰 ${S[0]} そろった！ +${fmt(S[1])}`:S[1]<0?`🎰 ${S[0]} ドクロがそろった… ${fmt(S[1])}`:'🎰 はずれ…'])}
  if(pd.kind==='worm'){const n=pd.segs[ans];spin=pd.segs.map(x=>(x>0?'+':'')+x);pick=(n>0?n+'マス進む':(-n)+'マス戻る');lines.push([n>0?'+':'-',`🌀 ワームホールで${pick}！`]);const path=[];
   if(n>0)walk(p,n,path,lines,s);else for(let k=0;k<-n;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr}
   lines.push(['',`→ ${N[p.pos].txt}`]);if(N[p.pos].t==='goal'||p.done){}else charmPend=land(s,p,lines,path,1)}
@@ -2167,6 +2055,9 @@ function renderGame(){
  if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
  if(pd.kind==='item')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">持ち物 ${(actor.cards||[]).length}/${CARD_MAX}${(actor.cards||[]).length>=CARD_MAX?'（いっぱいなら代わりに+2,000円）':''}</p><button class="pri big" data-a="spin">アイテムルーレットを回す！</button>`;
  if(pd.kind==='change')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">いまの仕事：${esc(actor.job)}（${salTxt(actor.job,actor.salary)}）</p><button class="pri big" data-a="spin">転職ルーレットを回す！</button><button data-a="-1" style="width:100%;margin-top:8px">今の仕事を続ける</button>`;
+ if(pd.kind==='rocket')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">3〜15マス、一気に進む！着いたマスのイベントも起きる</p><button class="pri big" data-a="spin" style="background:#ff5a4e">🚀 点火！</button>`;
+ if(pd.kind==='boss'){const k=pd.segs.filter(x=>x).length;h=`<div class="ask">${tag}${esc(q.txt)}があらわれた！</div><p class="sub" style="text-align:center;margin:-4px 0 8px">勝てる確率 ${k*10}%（能力が高いほど上がる）　勝ち：+${fmt(q.v)}＋アイテム／負け：-${fmt(Math.round(q.v/3/1000)*1000)}</p><button class="pri big" data-a="spin" style="background:#7a2bd6">👾 たたかう！</button>`}
+ if(pd.kind==='slot')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">7️⃣7️⃣7️⃣で <b>+77,777円</b>！💀💀💀だと -20,000円</p><button class="pri big" data-a="spin" style="background:#e0a800">🎰 レバーを引く！</button>`;
  if(pd.kind==='worm')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">すいこまれて、前か後ろにワープ！（-6〜+12マス）ワープした先のマスにも止まる</p><button class="pri big" data-a="spin" style="background:#5b3bd6">🌀 ワームホールに飛びこむ！</button>`;
  if(pd.kind==='alien')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">宇宙人のきまぐれルーレット。おみやげ・能力アップ・さらわれる…まれに<b>いちばんお金持ちと所持金を入れかえ</b>！</p><button class="pri big" data-a="spin" style="background:#2bb35a">👽 宇宙人に話しかける</button>`;
  if(pd.kind==='bhole')h=`<div class="ask" style="color:#5b3bd6">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">半分は<b>すいこまれて所持金の20〜40%が消える</b>。半分は<b>ホワイトホールで +2万〜6万</b>！</p><button class="pri big" data-a="spin" style="background:#1a1033">🕳️ ブラックホールのルーレット…</button>`;
@@ -2217,6 +2108,12 @@ function descOf(q){
   case 'lucky':return '<p>ラッキールーレットを回す。お宝・昇給（給料+'+fmt(LUCKY_RAISE)+'。仕事につく前なら知力・体力・センスが全部+1）・アイテム・5,000〜10,000円のどれかがもらえる。</p>';
   case 'back':return `<p>${v}マス戻る。戻った先のマスの効果も、もう一度起きる。</p>`+(q.area==='elder'?'<p>老後の戻るマスの戻り先は、一発逆転チャレンジか大ピンチ（所持金の20〜30%を失う）になっている。</p>':'');
   case 'pct':return `<p>☠️ 所持金の${v}%が消える。お金を持っているほどたくさん取られる。</p>`;
+  case 'rocket':return '<p>🚀 ルーレットで <b>3〜15マス</b>一気に進む。着いたマスのイベントも起きる。</p>';
+  case 'swap':return '<p>🔀 まだゴールしていない人の中で<b>いちばん先にいる人と場所を入れかえる</b>。自分が先頭なら、いちばん後ろの人と入れかえ…</p>';
+  case 'rain':return `<p>☄️ 止まった人<b>以外</b>のみんなが ${v}マス戻る。</p>`;
+  case 'boss':return `<p>👾 ボス戦。知力・体力・センスの合計が高いほど勝ちやすい。勝つと <b>+${fmt(v)}とアイテム</b>、負けると -${fmt(Math.round(v/3/1000)*1000)}。</p>`;
+  case 'slot':return '<p>🎰 スロット。<b>7️⃣7️⃣7️⃣ で +77,777円</b>、⭐⭐⭐ +3万、🔔🔔🔔 +1.5万、🍒🍒🍒 +5千、💀💀💀 は -2万。</p>';
+  case 'ufo':return '<p>🛸 UFOキャッチャー。50%で、だれかのお宝を1つつかみ取る（だれも持ってなければ +8,000円）。</p>';
   case 'shoot':return `<p>🌠 止まった人だけでなく、<b>まだゴールしていない全員</b>が ${fmt(v)} もらえる。</p>`;
   case 'meteor':return `<p>☄️ いん石が落ちてきて、<b>まだゴールしていない全員</b>が ${fmt(v)} はらう。</p>`;
   case 'worm':return '<p>🌀 ワームホールに飛びこんで、ルーレットで <b>-6〜+12マス</b>ワープ。ワープした先のマスのイベントも起きる。</p>';
