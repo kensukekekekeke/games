@@ -296,11 +296,11 @@ body{padding-bottom:0}
 .mrain{position:absolute;z-index:1;top:-60px;opacity:.9;animation:mFall 1.8s linear infinite}
 @keyframes mFall{to{transform:translateY(115vh) rotate(360deg)}}
 .pachi{position:fixed;inset:0;z-index:210;display:grid;place-items:center;overflow:hidden;background:#000;animation:pBlk .7s steps(1)}
-@keyframes pBlk{0%{background:#fff}12%{background:#000}20%{background:#fff}28%{background:#000}}
+@keyframes pBlk{0%{background:#fff}10%{background:#000}16%{background:#fff}22%{background:#000}}
 .pz{position:absolute;inset:-50%;background:repeating-conic-gradient(#ff2a2a 0 10deg,#1a0000 10deg 20deg);opacity:0;animation:mSpin 2.5s linear infinite}
 .pachi.ready .pz{opacity:.55;transition:opacity .3s}
-.pin{position:relative;text-align:center;opacity:0;transform:scale(2.4)}
-.pachi.ready .pin{opacity:1;transform:none;transition:all .35s cubic-bezier(.2,1.6,.4,1)}
+.pin{position:relative;text-align:center;opacity:0;transform:scale(0)}
+.pachi.ready .pin{opacity:1;transform:none;transition:transform .28s cubic-bezier(.2,2,.4,1),opacity .1s}
 .pt1{font-family:'Dela Gothic One',sans-serif;font-size:44px;color:#fff;-webkit-text-stroke:2px #000}
 .pt2{font-family:'Dela Gothic One',sans-serif;font-size:clamp(70px,24vw,130px);line-height:1;color:#ff2020;-webkit-text-stroke:4px #fff;text-shadow:0 0 30px #f00,0 8px 0 #600;animation:pHot .25s ease-in-out infinite alternate}
 @keyframes pHot{to{transform:scale(1.07) rotate(-2deg);filter:brightness(1.4)}}
@@ -317,7 +317,7 @@ body{padding-bottom:0}
 .pres{position:relative;text-align:center;background:rgba(0,0,0,.35);border-radius:28px;padding:14px 20px;animation:mPop .6s cubic-bezier(.2,1.8,.4,1)}
 .pr1{font-family:'Dela Gothic One',sans-serif;font-size:clamp(40px,12vw,70px);color:#fff;-webkit-text-stroke:3px #000;text-shadow:0 6px 0 #000;animation:mBounce .45s ease-in-out infinite alternate}
 .pr2{font-family:'Dela Gothic One',sans-serif;font-size:26px;color:#fff;-webkit-text-stroke:1.5px #000;margin-top:4px}
-.pr3{font-family:'Dela Gothic One',sans-serif;font-size:clamp(54px,17vw,120px);line-height:1.05;background:linear-gradient(90deg,#ff0040,#ffe600,#2bd45a,#00c8ff,#d400ff,#ff0040);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #fff;filter:drop-shadow(0 6px 0 #000);animation:pRain 1s linear infinite}
+.pr3{font-family:'Dela Gothic One',sans-serif;font-size:clamp(58px,19vw,130px);line-height:1.05;background:linear-gradient(90deg,#ff0040,#ffe600,#2bd45a,#00c8ff,#d400ff,#ff0040);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:3px #fff;filter:drop-shadow(0 6px 0 #000);animation:pRain 1s linear infinite}
 @keyframes pRain{to{background-position:200% 0}}
 .pachi.out{animation:mOut .35s ease-in forwards}
 .warpfx{position:fixed;inset:0;z-index:205;display:grid;place-items:center;overflow:hidden;background:#0b0630;animation:mIn .3s}
@@ -1216,6 +1216,8 @@ const SFX={
  bad:()=>{tone(220,0,.25,'sawtooth',.06,150);tone(180,.22,.35,'sawtooth',.06,110)},
  drum:()=>{for(let i=0;i<22;i++)tone(90+Math.random()*40,i*.045,.05,'triangle',.09);tone(330,1.0,.2,'square',.05)},
  warp:()=>{for(let i=0;i<24;i++)tone(200+i*60,i*.04,.1,'sine',.05);for(let i=0;i<12;i++)tone(1500+Math.random()*1500,.9+i*.05,.05,'sine',.03);tone(1047,1.2,.6,'triangle',.06)},
+ pyun:()=>{tone(300,0,.22,'sine',.12,2600);tone(600,.02,.18,'square',.04,3200)},
+ gyuin:()=>{for(let i=0;i<3;i++){tone(180,i*.3,.32,'sawtooth',.16,1800);tone(240,i*.3,.32,'square',.08,2400)}tone(1047,.95,.7,'triangle',.1);tone(1319,.95,.7,'triangle',.08);tone(1568,.95,.8,'triangle',.08);for(let i=0;i<12;i++)tone(2400+Math.random()*1800,1+i*.06,.06,'sine',.04)},
  blk:()=>{tone(80,0,.5,'sawtooth',.09,40);tone(1200,.55,.08,'square',.05);tone(1600,.65,.08,'square',.05)},
  jp:()=>{for(let i=0;i<16;i++)tone(523*Math.pow(2,i/7),i*.035,.12,'square',.04);[1047,1319,1568,2093].forEach((f,i)=>tone(f,.6+i*.02,.9,'triangle',.06));for(let i=0;i<10;i++)tone(2500+Math.random()*1500,.7+i*.09,.06,'sine',.03)},
  fan:()=>{[[523,0],[659,.12],[784,.24],[1047,.36],[784,.56],[1047,.68]].forEach(([f,t],i)=>tone(f,t,i>3?.5:.16,'square',.05));tone(262,.36,.8,'triangle',.08)}
@@ -1249,13 +1251,13 @@ function pachinko(labels,idx,head,ev,done){
  setTimeout(()=>{run=false;
   // 急にルーレットが消えて、画面が切りかわる
   const d=document.createElement('div');d.className='pachi';
-  d.innerHTML=`<div class="pz"></div><div class="pin"><div class="pt1">!?</div><div class="pt2">激アツ</div><div class="pt3">ボタンを押せ！</div><button class="pbtn" aria-label="押す">PUSH</button></div>`;
+  d.innerHTML=`<div class="pin"><button class="pbtn" aria-label="押す">PUSH</button></div>`;
   document.body.appendChild(d);sfx('blk');
-  setTimeout(()=>d.classList.add('ready'),700);
-  let pushed=false;const auto=setTimeout(()=>push(),9000);
-  const push=()=>{if(pushed)return;pushed=true;clearTimeout(auto);d.classList.add('go');sfx('jp');flash();
-   const amt=ev.amt>0?'+'+fmt(ev.amt):String(ev.pick);
-   setTimeout(()=>{d.innerHTML=`<div class="prb"></div><div class="pres"><div class="pr1">大当たり！！</div><div class="pr2">${esc(String(ev.pick))}</div><div class="pr3">${amt}</div></div>`;d.classList.add('win');confetti(400,true);setTimeout(()=>confetti(300,true),500);setTimeout(()=>sfx('fan'),400)},350);
+  setTimeout(()=>{d.classList.add('ready');sfx('pyun')},2200);
+  let pushed=false;const auto=setTimeout(()=>push(),10500);
+  const push=()=>{if(pushed)return;pushed=true;clearTimeout(auto);d.classList.add('go');sfx('gyuin');flash();
+   const amt=ev.amt>0?fmt(ev.amt):String(ev.pick);
+   setTimeout(()=>{d.innerHTML=`<div class="prb"></div><div class="pres"><div class="pr1">大当たり！！</div><div class="pr3">${amt}</div></div>`;d.classList.add('win');confetti(400,true);setTimeout(()=>confetti(300,true),500);setTimeout(()=>sfx('fan'),1100)},120);
    let gone=false;const end=()=>{if(gone)return;gone=true;d.classList.add('out');setTimeout(()=>{d.remove();done()},350)};
    setTimeout(()=>{d.onclick=end;setTimeout(end,3200)},900)};
   d.querySelector('.pbtn').onclick=e=>{e.stopPropagation();if(d.classList.contains('ready'))push()};
