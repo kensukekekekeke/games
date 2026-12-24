@@ -360,6 +360,11 @@ body{padding-bottom:0}
 .mch button{height:64px;font-size:26px;font-weight:900}
 .mres{font-family:'Dela Gothic One',sans-serif;font-size:36px;min-height:44px;opacity:0;transform:scale(.6);transition:all .25s cubic-bezier(.2,1.8,.4,1)}
 .mres.show{opacity:1;transform:none}.mres.ok{color:#ffe066}.mres.ng{color:#ff8a8a}
+.mjk{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,420px)}
+.mjk button{height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:800}
+.mjk button b{font-size:44px;line-height:1}
+.mjk button.pick{background:#ffd23f;transform:scale(1.06)}
+.mtm{font-family:'Dela Gothic One',sans-serif;font-size:32px;color:#ffe066}
 </style>
 </head>
 <body>
@@ -1137,7 +1142,7 @@ function castVote(st,id,v){
  if(ok*2>n)return resolve(s,1);if(ng*2>=n)return resolve(s,0);return s;
 }
 // ===== 決闘 =====
-const DUEL_TYPES={calc:{n:'計算スピード勝負',d:'同じ計算問題。正解をえらぶまでの速さで勝負（まちがえたら負け）'},reflex:{n:'早撃ち勝負',d:'画面が赤から緑になったら、すぐタップ。早すぎるとフライングで負け'},meoshi:{n:'目押し勝負',d:'動く印を、まん中にいちばん近く止めた人の勝ち'}};
+const DUEL_TYPES={calc:{n:'計算スピード勝負',d:'同じ計算問題。正解をえらぶまでの速さで勝負（まちがえたら負け）'},reflex:{n:'早撃ち勝負',d:'画面が赤から緑になったら、すぐタップ。早すぎるとフライングで負け'},janken:{n:'じゃんけん勝負',d:'グー・チョキ・パーを1つえらぶ。相手には見えない。あいこは最大3回までやり直し'}};
 const DUEL_K=Object.keys(DUEL_TYPES),DUEL_FAIL=1e9;
 // 同じマスに止まったら決闘（みんなが必ず止まるマスはのぞく）
 function duelTarget(s,p){const q=N[p.pos];if(!q||isStop(q)||['start','goal','fork','warp'].includes(q.t))return null;const os=s.players.filter(o=>o.id!==p.id&&!o.done&&o.pos===p.pos);return os.length?os[rnd(os.length)]:null}
@@ -1149,10 +1154,15 @@ function duelSubmit(st,id,score){const s=clone(st),pd=s.pending;if(!pd||pd.kind!
  if(pd.res[pd.a]==null||pd.res[pd.b]==null)return s;return duelFinish(s)}
 // 来ない人は負け（待ちきれないとき）
 function duelForfeit(st){const s=clone(st),pd=s.pending;if(!pd||pd.kind!=='duel')return s;pd.res=pd.res||{};[pd.a,pd.b].forEach(id=>{if(pd.res[id]==null)pd.res[id]=DUEL_FAIL});return duelFinish(s)}
-function duelScoreText(type,v){return v>=DUEL_FAIL?'失敗':type==='meoshi'?`まん中から ${(+v).toFixed(1)}`:`${(v/1000).toFixed(2)}秒`}
+const JK=['✊ グー','✌️ チョキ','✋ パー'];
+function duelScoreText(type,v){return v>=DUEL_FAIL?(type==='janken'?'出さなかった':'失敗'):type==='janken'?JK[v]:type==='meoshi'?`まん中から ${(+v).toFixed(1)}`:`${(v/1000).toFixed(2)}秒`}
 function duelFinish(s){const pd=s.pending,A=s.players.find(x=>x.id===pd.a),B=s.players.find(x=>x.id===pd.b),ra=pd.res[pd.a],rb=pd.res[pd.b],lines=[],T=DUEL_TYPES[pd.type];
  lines.push(['',`${A.name}：${duelScoreText(pd.type,ra)}`]);lines.push(['',`${B.name}：${duelScoreText(pd.type,rb)}`]);
- let w=null,l=null;if(ra<rb){w=A;l=B}else if(rb<ra){w=B;l=A}
+ let w=null,l=null;
+ if(pd.type==='janken'){
+  if(ra<DUEL_FAIL&&rb<DUEL_FAIL&&ra===rb&&(pd.round||1)<3){pd.round=(pd.round||1)+1;pd.res={};pd.t=Date.now();s.seq++;s.ev={seq:s.seq,type:'pick',kind:'duel',pid:pd.a,title:'⚔️ 決闘（じゃんけん勝負）',pick:'あいこ',lines:lines.concat([['',`あいこ！もう一回（${pd.round}回目）`]]),amt:0};return s}
+  if(ra<DUEL_FAIL&&rb>=DUEL_FAIL){w=A;l=B}else if(rb<DUEL_FAIL&&ra>=DUEL_FAIL){w=B;l=A}else if(ra<DUEL_FAIL&&rb<DUEL_FAIL&&ra!==rb){if((ra+1)%3===rb){w=A;l=B}else{w=B;l=A}}
+ }else{if(ra<rb){w=A;l=B}else if(rb<ra){w=B;l=A}}
  let spin=null,idx=0,pick='引き分け';
  if(!w){lines.push(['','引き分け！お金は動かない'])}
  else if(pd.by==='item'&&w.id===pd.b){pick=`${B.name}の勝ち`;lines.push(['',`${B.name}が守りきった！（決闘状なので、挑んだ側は何もとられない）`])}
@@ -1739,7 +1749,7 @@ function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.im
 function miniGame(type,seed,name,mode,done){
  const R=rng(seed),d=document.createElement('div');d.className='mini';document.body.appendChild(d);
  let over=false;const finish=v=>{if(over)return;over=true;const ok=mode==='challenge'?v<=MEO_OK:v<DUEL_FAIL;
-  d.querySelector('.mres').textContent=mode==='challenge'?(ok?'成功！':'失敗…'):duelScoreText(type,v);d.querySelector('.mres').className='mres show '+(ok?'ok':'ng');sfx(ok?'good':'bad');if(ok&&mode==='challenge')confetti(120);
+  d.querySelector('.mres').textContent=mode==='challenge'?(ok?'成功！':'失敗…'):type==='janken'?(ok?'出した！':'時間切れ…'):duelScoreText(type,v);d.querySelector('.mres').className='mres show '+(ok?'ok':'ng');sfx(ok?'good':'bad');if(ok&&mode==='challenge')confetti(120);
   setTimeout(()=>{d.remove();done(v)},1400)};
  const head=`<div class="mhd">${esc(name)}　${mode==='challenge'?'🎯 目押しチャレンジ':'⚔️ '+DUEL_TYPES[type].n}</div>`;
  if(type==='meoshi'){const w=mode==='challenge'?10:6,sp=mode==='challenge'?1.3:1.5;
@@ -1748,6 +1758,10 @@ function miniGame(type,seed,name,mode,done){
   const loop=t=>{if(!run)return;const dt=Math.min(40,t-(last||t));last=t;x+=dir*sp*(1+Math.sin(t/400)*.25)*dt/10;if(x>=100){x=100;dir=-1}if(x<=0){x=0;dir=1}mk.style.left=x+'%';requestAnimationFrame(loop)};requestAnimationFrame(loop);
   const to=setTimeout(()=>{run=false;finish(mode==='challenge'?50:DUEL_FAIL)},10000);
   d.querySelector('.mbtn').onclick=()=>{if(!run)return;run=false;clearTimeout(to);sfx('pop');finish(Math.abs(x-50))};return}
+ if(type==='janken'){
+  d.innerHTML=head+`<div class="sub" style="color:#fff">相手には見えないよ。5秒以内にえらんでね</div><div class="mjk">${JK.map((t,i)=>`<button data-j="${i}"><b>${t.split(' ')[0]}</b>${t.split(' ')[1]}</button>`).join('')}</div><div class="mtm">5</div><div class="mres"></div>`;
+  let n=5;const tm=d.querySelector('.mtm'),iv=setInterval(()=>{n--;tm.textContent=n;if(n<=0){clearInterval(iv);finish(DUEL_FAIL)}},1000);
+  d.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{if(over)return;clearInterval(iv);d.querySelectorAll('[data-j]').forEach(x=>x.classList.toggle('pick',x===b));sfx('pop');finish(+b.dataset.j)});return}
  if(type==='reflex'){const wait=1500+R()*3000;
   d.innerHTML=head+`<div class="mref red">まだ…<br><small>緑になったらタップ！</small></div><div class="mres"></div>`;const box=d.querySelector('.mref');let go=0,tm=null,to=null;
   tm=setTimeout(()=>{go=performance.now();box.className='mref green';box.innerHTML='今だ！';sfx('pyun');to=setTimeout(()=>finish(DUEL_FAIL),4000)},wait);
