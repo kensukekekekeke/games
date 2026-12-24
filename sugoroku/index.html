@@ -746,7 +746,7 @@ const CARDS={
  big:{n:'でかルーレット',e:'🚀',d:'6〜10しか出ない'},
  double:{n:'ダブルルーレット',e:'🎲',d:'2回回して合計だけ進む'},
  exact:{n:'ぴったりカード',e:'🎯',d:'1〜10から好きな数を選んで進む'},
- charm:{n:'おまもり',e:'🧿',d:'持っていると、次のマイナス（はらう・休み・戻る）を1回だけ無効にする'},
+ charm:{n:'おまもり',e:'🧿',d:'マイナス（はらう・休み・戻る）のマスに止まったとき、使うかどうか選べる。使うと1回だけ無効にする'},
  jama:{n:'じゃまカード',e:'😈',d:'だれか1人の次のルーレットを1〜3にする'}};
 const CARD_WHEEL=['small','big','double','charm','small','big','double','charm','jama','exact'];
 const CARD_MAX=3;
@@ -977,6 +977,7 @@ function giveCard(p,node,lines){
 // 賞品としてアイテムを1つ（いっぱいなら+2,000円）
 function prizeCard(p,lines){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];
  if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`🎁 賞品の${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`🎁 賞品：${c.e}${c.n}をゲット！`])}}
+const charmAsk=p=>!p._noCharm&&(p.cards||[]).includes('charm');
 function useCharm(p,lines){const i=(p.cards||[]).indexOf('charm');if(i<0)return false;p.cards.splice(i,1);lines.push(['+','🧿 おまもりが守ってくれた！']);return true}
 function land(s,p,lines,path,depth){
  const q=N[p.pos],P=s.players;
@@ -984,7 +985,7 @@ function land(s,p,lines,path,depth){
   case 'pay':if(p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,0))}else lines.push(['','まだ仕事がない…']);break;
   case 'gain':p.money+=q.v;lines.push(['+','+'+fmt(q.v)]);break;
   case 'treasure':return{kind:'treasure',node:p.pos,segs:TREASURE.map((_,i)=>i)};
-  case 'lose':if(useCharm(p,lines))break;p.money-=q.v;lines.push(['-','-'+fmt(q.v)]);break;
+  case 'lose':if(charmAsk(p))return{kind:'charm',node:p.pos,depth};p.money-=q.v;lines.push(['-','-'+fmt(q.v)]);break;
   case 'chi':case 'tai':case 'sen':applyFx(p,{[q.t]:q.v},lines);break;
   case 'raise':p.salary+=q.v;lines.push(['+',`給料が ${salTxt(p.job,p.salary)} になった`]);break;
   case 'promo':{const sum=p.chi+p.tai+p.sen;if(sum>=6){p.salary+=q.v;lines.push(['+',`能力が高くて昇進！給料 ${salTxt(p.job,p.salary)}`])}else lines.push(['',`昇進ならず…（能力の合計 ${sum}/6）`]);break}
@@ -994,9 +995,9 @@ function land(s,p,lines,path,depth){
   case 'robin':{const r=P.slice().sort((a,b)=>b.money-a.money)[0];let n=0;P.forEach(o=>{if(o!==r){o.money+=q.v;n++}});r.money-=q.v*n;lines.push([r===p?'-':'+',`いちばんお金持ちの${r.name}が、みんなに${fmt(q.v)}ずつ（合計 ${fmt(q.v*n)}）`]);break}
   case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから合計 +${fmt(g)}`]);break}
   case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
-  case 'skip':if(useCharm(p,lines))break;p.skip=1;lines.push(['','次の番はお休み']);break;
+  case 'skip':if(charmAsk(p))return{kind:'charm',node:p.pos,depth};p.skip=1;lines.push(['','次の番はお休み']);break;
   case 'fwd':if(depth===0){walk(p,q.v,path,lines,s);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
-  case 'back':if(depth===0&&useCharm(p,lines))break;if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
+  case 'back':if(depth===0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
   case 'fork':return{kind:'fork',node:p.pos};
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
@@ -1078,6 +1079,8 @@ function resolve(st,ans){
  if(pd.kind==='item'){const k=pd.segs[ans],c=CARDS[k];spin=pd.segs.map(x=>CARDS[x].n.replace('ルーレット','').replace('カード',''));pick=c.n;p.cards=p.cards||[];
   if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}が出たけど、持ち物がいっぱい。代わりに +2,000円`])}else{p.cards.push(k);lines.push(['+',`${c.e}${c.n}を手に入れた！`]);lines.push(['',c.d])}}
  if(pd.kind==='change'){if(ans<0){pick='今の仕事を続ける';lines.push(['',`${p.job}を続ける`])}else{const j=pd.segs[ans],old=p.job,os=p.salary;spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push([j[0]==='ギャンブラー'?'':j[1]>=os?'+':'-',`${old}から${j[0]}に転職！給料 ${salTxt(old,os)} → ${salTxt(j[0],j[1])}`])}}
+ let charmPend=null;
+ if(pd.kind==='charm'){if(ans===1){useCharm(p,lines);pick='おまもりを使う'}else{pick='使わない';p._noCharm=1;const path=[];charmPend=land(s,p,lines,path,pd.depth||0);delete p._noCharm}}
  if(pd.kind==='hell'){const n=pd.segs[ans],v=n*10000;spin=pd.segs.map(x=>'-'+x+'万');pick='-'+n+'万';p.money-=v;lines.push(['-',`👹 地獄のルーレット：${n} × 10,000 = -${fmt(v)}`])}
  if(pd.kind==='loan'){const n=pd.segs[ans],v=n*LOAN_PER;spin=pd.segs.map(String);pick=String(n);p.money-=v;p.loan=(p.loan||0)+v;lines.push(['-',`🎓 奨学金の返済：${n} × ${fmt(LOAN_PER)} = -${fmt(v)}`])}
  if(pd.kind==='job'){const j=pd.segs[ans];spin=pd.segs.map(x=>x[0]);p.job=j[0];p.salary=j[1];pick=j[0];lines.push(['+',`${j[0]}に決定！給料 ${salTxt(j[0],j[1])}`])}
@@ -1095,6 +1098,7 @@ function resolve(st,ans){
  // 分かれ道で選んだ先の最初のマスが「必ず止まるマス」（受験・就職など）なら、そのまま進んで続ける
  if(pd.kind==='fork'){const nx=nextOf(p,p.pos);if(nx!=null&&isStop(N[nx])){p.pos=nx;lines.push(['',`→ そのまま「${N[nx].txt}」へ`]);s.log=[`${p.name}：${N[nx].txt}`].concat(s.log).slice(0,20);
   const pend=land(s,p,lines,[nx],0);settle(s,p,lines);if(pend){pend.pid=p.id;s.pending=pend;return s}endTurn(s,p,lines);return s}}
+ if(charmPend){charmPend.pid=p.id;s.pending=charmPend;return s}
  // それ以外は、同じ番の続きはしない（次の人へ）
  endTurn(s,p,lines);
  return s;
@@ -1587,6 +1591,7 @@ function renderGame(){
  if(!mine){$('act').innerHTML=`<div class="wait"><span>${who(actor)} が${pd?'選んでいます…':'の番です'}${isHost()&&Net.mode==='fb'&&!Net.online[actor.id]?` <button id="btnSkip" style="min-height:40px;margin-left:6px">とばす</button>`:''}</span></div>`;if($('btnSkip'))$('btnSkip').onclick=()=>skip();return}
  if(!pd){$('act').innerHTML=actor.done?`<div class="sub" style="text-align:center;margin-bottom:6px">ゴールした人は自分の番に年金ルーレット（-3千〜+5千）</div><button class="pri big" id="btnRoll">${tag}年金ルーレットを回す</button>`:`<button class="pri big" id="btnRoll">${tag}ルーレットを回す</button>${cardBar(actor,s)}`;$('btnRoll').onclick=()=>{$('btnRoll').disabled=true;roll().catch(()=>$('btnRoll').disabled=false)};bindCards(actor,s);return}
  const q=N[pd.node];let h='';
+ if(pd.kind==='charm'){const what=q.t==='lose'?`${fmt(q.v)}はらう`:q.t==='skip'?'次の番がお休み':`${q.v}マス戻る`;h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">このままだと<b>${what}</b>。🧿 おまもりを使って無効にする？（持っているおまもり ${(actor.cards||[]).filter(c=>c==='charm').length}こ）</p><div class="row" style="margin-top:0"><button class="pri" data-a="1">🧿 使う</button><button data-a="0">使わない</button></div>`}
  if(pd.kind==='fork')h=`<div class="ask">${tag}${esc(q.txt)}！どっちに進む？</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o.n)}</span><small>${esc(o.note)}</small></button>`).join('')}</div>`;
  if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
  if(pd.kind==='item')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">持ち物 ${(actor.cards||[]).length}/${CARD_MAX}${(actor.cards||[]).length>=CARD_MAX?'（いっぱいなら代わりに+2,000円）':''}</p><button class="pri big" data-a="spin">アイテムルーレットを回す！</button>`;
