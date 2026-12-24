@@ -365,6 +365,12 @@ body{padding-bottom:0}
 .mjk button b{font-size:44px;line-height:1}
 .mjk button.pick{background:#ffd23f;transform:scale(1.06)}
 .mtm{font-family:'Dela Gothic One',sans-serif;font-size:32px;color:#ffe066}
+.ordl{display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
+.ordr{display:grid;grid-template-columns:3em 1fr auto;align-items:center;gap:8px;padding:8px 10px;border:2px solid #2a1d14;border-radius:12px;background:#fffdf8;font-weight:800}
+.ordr.spin{background:#fff3c4}.ordr.rk1{background:#ffe066}.ordr.rk2{background:#f1f1f1}.ordr.rk3{background:#f3d1b0}
+.ordrk{font-family:'Dela Gothic One',sans-serif;color:#d8362b}
+.ordv{font-family:'Dela Gothic One',sans-serif;font-size:22px;min-width:2em;text-align:right}
+.ordv.tie{font-size:15px;color:#d8362b}
 </style>
 </head>
 <body>
@@ -945,10 +951,19 @@ function prevOf(p,id){const ps=PREV[id];if(!ps.length)return null;if(ps.length==
 /* =========================================================
    ルール（全員が同じ計算をする）
    ========================================================= */
-function newGame(players,len,opt){
+function newGame0(players,len,opt){
  len=LENS[len]?len:'normal';buildCourse(len);
  return{phase:'play',len,noHaya:!!(opt&&opt.noHaya),hist:[],seq:0,turn:0,ev:null,pending:null,log:[],players:players.map((p,i)=>({id:p.id,name:p.name,color:p.color!=null?p.color:i,pos:0,money:START_MONEY,salary:FIRST_SALARY,job:'学生',edu:false,chi:1,tai:1,sen:1,married:false,kids:0,house:null,skip:0,done:false,rank:0,notes:0,route:{x:0}}))};
 }
+// 最初の順番決め：みんなでルーレット（1〜10）を回して、大きい順。同じ数の人どうしはもう一回
+function newGame(players,len,opt){const s=newGame0(players,len,opt),P=s.players;
+ const L=P.map((p,k)=>({id:p.id,name:p.name,r:[1+rnd(10)],k}));
+ for(let g=0;g<8;g++){const by={};L.forEach(o=>{const key=o.r.join(',');(by[key]=by[key]||[]).push(o)});const tie=Object.values(by).filter(a=>a.length>1);if(!tie.length)break;tie.forEach(a=>a.forEach(o=>o.r.push(1+rnd(10))))}
+ const cmp=(a,b)=>{for(let i=0;i<Math.max(a.r.length,b.r.length);i++){const x=a.r[i]||0,y=b.r[i]||0;if(x!==y)return y-x}return a.k-b.k};
+ const sorted=L.slice().sort(cmp);sorted.forEach((o,i)=>o.rank=i+1);
+ s.players=sorted.map(o=>P.find(p=>p.id===o.id));
+ s.seq=1;s.ev={seq:1,type:'order',pid:s.players[0].id,list:L.map(o=>({id:o.id,name:o.name,r:o.r,rank:o.rank}))};
+ s.log=[`順番決め：${s.players.map(p=>p.name).join(' → ')}`];return s}
 const clone=o=>JSON.parse(JSON.stringify(o));
 const giveAll=(P,to,amt)=>{let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
 function nextOf(p,id){const n=N[id];if(!n.next.length)return null;return n.next.length>1?n.next[(p.route||{})['f'+id]||0]:n.next[0]}
@@ -1653,7 +1668,9 @@ function onRoom(){
  if(R.phase==='lobby'){renderLobby();return}
  const s=R.state;if(!s)return;
  if(buildCourse(s.len||'normal')&&!$('scrGame').hidden){buildBoard();disp={};s.players.forEach(p=>disp[p.id]=p.pos)}
- if($('scrGame').hidden){show('scrGame');buildBoard();shown=s.seq;disp={};s.players.forEach(p=>disp[p.id]=p.pos);renderGame();return}
+ if($('scrGame').hidden){show('scrGame');buildBoard();shown=s.seq;disp={};s.players.forEach(p=>disp[p.id]=p.pos);
+  if(s.ev&&s.ev.type==='order'&&s.seq===1){shown=0;renderGame();play(s);return}
+  renderGame();return}
  if(animating)return;
  if(s.ev&&s.seq===shown+1){play(s);return}
  shown=s.seq;s.players.forEach(p=>disp[p.id]=p.pos);renderGame();
@@ -1922,11 +1939,25 @@ function resync(){
 }
 setInterval(()=>{if(animating&&Date.now()-playStart>20000)resync()},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Net.room&&Net.room.state&&!$('scrGame').hidden){const s=Net.room.state;if(animating||s.seq!==shown)resync()}});
+function orderFx(s,ev,done){
+ $('ov').hidden=false;const eb=$('evBox');eb.className='ev';const L=ev.list;
+ eb.innerHTML=`<h3>🎲 順番決め！</h3><div class="sub" style="text-align:center;margin:-6px 0 10px">ルーレットの数が大きい人から</div><div class="ordl">${L.map(o=>{const p=s.players.find(x=>x.id===o.id);return `<div class="ordr" data-o="${o.id}"><span class="ordrk"></span><span class="ordn">${who(p)}</span><span class="ordv">?</span></div>`}).join('')}</div><div class="result" id="ordRes" style="font-size:26px;margin-top:6px"></div>`;
+ let k=0;const step=()=>{if(k>=L.length){
+   // 順位を出して、上から並べかえる
+   const box=eb.querySelector('.ordl');L.slice().sort((a,b)=>a.rank-b.rank).forEach(o=>{const row=box.querySelector(`[data-o="${o.id}"]`);row.querySelector('.ordrk').textContent=o.rank+'番';row.classList.add('rk'+Math.min(o.rank,4));box.appendChild(row)});
+   sfx('fan');confetti(120,true);$('ordRes').textContent=`${s.players[0].name}からスタート！`;$('ordRes').classList.add('pop');
+   setTimeout(()=>{$('ov').hidden=true;done()},2600);return}
+  const o=L[k],row=eb.querySelector(`[data-o="${o.id}"]`),v=row.querySelector('.ordv');let n=0;row.classList.add('spin');
+  const iv=setInterval(()=>{v.textContent=1+Math.floor(Math.random()*10);sfx('tick');if(++n>=12){clearInterval(iv);row.classList.remove('spin');
+    v.textContent=o.r.length>1?o.r.join(' → '):o.r[0];if(o.r.length>1)v.classList.add('tie');sfx('pop');k++;setTimeout(step,450)}},60)};
+ setTimeout(step,500);
+}
 function play(s){
  animating=true;playStart=Date.now();const tok=++playTok;const ev=s.ev,p=s.players.find(x=>x.id===ev.pid),head=`<div class="who">${who(p)}</div>`;
  const finish=()=>{if(tok!==playTok)return;animating=false;shown=ev.seq;s.players.forEach(x=>disp[x.id]=x.pos);onRoom()};
  try{
  $('act').innerHTML='<div class="wait">…</div>';renderChips();
+ if(ev.type==='order'){orderFx(s,ev,finish);return}
  if(ev.type==='move'){
   s.players.forEach(x=>{if(x.id!==ev.pid)disp[x.id]=x.pos});disp[ev.pid]=ev.from;renderPieces(ev.pid);
   const path=ev.path||[];
