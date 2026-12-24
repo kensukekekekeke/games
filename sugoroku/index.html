@@ -873,6 +873,8 @@ const CHANGE_AT={normal:['city'],long:['city','family']};
 function variantSq(sq,area,len){
  const out=variantSq0(sq,area,len).slice();
  if((CHANGE_AT[len]||[]).includes(area)){const at=Math.round(out.length*0.6);out.splice(at,0,{t:'change',txt:area==='city'?'転職のチャンス':'子育てしながら転職？'})}
+ // とことん：都会の転職マスは、就職してしばらくたってから（都会の終わりのほう）
+ if(len==='xlong'&&area==='city'){const i=out.findIndex(q=>q.t==='change');if(i>=0){const c=out.splice(i,1)[0];out.splice(Math.round(out.length*0.85),0,c)}}
  if(len==='xlong')return out.map(q=>q.t==='change'?Object.assign({},q,{stop:true}):q);
  if(len==='long'&&LOAN_AREA.has(area))return out.map(q=>LOAN_TXT.has(q.txt)?{t:'loan',txt:'奨学金の返済'}:q);
  return out;
@@ -991,7 +993,6 @@ const SPACE_COURSE=[
   {t:'pay',txt:'給料日'},
   {t:'marry',txt:'月で結婚！'},
   {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
-  {t:'change',txt:'転職のチャンス'},
   {t:'alien',txt:'👽 月うさぎ星人'},
   {t:'lose',v:3000,txt:'酸素ボンベの交換'},
   {t:'pay',txt:'給料日'},
@@ -1013,6 +1014,7 @@ const SPACE_COURSE=[
   {t:'skip',txt:'月面車がパンクして1回休み'},
   {t:'grow',v:1,txt:'宇宙のくらしに慣れた'},
   {t:'alien',txt:'👽 地底の宇宙人'},
+  {t:'change',txt:'転職のチャンス'},
   {t:'shoot',v:2000,txt:'🌠 流れ星！みんなに+2,000円'},
   {t:'pay',txt:'給料日'}
  ]},
