@@ -274,6 +274,27 @@ body{padding-bottom:0}
 .frow .fbar{grid-area:b;height:10px;border-radius:99px;background:#f0e6d6;overflow:hidden}
 .frow .fbar span{display:block;height:100%;background:var(--c);border-radius:99px;transition:width .6s cubic-bezier(.2,.8,.3,1)}
 .frow .fp{grid-area:p;font-family:"Dela Gothic One",sans-serif;text-align:right}
+.mega{position:fixed;inset:0;z-index:200;display:grid;place-items:center;overflow:hidden;animation:mIn .25s ease-out;cursor:pointer}
+.mega.win{background:radial-gradient(circle,#ffe066,#ff8c28 60%,#c83c14)}
+.mega.lose{background:radial-gradient(circle,#3c2850,#140a1e)}
+.mega.out{animation:mOut .3s ease-in forwards}
+@keyframes mIn{from{opacity:0}}@keyframes mOut{to{opacity:0;transform:scale(1.15)}}
+.mrays{position:absolute;width:220vmax;height:220vmax;left:50%;top:50%;margin:-110vmax 0 0 -110vmax;background:repeating-conic-gradient(rgba(255,255,255,.35) 0 8deg,transparent 8deg 20deg);animation:mSpin 6s linear infinite}
+.mega.lose .mrays{background:repeating-conic-gradient(rgba(255,60,60,.18) 0 6deg,transparent 6deg 24deg);animation-duration:12s}
+@keyframes mSpin{to{transform:rotate(360deg)}}
+.mbox{position:relative;z-index:2;text-align:center;background:rgba(42,29,20,.18);border-radius:24px;padding:10px 18px;animation:mPop .6s cubic-bezier(.2,1.8,.4,1)}
+@keyframes mPop{0%{transform:scale(.2) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+.mt{font-family:'Dela Gothic One',sans-serif;font-size:clamp(30px,9vw,58px);color:#fff;-webkit-text-stroke:2px #2a1d14;text-shadow:0 5px 0 #2a1d14;animation:mBounce .5s ease-in-out infinite alternate}
+.mega.lose .mt{color:#ff6b6b;-webkit-text-stroke:2px #000;animation:mShake .12s linear infinite}
+.mamt{font-family:'Dela Gothic One',sans-serif;font-size:clamp(48px,16vw,110px);color:#fff23f;-webkit-text-stroke:3px #2a1d14;text-shadow:0 8px 0 #2a1d14,0 0 40px #fff;line-height:1.05;margin-top:6px}
+.mega.lose .mamt{color:#ff3b3b;text-shadow:0 8px 0 #000,0 0 30px #f00}
+.mamt small{font-size:.4em}
+.mega.huge .mamt{animation:mHuge .35s ease-in-out infinite alternate}
+@keyframes mBounce{to{transform:translateY(-8px) scale(1.04)}}
+@keyframes mShake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes mHuge{to{transform:scale(1.08);filter:hue-rotate(40deg)}}
+.mrain{position:absolute;z-index:1;top:-60px;opacity:.9;animation:mFall 1.8s linear infinite}
+@keyframes mFall{to{transform:translateY(115vh) rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -881,6 +902,15 @@ function jobSegs(p){
  for(let k=0;segs.length<n;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
  return segs.sort(()=>Math.random()-.5);
 }
+// 転職ルーレット：半分は安い仕事（フリーター・ギャンブラー・鳶職）、半分はなれる中でいちばん高い仕事。今の仕事は入らない
+function changeSegs(p){
+ const can=j=>!j.gamble&&j.n!=='フリーター'&&(!j.edu||p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v);
+ const low=[['フリーター',1500],['ギャンブラー',GAMBLER_BASE],['鳶職',2800]].filter(x=>x[0]!==p.job);
+ const high=JOBS.filter(j=>can(j)&&j.n!==p.job&&j.n!=='鳶職').sort((a,b)=>b.s-a.s).slice(0,2).map(j=>[j.n,j.s]);
+ if(!high.length)high.push(['会社員',3000]);
+ const segs=[];for(let k=0;k<4;k++)segs.push(low[k%low.length]);for(let k=0;k<4;k++)segs.push(high[k%high.length]);
+ return segs.sort(()=>Math.random()-.5);
+}
 function walk(p,steps,path,lines,s){
  let pos=p.pos;
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
@@ -929,7 +959,7 @@ function land(s,p,lines,path,depth){
   case 'fest':if(s.festDone&&!lines.some(l=>/大運動会が始まった/.test(l[1])))lines.push(['','大運動会はもう終わっている']);break;
   case 'warp':{if(q.to==null)break;p.pos=q.to;p.route=p.route||{};p.route['f'+N[q.to].lane.fork]=2;path.push(q.to);p.money+=10000;lines.push(['+','✨ ぴったり止まった！ひみつの島へワープ！ +10,000円']);lines.push(['','海・山のかわりに、お宝とお金だらけの島を通る']);break}
   case 'loan':if(!p.edu){lines.push(['','🎓 大卒じゃないので関係なし！']);break}return{kind:'loan',node:p.pos,segs:[1,2,3,4,5,6,7,8,9,10]};
-  case 'change':return{kind:'change',node:p.pos,segs:jobSegs(p)};
+  case 'change':return{kind:'change',node:p.pos,segs:changeSegs(p)};
   case 'fish':return{kind:'fish',node:p.pos,segs:FISH.map((_,i)=>i)};
   case 'dig':return{kind:'dig',node:p.pos,segs:DIG.map((_,i)=>i)};
   case 'race':return{kind:'race',node:p.pos,segs:raceSegs(P,q.stat)};
@@ -953,7 +983,7 @@ function settle(s,actor,lines){
 }
 // opt: {card:'small'|'big'|'double'|'exact', r2:2回目, n:ぴったりの数}
 function doTurn(st,roll,opt){
- const s=clone(st),p=s.players[s.turn],lines=[],path=[],from=p.pos;opt=opt||{};
+ const s=clone(st),p=s.players[s.turn],lines=[],path=[],from=p.pos,m0=p.money;opt=opt||{};
  let wl=null,wi=null,rolls=null;
  if(!p.done){
   if(p.jama){roll=((roll-1)%3)+1;p.jama=false;wl=[1,2,3];wi=roll-1;lines.push(['-','😈 じゃまされて1〜3しか出ない…'])}
@@ -969,14 +999,14 @@ function doTurn(st,roll,opt){
  walk(p,roll,path,lines,s);
  const pend=land(s,p,lines,path,0);
  settle(s,p,lines);
- s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(s._festNow){s.ev.fest=s._festNow;delete s._festNow}if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;
+ s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(s._festNow){s.ev.fest=s._festNow;delete s._festNow}if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;s.ev.amt=p.money-m0;
  s.log=[`${p.name}：${roll} → ${N[p.pos].txt}`].concat(s.log||[]).slice(0,20);
  if(pend){pend.pid=p.id;s.pending=pend}else endTurn(s,p,s.ev.lines);
  return s;
 }
 // ans：えらんだ番号（ルーレットなら止まった場所）
 function resolve(st,ans){
- const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[];let title=q.txt,pick='',spin=null;
+ const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[],m0=p.money;let title=q.txt,pick='',spin=null;
  if(pd.kind==='fork'){const o=q.opts[ans];p.route=p.route||{};p.route['f'+pd.node]=ans;pick=o.n;applyFx(p,o.fx,lines)}
  if(pd.kind==='grow'){const o=growOpts(q.v)[ans];pick=o[0];applyFx(p,o[1],lines)}
  if(pd.kind==='try'&&q.t==='exam'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'合格':'不合格');pick=ok?'合格':'不合格';
@@ -1008,7 +1038,7 @@ function resolve(st,ans){
   else if(v==='item'){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`${c.e}${c.n}をゲット！`])}}
   else{p.money+=v;lines.push(['+',`+${fmt(v)}もらった！`])}}
  else if(pd.kind==='big'){const v=pd.segs[ans];spin=pd.segs.map(x=>x===0?'はずれ':(x>0?'+':'-')+(Math.abs(x)>=10000?Math.abs(x)/10000+'万':Math.abs(x)/1000+'千'));p.money+=v;pick=(v>0?'+':'')+fmt(v);lines.push([v>0?'+':v<0?'-':'',v>0?`+${fmt(v)}もらった！`:v<0?`${fmt(v)}…`:'なにも起きなかった'])}
- s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines};if(pd.kind==='race')s.ev.cols=pd.segs.map(id=>COLORS[s.players.find(x=>x.id===id).color]);
+ s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines,amt:p.money-m0};if(pd.kind==='race')s.ev.cols=pd.segs.map(id=>COLORS[s.players.find(x=>x.id===id).color]);
  s.log=[`${p.name}：${title} → ${pick}`].concat(s.log||[]).slice(0,20);
  settle(s,p,lines);
  s.pending=null;
@@ -1148,6 +1178,22 @@ const sfx=k=>{try{SFX[k]&&SFX[k]()}catch(e){}};
 function setSndBtn(){const b=$('btnSnd');if(b)b.textContent=sndOn?'音ON':'音OFF'}
 document.addEventListener('pointerdown',()=>ac(),{once:true});
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 大金が動いたときのド派手演出（+1.5万以上 / -1.5万以下）
+const MEGA=15000;
+function megaFx(amt,cb){
+ const win=amt>0,huge=Math.abs(amt)>=50000,big=Math.abs(amt)>=30000;
+ const d=document.createElement('div');d.className='mega '+(win?'win':'lose')+(huge?' huge':'');
+ const title=win?(huge?'超・超・大当たり！！！':big?'超大当たり！！':'大当たり！'):(huge?'人生最大のピンチ…！！':big?'大ピンチ…！！':'うわぁ…！');
+ d.innerHTML=`<div class="mrays"></div><div class="mbox"><div class="mt">${title}</div><div class="mamt">${win?'+':'-'}${fmt(Math.abs(amt)).replace('円','')}<small>円</small></div></div>`+
+  Array.from({length:win?(huge?28:18):14},(_,i)=>`<span class="mrain" style="left:${(i*37)%100}%;animation-delay:${(i%7)*.12}s;font-size:${22+(i%3)*10}px">${win?(i%3?'💰':'🪙'):(i%2?'💸':'😱')}</span>`).join('');
+ document.body.appendChild(d);
+ if(win){sfx('fan');setTimeout(()=>sfx('good'),700);if(big)setTimeout(()=>sfx('fan'),1200);confetti(huge?400:260,true);setTimeout(()=>confetti(huge?300:160,true),600);if(huge)setTimeout(()=>confetti(300,true),1200)}
+ else{sfx('bad');setTimeout(()=>sfx('bad'),450);shakeScreen();setTimeout(shakeScreen,500)}
+ flash();
+ let gone=false;const end=()=>{if(gone)return;gone=true;d.classList.add('out');setTimeout(()=>{d.remove();cb&&cb()},300)};
+ d.onclick=end;setTimeout(end,huge?3200:2400);
+}
+const megaThen=(ev,cb)=>()=>{if(!reduce&&Math.abs(ev.amt||0)>=MEGA)megaFx(ev.amt,cb);else cb()};
 // 紙ふぶき
 const FXC={parts:[],run:false};
 function confetti(n=120,big=false){
@@ -1505,7 +1551,7 @@ function descOf(q){
   case 'fest':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>だれかが<b>最初に通るか止まったとき</b>に、全員参加で1回だけ開かれる。</p><p><b>知力・体力・センスを全部たした数</b>が大きい人ほど、上位に入りやすい（合計を2乗した大きさでルーレットの広さが決まる）。</p><p>賞金（'+n+'人）：'+festPrize(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'</p>'+(s&&s.festDone?'<p class="sub">もう開催された</p>':'')}
   case 'warp':return '<p>ここに<b>ぴったり止まった人だけ</b>、+10,000円もらってひみつの島へワープできる。島は海・山ルートのかわりに通る道で、お宝とお金がもらえるマスだらけで、通るだけでも金貨（+3,000円）が拾える。島を出ると老後エリアに合流する。</p><p>通りすぎた人は何も起きない。</p>';
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
-  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。回すと今の能力で仕事が決まり直す（下がることもある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
+  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。転職ルーレットは<b>安い仕事か、高い仕事かの大ばくち</b>：半分はフリーター・ギャンブラー・鳶職、半分はいまなれる中でいちばん高い仕事。今と同じ仕事は出ない（大卒でもフリーターになることがある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
@@ -1581,10 +1627,10 @@ function play(s){
    else if(ev.wl&&ev.wl.length===1)card(head,`🎯 ぴったり ${ev.roll}！`,[],cb);
    else spinWheel(ev.wl||[1,2,3,4,5,6,7,8,9,10],ev.wi!=null?ev.wi:ev.roll-1,head+'<div class="sub">ルーレット</div>',cb)};
   go(()=>{$('ov').hidden=true;let j=0;
-   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish);setTimeout(()=>ev.fest?festIntro(s,ev.fest,()=>festWheel(s,ev.fest,showCard)):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
+   const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=megaThen(ev,()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish));setTimeout(()=>ev.fest?festIntro(s,ev.fest,()=>festWheel(s,ev.fest,showCard)):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
-  spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,()=>card(head,ev.title,ev.lines,finish),ev.cols);
- }else card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish);
+  spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,megaThen(ev,()=>card(head,ev.title,ev.lines,finish)),ev.cols);
+ }else megaThen(ev,()=>card(head,ev.kind==='quiz'||ev.kind==='judge'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish))();
  if(ev.type!=='move'){s.players.forEach(x=>disp[x.id]=x.pos);renderPieces()}
  }catch(e){console.error(e);resync()}
 }
