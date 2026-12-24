@@ -914,6 +914,7 @@ const GAMBLE=[-20000,-15000,-10000,-5000,0,5000,10000,15000,20000],GAMBLER_BASE=
 function payOf(p){return p.job==='ギャンブラー'?GAMBLE[rnd(GAMBLE.length)]+Math.max(0,p.salary-GAMBLER_BASE):p.salary}
 const salTxt=(job,v)=>job==='ギャンブラー'?(v>GAMBLER_BASE?`-2万〜+2万（昇給 +${fmt(v-GAMBLER_BASE)}）`:'-2万〜+2万'):fmt(v);
 function payLine(p,v,pass){const g=p.job==='ギャンブラー';return[v>0?'+':v<0?'-':'',`${g?'🎰 ギャンブラーの':''}給料日${pass?'を通過':'！'} ${v>=0?'+':''}${fmt(v)}${g?(v>=20000?' 大当たり！！':v>=15000?' 当たり！':v<=-15000?' 大負け…':v<0?' 負け…':''):''}`]}
+let EDU_KAISHA=1;
 function jobSegs(p){
  // 大卒：フリーターなし。ギャンブラーは知力がほとんど上がっていない人だけ（6マス）
  // 就職コース：フリーター・ギャンブラー・会社員・鳶職の安い仕事4マス＋なれる仕事4マス（8マス）
@@ -921,7 +922,7 @@ function jobSegs(p){
  const can=j=>j.n!=='フリーター'&&!j.gamble&&(!j.edu||p.edu)&&(!j.hs||!p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v);
  const mine=JOBS.filter(j=>can(j)&&(p.edu?j.edu:j.hs)&&!CHEAP.includes(j.n)).sort((a,b)=>b.s-a.s),rest=JOBS.filter(j=>can(j)&&!(p.edu?j.edu:j.hs)&&!CHEAP.includes(j.n)).sort((a,b)=>b.s-a.s);
  const segs=[];let ok,n;
- if(p.edu){if(p.chi<=1)segs.push(['ギャンブラー',GAMBLER_BASE]);ok=mine.slice(0,4).concat(rest).slice(0,5);n=6}
+ if(p.edu){segs.push(...Array(EDU_KAISHA).fill(['会社員',3000]));if(p.chi<=1)segs.push(['ギャンブラー',GAMBLER_BASE]);ok=mine.slice(0,4).concat(rest).slice(0,5);n=6}
  else{segs.push(['フリーター',1500],['ギャンブラー',GAMBLER_BASE],['会社員',3000],['鳶職',2800]);ok=mine.slice(0,3).concat(rest).slice(0,4);n=8}
  if(!ok.length)ok=[{n:'会社員',s:3000}];
  for(let k=0;segs.length<n;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
@@ -1576,7 +1577,7 @@ function descOf(q){
   case 'skip':return '<p>次の自分の番がお休みになる。</p>';
   case 'fwd':return `<p>さらに${v}マス進む（とちゅうに止まるマスがあればそこで止まる）。</p>`;
   case 'loan':return '<p>ながめコースだけにあるマス。<b>大卒の人</b>が止まると、ルーレットで出た数×2,000円の奨学金を返す（2,000〜20,000円）。大卒じゃない人は何も起きない。</p>';
-  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><p>大卒の人はフリーターにならない。ギャンブラーになるのは、大卒なら知力が1以下の人だけ。就職コースの人は、フリーター・ギャンブラー・会社員・鳶職がルーレットの半分をしめる。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}${j.gamble?'・<b>給料日ごとに -20,000〜+20,000円のどれか（5,000円きざみ・平均0円）</b>':''}</li>`).join('')+'</ul>';
+  case 'job':return '<p>職業ルーレットで仕事が決まる。知力・体力・センスが高いほど、給料のいい仕事がルーレットに入る。</p>'+'<p>大学受験に合格した人は大卒だけの仕事、就職コースの人は就職コースだけの仕事がルーレットに入る。</p><p>大卒の人は最初の職業ルーレットではフリーターにならない（会社員は1マス入る）。ギャンブラーになるのは、大卒なら知力が1以下の人だけ。就職コースの人は、フリーター・ギャンブラー・会社員・鳶職がルーレットの半分をしめる。</p><ul>'+JOBS.map(j=>`<li>${j.n}（${fmt(j.s)}）${j.need?'：'+Object.entries(j.need).map(([k,x])=>({chi:'知力',tai:'体力',sen:'センス'}[k])+x).join('・')+'以上':''}${j.edu?'・<b>大卒だけ</b>':''}${j.hs?'・<b>就職コースだけ</b>':''}${j.gamble?'・<b>給料日ごとに -20,000〜+20,000円のどれか（5,000円きざみ・平均0円）</b>':''}</li>`).join('')+'</ul>';
   case 'raise':return `<p>給料が${fmt(v)}上がる。</p>`;
   case 'promo':return `<p>知力・体力・センスの合計が6以上なら、給料が${fmt(v)}上がる。</p>`;
   case 'marry':return '<p>かならず止まって結婚する。ご祝儀ルーレット（1〜10）を回して、出た数×1,000円を、ほかの全員から1人ずつもらえる。</p>';
