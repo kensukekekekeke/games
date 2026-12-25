@@ -1052,6 +1052,7 @@ const SLOT=[['💀💀💀',-20000],['はずれ',0],['はずれ',0],['🍒🍒�
 
 // 宇宙モードかどうか（コースの種類で切りかえる）
 const isSpace=()=>CUR_LEN==='space';
+const HS_PAY={short:0,normal:1,long:1,xlong:3};
 const jobsOf=()=>isSpace()?SPACE_JOBS:JOBS;
 const housesOf=()=>isSpace()?SPACE_HOUSES:HOUSES;
 // 安い仕事の名前（ふつう／宇宙）
@@ -1068,7 +1069,9 @@ const BHOLE=[['すいこまれた',-15],['すいこまれた',-20],['すいこ�
 let N=[],ZONE=[],GOAL=0,MH=0,PREV=[],CUR_LEN=null;
 function buildCourse(len){
  if(CUR_LEN===len)return false;CUR_LEN=len;N=[];ZONE=[];
- const V=(sq,a)=>{if(len==='space')return addItems(sq.map(q=>Object.assign({},q)),a==='launch'?'school':a);const out=addItems(variantSq(sq,a,len),a);if(a==='family')out.splice(Math.max(1,out.length-2),0,{t:'warp',txt:'ひみつの島へのワープ'});return out};
+ const V=(sq,a)=>{if(len==='space')return addItems(sq.map(q=>Object.assign({},q)),a==='launch'?'school':a);const out=addItems(variantSq(sq,a,len),a);
+  // 就職組の給料日をコースの長さに合わせて追加（大卒との差をうめる）
+  if(a==='office'){const n=HS_PAY[len]||0;for(let k=0;k<n;k++)out.splice(Math.round(out.length*(k+1)/(n+1)),0,{t:'pay',txt:'給料日'})}if(a==='family')out.splice(Math.max(1,out.length-2),0,{t:'warp',txt:'ひみつの島へのワープ'});return out};
  const C=(len==='space'?SPACE_COURSE:COURSE).map(seg=>seg.sq?Object.assign({},seg,{sq:V(seg.sq,seg.area)}):Object.assign({},seg,{a:Object.assign({},seg.a,{sq:V(seg.a.sq,seg.a.area)}),b:Object.assign({},seg.b,{sq:V(seg.b.sq,seg.b.area)})}));
  let y=58,prevEnd=[];
  const link=(ids,to)=>ids.forEach(i=>N[i].next.push(to));
