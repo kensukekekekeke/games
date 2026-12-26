@@ -825,7 +825,9 @@ const STOPS=new Set(['job','marry','house','goal','fork','exam']);
 const isStop=q=>STOPS.has(q.t)||!!q.stop;
 const ASK=new Set(['hell','loan','marry','fish','dig','change','treasure','choice','house','job','lucky','big','fork','grow','try','exam','quiz','haya']);
 // みんなの能力の割合でルーレットを分ける（12マス、1人最低1マス）
-function raceSegs(P,stat){const tot=P.reduce((a,p)=>a+Math.max(1,p[stat]),0);const sh=P.map(p=>{const x=Math.max(1,p[stat])/tot*12;return{id:p.id,k:Math.floor(x),r:x%1}});let left=12-sh.reduce((a,b)=>a+b.k,0);sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});sh.forEach(o=>{if(o.k<1){const big=sh.reduce((a,b)=>b.k>a.k?b:a);big.k--;o.k=1}});const out=[];sh.forEach(o=>{for(let i=0;i<o.k;i++)out.push(o.id)});return out}
+// 人数が多いとき1人1マスの最低保証で差が消えないよう、マスの数を人数×5まで増やす
+const raceN=P=>Math.max(12,P.length*5);
+function raceSegs(P,stat){const SN=raceN(P),tot=P.reduce((a,p)=>a+Math.max(1,p[stat]),0);const sh=P.map(p=>{const x=Math.max(1,p[stat])/tot*SN;return{id:p.id,k:Math.floor(x),r:x%1}});let left=SN-sh.reduce((a,b)=>a+b.k,0);sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});sh.forEach(o=>{if(o.k<1){const big=sh.reduce((a,b)=>b.k>a.k?b:a);big.k--;o.k=1}});const out=[];sh.forEach(o=>{for(let i=0;i<o.k;i++)out.push(o.id)});return out}
 const STAT_N={chi:'知力',tai:'体力',sen:'センス',all:'総合'};
 const statOf=(p,k)=>k==='all'?Math.round((p.chi+p.tai+p.sen)/3):p[k];
 const okCount=v=>Math.min(9,3+Math.round(v*1.5));
@@ -1126,7 +1128,9 @@ function newGame(players,len,opt){const s=newGame0(players,len,opt),P=s.players;
  s.seq=1;s.ev={seq:1,type:'order',pid:s.players[0].id,list:L};
  s.log=[`順番決め：${s.players.map(p=>p.name).join(' → ')}`];return s}
 const clone=o=>JSON.parse(JSON.stringify(o));
-const giveAll=(P,to,amt)=>{let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
+// 人数が多いと「みんなから／みんなに」の合計がふくらみすぎるので、6人以上は1人あたりを減らす（合計は5人分くらい）
+const perAmt=(v,n)=>n<=5?v:Math.max(500,Math.round(v*4/(n-1)/500)*500);
+const giveAll=(P,to,amt)=>{amt=perAmt(amt,P.length);let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
 function nextOf(p,id){const n=N[id];if(!n.next.length)return null;return n.next.length>1?n.next[(p.route||{})['f'+id]||0]:n.next[0]}
 function applyFx(p,fx,lines){
  if(!fx)return;
@@ -1200,9 +1204,9 @@ function land(s,p,lines,path,depth){
   case 'marry':if(!p.married){p.married=true;lines.push(['+','結婚おめでとう！']);return{kind:'marry',node:p.pos,segs:[1,2,3,4,5,6,7,8,9,10]}}else lines.push(['','もう結婚している']);break;
   case 'kid':{p.kids++;const g=giveAll(P,p,1000);lines.push(['+',`子ども${p.kids}人目！お祝い +${fmt(g)}`]);break}
   case 'perkid':if(p.kids){const c=q.v*p.kids;p.money-=c;lines.push(['-',`${p.kids}人分 -${fmt(c)}`])}else lines.push(['','子どもがいないのでセーフ']);break;
-  case 'robin':{const r=P.slice().sort((a,b)=>b.money-a.money)[0];let n=0;P.forEach(o=>{if(o!==r){o.money+=q.v;n++}});r.money-=q.v*n;lines.push([r===p?'-':'+',`いちばんお金持ちの${r.name}が、みんなに${fmt(q.v)}ずつ（合計 ${fmt(q.v*n)}）`]);break}
-  case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから合計 +${fmt(g)}`]);break}
-  case 'allminus':{let n=0;P.forEach(o=>{if(o!==p){o.money+=q.v;n++}});p.money-=q.v*n;lines.push(['-',`合計 -${fmt(q.v*n)}`]);break}
+  case 'robin':{const r=P.slice().sort((a,b)=>b.money-a.money)[0],v=perAmt(q.v,P.length);let n=0;P.forEach(o=>{if(o!==r){o.money+=v;n++}});r.money-=v*n;lines.push([r===p?'-':'+',`いちばんお金持ちの${r.name}が、みんなに${fmt(v)}ずつ（合計 ${fmt(v*n)}）`]);break}
+  case 'allplus':{const g=giveAll(P,p,q.v);lines.push(['+',`みんなから${fmt(perAmt(q.v,P.length))}ずつ、合計 +${fmt(g)}`]);break}
+  case 'allminus':{const v=perAmt(q.v,P.length);let n=0;P.forEach(o=>{if(o!==p){o.money+=v;n++}});p.money-=v*n;lines.push(['-',`${fmt(v)}ずつ、合計 -${fmt(v*n)}`]);break}
   case 'skip':if(charmAsk(p))return{kind:'charm',node:p.pos,depth};p.skip=1;lines.push(['','次の番はお休み']);break;
   case 'fwd':if(depth===0){walk(p,q.v,path,lines,s);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
   case 'back':if(depth===0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
@@ -1296,7 +1300,7 @@ function resolve(st,ans){
  }else if(pd.kind==='try'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'成功':'失敗');pick=ok?'成功':'失敗';lines.push([ok?'+':'-',ok?'成功！':'失敗…']);applyFx(p,ok?q.ok:q.ng,lines);if(!ok&&!Object.keys(q.ng||{}).length)lines.push(['','ざんねん'])}
  if(pd.kind==='race'){const w=s.players.find(x=>x.id===pd.segs[ans]);spin=pd.segs.map(id=>s.players.find(x=>x.id===id).name);pick=w.name;w.money+=q.v;w.wins=(w.wins||0)+1;lines.push(['+',`${w.name}が優勝！ +${fmt(q.v)}`]);if(w!==p)lines.push(['',`止まった${p.name}は応援だけ…`])}
  if(pd.kind==='treasure'){const T=TREASURE[ans],v=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v}]);spin=TREASURE.map(t=>t[2]);pick=T[0];lines.push(['+',`「${T[0]}」を手に入れた！`]);lines.push(['','値段はゴールしたあとのお楽しみ'])}
- if(pd.kind==='marry'){const n=pd.segs[ans],v=n*1000;spin=pd.segs.map(x=>x);pick=String(n);const g=giveAll(s.players,p,v);lines.push(['+',`💍 ご祝儀ルーレット：${n}！ みんなから${fmt(v)}ずつ（合計 +${fmt(g)}）`])}
+ if(pd.kind==='marry'){const n=pd.segs[ans],v=n*1000;spin=pd.segs.map(x=>x);pick=String(n);const g=giveAll(s.players,p,v);lines.push(['+',`💍 ご祝儀ルーレット：${n}！ みんなから${fmt(perAmt(v,s.players.length))}ずつ（合計 +${fmt(g)}）`])}
  if(pd.kind==='fish'){const f=FISH[ans];spin=FISH.map(x=>x[0]);pick=f[0];p.money+=f[1];lines.push([f[1]?'+':'',f[1]?`🎣 ${f[0]}が釣れた！ +${fmt(f[1])}`:'🎣 長ぐつが釣れた…']);}
  if(pd.kind==='dig'){const d=DIG[ans];spin=DIG.map(x=>x[0]);pick=d[0];
   if(d[1]==='treasure'){const T=TREASURE[rnd(TREASURE.length)],tv=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v:tv}]);lines.push(['+',`⛏ お宝「${T[0]}」を掘り当てた！（値段はゴール後）`])}
@@ -1887,7 +1891,7 @@ function festIntro(s,f,done){
 }
 // 大運動会：1位になりやすさ（％）をルーレットで見せて、1位を決める
 function festWheel(s,f,done){
- const ps=f.ids.map(id=>s.players.find(p=>p.id===id)),n=20;
+ const ps=f.ids.map(id=>s.players.find(p=>p.id===id)),n=Math.max(20,ps.length*5);
  const sh=f.pct.map((v,i)=>({i,k:Math.max(1,Math.floor(v*n/100)),r:(v*n/100)%1}));let left=n-sh.reduce((a,b)=>a+b.k,0);
  sh.slice().sort((a,b)=>b.r-a.r).forEach(o=>{if(left>0){o.k++;left--}});while(left<0){const b=sh.reduce((a,c)=>c.k>a.k?c:a);b.k--;left++}
  const segs=[];sh.forEach(o=>{for(let k=0;k<o.k;k++)segs.push(o.i)});
@@ -2083,7 +2087,7 @@ function renderGame(){
  if(pd.kind==='fish')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">マグロなら+1.5万！長ぐつなら0円</p><button class="pri big" data-a="spin">🎣 釣りざおを投げる！</button>`;
  if(pd.kind==='dig')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">大金脈なら+4万！石ころなら0円</p><button class="pri big" data-a="spin">⛏ ツルハシをふるう！</button>`;
  if(pd.kind==='treasure')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">10種類のお宝からルーレットで1つ。値段はゴール後にわかる</p><button class="pri big" data-a="spin">お宝ルーレットを回す！</button>`;
- if(pd.kind==='race'){const k=q.stat,cnt={};pd.segs.forEach(id=>cnt[id]=(cnt[id]||0)+1);h=`<div class="ask">${tag}${esc(q.txt)}<br><span class="sub">${STAT_N[k]}が高い人ほどルーレットが広い。優勝した人に +${fmt(q.v)}</span></div><div class="sub" style="text-align:center;margin:-4px 0 8px">${s.players.map(p=>`${who(p)} ${STAT_N[k]}${p[k]}（${Math.round((cnt[p.id]||0)/12*100)}%）`).join('　')}</div><button class="pri big" data-a="spin">${STAT_N[k]}ルーレットを回す！</button>`}
+ if(pd.kind==='race'){const k=q.stat,cnt={};pd.segs.forEach(id=>cnt[id]=(cnt[id]||0)+1);h=`<div class="ask">${tag}${esc(q.txt)}<br><span class="sub">${STAT_N[k]}が高い人ほどルーレットが広い。優勝した人に +${fmt(q.v)}</span></div><div class="sub" style="text-align:center;margin:-4px 0 8px">${(()=>{const L=s.players.slice().sort((x,y)=>(cnt[y.id]||0)-(cnt[x.id]||0)),f=p=>`${who(p)} ${STAT_N[k]}${p[k]}（${Math.round((cnt[p.id]||0)/pd.segs.length*100)}%）`;return L.length>6?L.slice(0,4).map(f).join('　')+`　ほか${L.length-4}人`:L.map(f).join('　')})()}</div><button class="pri big" data-a="spin">${STAT_N[k]}ルーレットを回す！</button>`}
  if(pd.kind==='quiz'){const Q=QUIZ[pd.qi];h=`<div class="ask">${tag}${esc(q.txt)}！<br><span style="font-size:19px">${esc(Q[0])}</span></div><div class="opts" style="grid-template-columns:1fr 1fr">${pd.ord.map(i=>`<button data-a="${i}" style="justify-content:center">${esc(Q[i])}</button>`).join('')}</div>`}
  if(pd.kind==='try'){const v=statOf(actor,q.stat),k=rateOf(actor,q),ex=q.t==='exam';h=`<div class="ask">${tag}${esc(q.txt)}（${ex?'知力で合格率が決まる':STAT_N[q.stat]+'勝負'}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${ex?'合格率':STAT_N[q.stat]+' '+v+' → 成功率'} ${k*10}%　${ex?`${(actor.ronin?actor.ronin+'浪中・':'')}合格で大卒／不合格だと浪人して次の番にもう一度`:`成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}`}</p><button class="pri big" data-a="spin">${ex?'合否ルーレットを回す！':'勝負ルーレットを回す！'}</button>`}
  if(pd.kind==='choice')h=`<div class="ask">${tag}${esc(q.txt)}</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>${fxText(o[1])}</small></button>`).join('')}</div>`;
@@ -2147,7 +2151,7 @@ function descOf(q){
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
   case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。転職ルーレットは<b>安い仕事か、高い仕事かの大ばくち</b>：半分はフリーター・ギャンブラー・鳶職、半分はいまなれる中でいちばん高い仕事。今と同じ仕事は出ない（大卒でもフリーターになることがある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
-  case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/12*100)+'%').join('、')+'</p>'}
+  case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/sg.length*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
   case 'quiz':return `<p>4択クイズに答える。正解すると ${fxText(q.ok)}。</p>`;
   case 'haya':if(window.__noHaya)return '<p>🎯 目押しチャレンジ。左右に動く印を、まん中の金色のところで止めたら成功（賞品がもらえる）。</p>';
@@ -2172,8 +2176,8 @@ function wheelSVG(labels,cols){
  const n=labels.length,R=140,a=2*Math.PI/n;let o='';
  labels.forEach((t,i)=>{const a0=-Math.PI/2+i*a,a1=a0+a,x0=150+R*Math.cos(a0),y0=150+R*Math.sin(a0),x1=150+R*Math.cos(a1),y1=150+R*Math.sin(a1),am=a0+a/2,deg=am*180/Math.PI+90;
   const fs=String(t).length>5?12:String(t).length>3?15:22;
-  o+=`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${cols?cols[i]:t==='成功'||t==='合格'?'#5cd18a':t==='失敗'||t==='不合格'?'#cfc8c1':WCOL[i%WCOL.length]}" stroke="#2a1d14" stroke-width="2.5"/>
-  ${cols&&labels[i-1]===t?'':(()=>{let e=i;while(cols&&e+1<n&&labels[e+1]===t)e++;const mm=cols?-Math.PI/2+(i+e+1)/2*a:am,dd=mm*180/Math.PI+90,ff=cols?(String(t).length>4?14:18):fs;return `<text transform="translate(${(150+R*.64*Math.cos(mm)).toFixed(1)} ${(150+R*.64*Math.sin(mm)).toFixed(1)}) rotate(${dd.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${ff}" font-weight="800" fill="${cols?'#fff':'#2a1d14'}" stroke="${cols?'#2a1d14':'none'}" stroke-width="${cols?3:0}" paint-order="stroke" font-family="M PLUS Rounded 1c">${esc(t)}</text>`})()}`});
+  o+=`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z" fill="${cols?cols[i]:t==='成功'||t==='合格'?'#5cd18a':t==='失敗'||t==='不合格'?'#cfc8c1':WCOL[i%WCOL.length]}" stroke="${cols?cols[i]:'#2a1d14'}" stroke-width="${cols?1:2.5}"/>${cols&&labels[(i-1+n)%n]!==t?`<path d="M150 150 L${x0.toFixed(1)} ${y0.toFixed(1)}" stroke="#2a1d14" stroke-width="2.5"/>`:''}
+  ${cols&&labels[i-1]===t?'':(()=>{let e=i;while(cols&&e+1<n&&labels[e+1]===t)e++;const mm=cols?-Math.PI/2+(i+e+1)/2*a:am,dd=mm*180/Math.PI+90,ff=cols?Math.max(8,Math.min(String(t).length>4?14:18,Math.floor(R*.64*(e-i+1)*a*1.6/Math.max(1,String(t).length)),Math.floor(R*.64*(e-i+1)*a*.95))):fs;return `<text transform="translate(${(150+R*.64*Math.cos(mm)).toFixed(1)} ${(150+R*.64*Math.sin(mm)).toFixed(1)}) rotate(${dd.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="${ff}" font-weight="800" fill="${cols?'#fff':'#2a1d14'}" stroke="${cols?'#2a1d14':'none'}" stroke-width="${cols?3:0}" paint-order="stroke" font-family="M PLUS Rounded 1c">${esc(t)}</text>`})()}`});
  {let tx='';o=o.replace(/<text[\s\S]*?<\/text>/g,m=>{tx+=m;return ''})+tx}
  return `<div class="wheel"><svg viewBox="0 0 300 300"><circle cx="150" cy="154" r="146" fill="#2a1d1455"/><g class="spin" id="wsp">${o}</g><circle cx="150" cy="150" r="143" fill="none" stroke="#2a1d14" stroke-width="5"/>${Array.from({length:20},(_,i)=>{const a=i/20*Math.PI*2;return `<circle class="bulb b${i%2+1}" cx="${(150+143*Math.cos(a)).toFixed(1)}" cy="${(150+143*Math.sin(a)).toFixed(1)}" r="5"/>`}).join('')}<circle cx="150" cy="150" r="22" fill="#ffd23f" stroke="#2a1d14" stroke-width="4"/>${star(150,150,1.1)}</svg><div class="ptr"></div></div>`;
 }
@@ -2186,7 +2190,7 @@ function spinWheel(labels,idx,head,done,cols){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.style.transition='transform 3s cubic-bezier(.12,.6,.15,1)';el.style.transform=`rotate(${target}deg)`}));
  let lastSeg=-1,run=true;const seg=360/n;
  const tk=()=>{if(!run)return;const m=getComputedStyle(el).transform;if(m&&m!=='none'){const v=m.match(/matrix\(([^)]+)\)/);if(v){const p=v[1].split(',').map(Number);let a=Math.atan2(p[1],p[0])*180/Math.PI;a=(a+360)%360;const sg=Math.floor(a/seg);if(sg!==lastSeg){if(lastSeg>=0)sfx('tick');lastSeg=sg}}}requestAnimationFrame(tk)};requestAnimationFrame(tk);
- setTimeout(()=>{run=false;wh.classList.remove('fast');const r=$('wres');const t=labels[idx];r.textContent=t;r.classList.add('pop');flash();
+ setTimeout(()=>{run=false;wh.classList.remove('fast');const r=$('wres');if(!r)return;const t=labels[idx];r.textContent=t;r.classList.add('pop');flash();
   const neg=t==='失敗'||t==='不合格'||t==='はずれ'||/^-/.test(String(t));sfx(neg?'bad':'pop');if(!neg&&(t==='成功'||t==='合格'||/^\+/.test(String(t))||t===10||t===labels[labels.length-1]))confetti(50);
   setTimeout(done,950)},3100);
 }
@@ -2220,8 +2224,8 @@ function orderFx(s,ev,done){
   if(k<total){const left=total-k;setTimeout(tick,left<4?260:left<8?150:70);return}
   setTimeout(()=>{rows[cur].classList.remove('spin');sfx('pop');reveal()},380)};
  const reveal=()=>{const box=eb.querySelector('.ordl');const ord=L.slice().sort((a,b)=>a.rank-b.rank);
-  ord.forEach((o,i)=>setTimeout(()=>{const row=box.querySelector(`[data-o="${o.id}"]`);row.querySelector('.ordrk').textContent=o.rank+'番';row.classList.add('rk'+Math.min(o.rank,4));box.appendChild(row);if(i)sfx('tick');
-   if(i===ord.length-1){sfx('fan');confetti(120,true);$('ordRes').textContent=`${s.players[0].name}からスタート！`;$('ordRes').classList.add('pop');setTimeout(()=>{$('ov').hidden=true;done()},2400)}},i===0?0:500+i*140))};
+  ord.forEach((o,i)=>setTimeout(()=>{const row=box.querySelector(`[data-o="${o.id}"]`);if(!row)return;row.querySelector('.ordrk').textContent=o.rank+'番';row.classList.add('rk'+Math.min(o.rank,4));box.appendChild(row);if(i)sfx('tick');
+   if(i===ord.length-1){sfx('fan');confetti(120,true);const rr=$('ordRes');if(rr){rr.textContent=`${s.players[0].name}からスタート！`;rr.classList.add('pop')}setTimeout(()=>{$('ov').hidden=true;done()},2400)}},i===0?0:500+i*140))};
  setTimeout(tick,500);
 }
 function play(s){
