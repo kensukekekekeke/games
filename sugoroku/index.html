@@ -816,7 +816,10 @@ const BIG=[20000,-8000,5000,-5000,30000,-15000,0,10000];
 const BIG_LATE=[100000,-50000,30000,-30000,70000,-20000,0,50000];
 // 家：[名前, 買う値段, ゴールで売れる値段]。同じ家はひとりしか買えない
 const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一軒家',25000,32000],['豪邸',40000,52000],['タワマン最上階',80000,104000],['お城',100000,130000]];
-const houseTaken=(s,p,name)=>s.players.some(o=>o.id!==p.id&&o.house&&o.house.n===name);
+// アパート・マンション・一軒家はだれでも買える。豪邸・タワマン・お城はひとりだけ（早い者勝ち）
+const HOUSE_SHARED=new Set(['アパート','マンション','一軒家']);
+const houseOwner=(s,p,name)=>HOUSE_SHARED.has(name)?null:s.players.find(o=>o.id!==p.id&&o.house&&o.house.n===name);
+const houseTaken=(s,p,name)=>!!houseOwner(s,p,name);
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500;
 // ゴール順のボーナス（人数で変わる）
 const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[40000,20000,10000,5000,0],6:[50000,30000,10000,5000,3000,0],7:[60000,40000,20000,10000,5000,3000,0],8:[70000,45000,25000,12000,6000,3000,1000,0],9:[80000,50000,30000,15000,8000,4000,2000,1000,0],10:[90000,60000,35000,20000,10000,5000,3000,2000,1000,0]};
@@ -2109,7 +2112,7 @@ function renderGame(){
  if(pd.kind==='quiz'){const Q=QUIZ[pd.qi];h=`<div class="ask">${tag}${esc(q.txt)}！<br><span style="font-size:19px">${esc(Q[0])}</span></div><div class="opts" style="grid-template-columns:1fr 1fr">${pd.ord.map(i=>`<button data-a="${i}" style="justify-content:center">${esc(Q[i])}</button>`).join('')}</div>`}
  if(pd.kind==='try'){const v=statOf(actor,q.stat),k=rateOf(actor,q),ex=q.t==='exam';h=`<div class="ask">${tag}${esc(q.txt)}（${ex?'知力で合格率が決まる':STAT_N[q.stat]+'勝負'}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">${ex?'合格率':STAT_N[q.stat]+' '+v+' → 成功率'} ${k*10}%　${ex?`${(actor.ronin?actor.ronin+'浪中・':'')}合格で大卒／不合格だと浪人して次の番にもう一度`:`成功：${fxText(q.ok)}／失敗：${fxText(q.ng)}`}</p><button class="pri big" data-a="spin">${ex?'合否ルーレットを回す！':'勝負ルーレットを回す！'}</button>`}
  if(pd.kind==='choice')h=`<div class="ask">${tag}${esc(q.txt)}</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>${fxText(o[1])}</small></button>`).join('')}</div>`;
- if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${housesOf().map((x,i)=>{const t=s.players.find(o=>o.id!==me.id&&o.house&&o.house.n===x[0]);return `<button data-a="${i}" ${t?'disabled':''}><span>${x[0]}</span><small>${t?esc(t.name)+'さんが買った':`${fmt(x[1])}で買う／ゴールで${fmt(x[2])}`}</small></button>`}).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
+ if(pd.kind==='house'){const me=actor;h=`<div class="ask">${tag}どの家を買う？（いま ${fmt(me.money)}）</div><div class="opts">${housesOf().map((x,i)=>{const t=houseOwner(s,me,x[0]);return `<button data-a="${i}" ${t?'disabled':''}><span>${x[0]}${HOUSE_SHARED.has(x[0])?'':' 👑'}</span><small>${t?esc(t.name)+'さんが買った':`${fmt(x[1])}で買う／ゴールで${fmt(x[2])}${HOUSE_SHARED.has(x[0])?'':'（ひとりだけ）'}`}</small></button>`}).join('')}<button data-a="9"><span>買わない</span><small></small></button></div>`}
  if(pd.kind==='job'||pd.kind==='lucky'||pd.kind==='big')h=`<div class="ask">${tag}${esc(q.txt)}</div><button class="pri big" data-a="spin">${{job:'職業ルーレット',lucky:'ラッキールーレット',big:'一発勝負ルーレット'}[pd.kind]}を回す！</button>`;
  if(!mine){$('act').innerHTML=`<div class="sub" style="text-align:center;margin-bottom:4px">👀 ${who(actor)} が${pd.kind==='quiz'?'考え中…':'選んでいます…'}${skipB}</div>`+h;$('act').querySelectorAll('[data-a]').forEach(b=>{b.disabled=true;b.classList.add('peek')});if($('btnSkip'))$('btnSkip').onclick=()=>skip();return}
  $('act').innerHTML=h;
@@ -2133,7 +2136,7 @@ function descOf(q){
   case 'marry':return '<p>かならず止まって結婚する。ご祝儀ルーレット（1〜10）を回して、出た数×1,000円を、ほかの全員から1人ずつもらえる。</p>';
   case 'kid':return '<p>子どもが生まれる。ほかの全員から1,000円ずつお祝い。ゴールのとき子ども1人につき'+fmt(KID_BONUS)+'。</p>';
   case 'perkid':return `<p>子ども1人につき${fmt(v)}はらう。子どもがいなければセーフ。</p>`;
-  case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。<b>同じ家はひとりしか買えない</b>。お金が足りなくても、約束手形で買える。</p><ul>'+housesOf().map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
+  case 'house':return '<p>家を選んで買える（買わなくてもいい）。ゴールで売ったお金が資産になる。アパート・マンション・一軒家は<b>だれでも買える</b>。👑豪邸・タワマン最上階・お城は<b>ひとりだけ</b>（早い者勝ち）。お金が足りなくても、約束手形で買える。</p><ul>'+housesOf().map(h=>`<li>${h[0]}：${fmt(h[1])}で買う → ${fmt(h[2])}で売れる</li>`).join('')+'</ul>';
   case 'robin':return `<p>止まった人に関係なく、いまいちばんお金持ちの人が、ほかの全員に${fmt(v)}ずつ配る。</p>`;
   case 'allplus':return `<p>ほかの全員から${fmt(v)}ずつもらえる。</p>`;
   case 'allminus':return `<p>ほかの全員に${fmt(v)}ずつはらう。</p>`;
