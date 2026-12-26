@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: 友だち6人でわいわい。にぎやかで、読みやすい
+/* VOICE: 友だち最大10人でわいわい。にぎやかで、読みやすい
    IDEA: 人生の地図をたどるボードゲームと、回るルーレット
    PICTURE: エリアごとに景色が変わる道と分かれ道、大きな円盤ルーレット
    COLOUR and TYPE: クリーム地、マスは種類ごとの色、アクセントはトマト赤。数字は Dela Gothic One
@@ -2079,7 +2079,7 @@ function renderGame(){
  if(pd.kind==='slot')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">7️⃣7️⃣7️⃣で <b>+77,777円</b>！💀💀💀だと -20,000円</p><button class="pri big" data-a="spin" style="background:#e0a800">🎰 レバーを引く！</button>`;
  if(pd.kind==='worm')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">すいこまれて、前か後ろにワープ！（-6〜+12マス）ワープした先のマスにも止まる</p><button class="pri big" data-a="spin" style="background:#5b3bd6">🌀 ワームホールに飛びこむ！</button>`;
  if(pd.kind==='alien')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">宇宙人のきまぐれルーレット。おみやげ・能力アップ・さらわれる…まれに<b>いちばんお金持ちと所持金を入れかえ</b>！</p><button class="pri big" data-a="spin" style="background:#2bb35a">👽 宇宙人に話しかける</button>`;
- if(pd.kind==='bhole')h=`<div class="ask" style="color:#5b3bd6">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">半分は<b>すいこまれて所持金の20〜40%が消える</b>。半分は<b>ホワイトホールで +2万〜6万</b>！</p><button class="pri big" data-a="spin" style="background:#1a1033">🕳️ ブラックホールのルーレット…</button>`;
+ if(pd.kind==='bhole')h=`<div class="ask" style="color:#5b3bd6">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">半分は<b>すいこまれて所持金の15〜35%が消える</b>。半分は<b>ホワイトホールで +2万〜6万</b>！</p><button class="pri big" data-a="spin" style="background:#1a1033">🕳️ ブラックホールのルーレット…</button>`;
  if(pd.kind==='planet')h=`<div class="ask">${tag}🪐 「${esc(q.nm)}」を買う？（いま ${fmt(actor.money)}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">値段 ${fmt(q.v)}。ほかの人がこのマスに止まるたびに<b>家賃 ${fmt(q.r)}</b>がもらえる。自分が止まると +${fmt(q.r)}。ゴールで ${fmt(Math.round(q.v*PLANET_SELL/100)*100)} で売れる</p><div class="row" style="margin-top:0"><button class="pri" data-a="1">買う！</button><button data-a="0">買わない</button></div>`;
  if(pd.kind==='hell')h=`<div class="ask" style="color:#c0283c">${tag}👹 地獄マスに止まってしまった…</div><p class="sub" style="text-align:center;margin:-4px 0 8px">出た数×10,000円を払う（1万〜10万円）</p><button class="pri big" data-a="spin" style="background:#3a0a0a">地獄のルーレットを回す…</button>`;
  if(pd.kind==='loan')h=`<div class="ask">${tag}🎓 奨学金の返済！</div><p class="sub" style="text-align:center;margin:-4px 0 8px">大卒の人だけ。出た数×2,000円を返す（2,000〜20,000円）</p><button class="pri big" data-a="spin">返済ルーレットを回す…</button>`;
@@ -2138,7 +2138,7 @@ function descOf(q){
   case 'meteor':return `<p>☄️ いん石が落ちてきて、<b>まだゴールしていない全員</b>が ${fmt(v)} はらう。</p>`;
   case 'worm':return '<p>🌀 ワームホールに飛びこんで、ルーレットで <b>-6〜+12マス</b>ワープ。ワープした先のマスのイベントも起きる。</p>';
   case 'alien':return '<p>👽 宇宙人のきまぐれルーレット。お金・アイテム・能力アップ・さらわれる…まれに<b>いちばんお金持ちと所持金を入れかえ</b>。</p>';
-  case 'bhole':return '<p>🕳️ 50%で<b>すいこまれて所持金の20〜40%が消える</b>。50%で<b>ホワイトホールから +2万〜6万</b>。</p>';
+  case 'bhole':return '<p>🕳️ 50%で<b>すいこまれて所持金の15〜35%が消える</b>。50%で<b>ホワイトホールから +2万〜6万</b>。</p>';
   case 'planet':{const s=Net.room&&Net.room.state,o=s&&planetOwner(s,q.id);return `<p>🪐 星「${esc(q.nm)}」を${fmt(v)}で買える。持っている人のマスに<b>ほかの人が止まると家賃 ${fmt(q.r)}</b>がもらえる（自分が止まると +${fmt(q.r)}）。ゴールで ${fmt(Math.round(v*PLANET_SELL/100)*100)} で売れる。</p><p>${o?`いまの持ち主：<b>${esc(o.name)}</b>`:'まだだれのものでもない'}</p>`}
   case 'hell':return '<p>👹 人生の終わりに待つ地獄。止まるとルーレットを回して、<b>出た数×10,000円</b>を払う（1万〜10万円）。</p>';
   case 'steal':return `<p>自分以外でいちばんお金持ちの人から${fmt(v)}もらえる。自分がいちばんなら何も起きない。</p>`;
