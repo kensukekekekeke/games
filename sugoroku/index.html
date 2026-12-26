@@ -57,10 +57,13 @@ input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:3px solid 
 @keyframes blink{50%{stroke:#fff}}
 .board .lucky .ring{animation:glow 1.4s ease-in-out infinite}
 @keyframes glow{50%{fill:#fff6b0}}
-@media(prefers-reduced-motion:reduce){.board .here .ring,.board .lucky .ring{animation:none}}
 .pc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:800;transition:left .17s ease-out,top .17s ease-out,transform .15s;box-shadow:0 3px 0 #2a1d1466;z-index:1}
 .pc.mv{transform:scale(1.3) translateY(-4px);z-index:3}
 .pc{pointer-events:none}
+.pl .kick{min-height:28px;padding:0 10px;font-size:12px;margin-left:auto}
+.pinfo .drop{min-height:26px;padding:0 8px;font-size:12px;margin-left:6px}
+.chips.drag{cursor:grabbing;scroll-snap-type:none}
+@media(pointer:fine){.chips{scroll-snap-type:none!important;cursor:grab}}
 #act button.peek:disabled{opacity:.85;filter:none;cursor:default}
 .pflag{position:absolute;pointer-events:none;margin:-9px 0 0 -9px;min-width:18px;height:18px;padding:0 3px;border-radius:4px 4px 4px 0;background:var(--c);border:2px solid var(--ink);color:#fff;font-size:10px;font-weight:800;display:grid;place-items:center;z-index:0;box-shadow:0 2px 0 #2a1d1466}
 #board g[id^="sq"]{cursor:pointer}
@@ -156,7 +159,6 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;ba
 .course.soon{opacity:.5;box-shadow:none;border-style:dashed}
 .course .ic{flex:none;width:52px;height:52px;border-radius:14px;border:3px solid var(--ink);display:grid;place-items:center;font-size:26px}
 .course b{display:block;font-size:17px}
-@media(prefers-reduced-motion:reduce){.title h1,.hero circle,.chip.now,.ev .rays,.bar .big,.wheel .bulb,.pc.mv{animation:none!important}}
 .ev.res{max-height:90vh;overflow-y:auto}
 .ev.res .rays{position:fixed}
 .ev.show{background:radial-gradient(circle at 50% 0,#fff6c9,#fffdf8 60%);min-height:320px}
@@ -234,7 +236,6 @@ body{padding-bottom:0}
 .cpick button.sel{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ink)}
 .cpick button:disabled{opacity:.2;box-shadow:none}
 .dot.lc{min-height:0;padding:0;border:3px solid var(--ink);cursor:pointer}
-@media(prefers-reduced-motion:reduce){.pc.turn::before{animation:none}}
 .chip{border-left:9px solid var(--c);padding:5px 10px 5px 8px;min-width:150px;align-items:flex-start;box-shadow:0 3px 0 var(--ink)}
 .chip .dot{display:none}
 .chip .nm{font-size:13px;color:var(--sub)}
@@ -427,7 +428,7 @@ body{padding-bottom:0}
 </div>
 
 <div class="game" id="scrGame" hidden>
- <div class="top"><b>ONE LIFE</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnSync" title="画面がずれたら押す">↻</button><button class="snd" id="btnBgm">BGM ON</button><button class="snd" id="btnSnd">音ON</button></span></div>
+ <div class="top"><b>ONE LIFE</b><span style="display:flex;gap:8px;align-items:center"><span class="sub" id="gCode"></span><button class="snd" id="btnRoom" hidden title="部屋の最初の画面にもどる">部屋へ</button><button class="snd" id="btnSync" title="画面がずれたら押す">↻</button><button class="snd" id="btnBgm">BGM ON</button><button class="snd" id="btnSnd">音ON</button></span></div>
  <div class="chips" id="chips"></div>
  <div class="boardwrap" id="boardWrap"><div class="board" id="board"></div></div>
  <div class="bar"><div class="last" id="last"></div><div id="act"></div></div>
@@ -624,7 +625,7 @@ const JOBS=[
  {n:'美容師',s:3600,need:{sen:2},hs:1},{n:'料理人',s:4400,need:{sen:3},hs:1},{n:'大工の親方',s:5200,need:{tai:3},hs:1},{n:'トラック運転手',s:4000,need:{tai:2},hs:1},{n:'整備士',s:3800,hs:1},{n:'鳶職',s:2800,hs:1},
  // 大卒だけ
  {n:'公務員',s:4500,edu:1},{n:'銀行員',s:5000,need:{chi:2},edu:1},{n:'先生',s:4800,need:{chi:2},edu:1},{n:'商社マン',s:6500,need:{chi:2,sen:2},edu:1},{n:'研究者',s:6200,need:{chi:4},edu:1},
- {n:'パイロット',s:7000,need:{tai:2,chi:2},edu:1},{n:'医者',s:7500,need:{chi:4},edu:1},{n:'弁護士',s:8000,need:{chi:5},edu:1},{n:'社長',s:9000,need:{chi:3,tai:2,sen:2},edu:1}
+ {n:'パイロット',s:7000,need:{tai:2,chi:2},edu:1},{n:'医者',s:8000,need:{chi:5},edu:1},{n:'弁護士',s:7500,need:{chi:4},edu:1},{n:'社長',s:9000,need:{chi:3,tai:2,sen:2},edu:1}
 ];
 // クイズ（[問題, 正解, はずれ, はずれ, はずれ]）
 const QUIZ=[
@@ -1048,7 +1049,7 @@ const SPACE_COURSE=[
 ];
 const SPACE_JOBS=[];
 const SPACE_HOUSES=[];
-const ALIEN=[['おみやげ +1万円',{money:10000}],['宇宙税 -5千円',{money:-5000}],['アイテムをくれた',{item:1}],['テレパシーで知力+1',{chi:1}],['宇宙ダンスでセンス+1',{sen:1}],['いちばんお金持ちと所持金を入れかえ！',{swap:1}],['宇宙宝石 +2万円',{money:20000}],['さらわれた… -1万円',{money:-10000}],['筋肉ビームで体力+1',{tai:1}],['アイテムをくれた',{item:1}]];
+const ALIEN=[['宇宙の大金 +3万円',{money:30000}],['アイテム2個くれた',{item:2}],['全部の能力+1',{chi:1,tai:1,sen:1}],['いちばんお金持ちと所持金を入れかえ！',{swap:1}],['宇宙宝石 +5万円',{money:50000}],['お宝をくれた',{treasure:1}],['みんなから3千円ずつ集めてくれた',{allplus:3000}],['さらわれた… -1.5万円',{money:-15000}],['おみやげ +1万円',{money:10000}],['アイテムをくれた',{item:1}]];
 const WORM=[-6,-4,-2,3,5,7,9,12];
 const ROCKET=[3,4,5,6,7,8,10,12,15];
 const SLOT=[['💀💀💀',-20000],['はずれ',0],['はずれ',0],['🍒🍒🍒',5000],['はずれ',0],['🔔🔔🔔',15000],['🍒🍒🍒',5000],['⭐⭐⭐',30000],['はずれ',0],['7️⃣7️⃣7️⃣',77777]];
@@ -1110,6 +1111,8 @@ function buildCourse(len){
  return true;
 }
 buildCourse('normal');
+// 宇宙コースでは、戻る系のマスで分かれ道より前には戻らない
+function backOf(p,id){const pr=prevOf(p,id);if(pr==null)return null;if(isSpace()&&N[pr].t==='fork')return null;return pr}
 function prevOf(p,id){const ps=PREV[id];if(!ps.length)return null;if(ps.length===1)return ps[0];const r=p.route||{};return ps.find(i=>N[i].lane&&N[i].lane.side===(r['f'+N[i].lane.fork]||0))??ps[0]}
 
 /* =========================================================
@@ -1209,7 +1212,7 @@ function land(s,p,lines,path,depth){
   case 'allminus':{const v=perAmt(q.v,P.length);let n=0;P.forEach(o=>{if(o!==p){o.money+=v;n++}});p.money-=v*n;lines.push(['-',`${fmt(v)}ずつ、合計 -${fmt(v*n)}`]);break}
   case 'skip':if(charmAsk(p))return{kind:'charm',node:p.pos,depth};p.skip=1;lines.push(['','次の番はお休み']);break;
   case 'fwd':if(depth===0){walk(p,q.v,path,lines,s);lines.push(['',`→ ${N[p.pos].txt}`]);return land(s,p,lines,path,1)}break;
-  case 'back':if(depth===0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};if(depth===0){for(let k=0;k<q.v;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
+  case 'back':if(depth===0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};if(depth===0){for(let k=0;k<q.v;k++){const pr=backOf(p,p.pos);if(pr==null)break;p.pos=pr;path.push(pr)}const q2=N[p.pos];lines.push(['-',`← ${q2.txt}`]);if(isStop(q2)||q2.t==='start'){lines.push(['','（もどっただけ）']);break}return land(s,p,lines,path,1)}break;
   case 'fork':return{kind:'fork',node:p.pos};
   case 'choice':return{kind:'choice',node:p.pos};
   case 'grow':return{kind:'grow',node:p.pos};
@@ -1238,15 +1241,15 @@ function land(s,p,lines,path,depth){
   case 'slot':return{kind:'slot',node:p.pos,segs:SLOT.map((_,i)=>i).sort(()=>Math.random()-.5)};
   case 'swap':{const os=P.filter(o=>o!==p&&!o.done);if(!os.length){lines.push(['','だれもいない…']);break}const y=o=>N[o.pos].y,lead=os.slice().sort((a,b)=>y(b)-y(a))[0],last=os.slice().sort((a,b)=>y(a)-y(b))[0];
    const t=y(lead)>y(p)?lead:last;if(t===p||y(t)===y(p)){lines.push(['','みんな同じ場所…なにも起きない']);break}
-   const ps=p.pos,pr=p.route;p.pos=t.pos;p.route=t.route;t.pos=ps;t.route=pr;
+   const ps=p.pos,pr=p.route;p.pos=t.pos;p.route=t.route;t.pos=ps;t.route=pr;p._noDuel=1;
    lines.push([t===lead?'+':'-',t===lead?`🔀 先頭の${t.name}と場所を入れかえ！一気にトップへ！`:`🔀 自分が先頭だったので、いちばん後ろの${t.name}と入れかえ…`]);break}
-  case 'rain':{let n=0;P.forEach(o=>{if(o===p||o.done)return;for(let k=0;k<q.v;k++){const pr=prevOf(o,o.pos);if(pr==null)break;o.pos=pr}n++});lines.push(['+',n?`☄️ ほかの${n}人が${q.v}マス戻った！`:'ほかにだれもいない…']);break}
+  case 'rain':{let n=0;P.forEach(o=>{if(o===p||o.done)return;for(let k=0;k<q.v;k++){const pr=backOf(o,o.pos);if(pr==null)break;o.pos=pr}n++});lines.push(['+',n?`☄️ ほかの${n}人が${q.v}マス戻った！`:'ほかにだれもいない…']);break}
   case 'ufo':{const os=P.filter(o=>o!==p&&(o.items||[]).length);if(rnd(10)<5){lines.push(['-','🛸 アームがすべって落としちゃった…']);break}
    if(!os.length){p.money+=8000;lines.push(['+','🛸 宇宙ぬいぐるみをゲット！ +8,000円']);break}
    const o=os[rnd(os.length)],k=rnd(o.items.length),it=o.items.splice(k,1)[0];p.items=(p.items||[]).concat([it]);lines.push(['+',`🛸 ${o.name}のお宝「${it.n}」をつかみ取った！`]);break}
   case 'worm':if(depth>0){lines.push(['','🌀 ワームホールが閉じていた']);break}return{kind:'worm',node:p.pos,segs:WORM.slice().sort(()=>Math.random()-.5)};
   case 'alien':return{kind:'alien',node:p.pos,segs:ALIEN.map((_,i)=>i).sort(()=>Math.random()-.5)};
-  case 'bhole':return{kind:'bhole',node:p.pos,segs:BHOLE.map((_,i)=>i).sort(()=>Math.random()-.5)};
+  case 'bhole':if(depth===0&&charmAsk(p))return{kind:'charm',node:p.pos,depth};return{kind:'bhole',node:p.pos,segs:BHOLE.map((_,i)=>i).sort(()=>Math.random()-.5)};
   case 'planet':{const o=planetOwner(s,q.id);
    if(o===p){p.money+=q.r;lines.push(['+',`🪐 自分の星に帰ってきた！家賃ボーナス +${fmt(q.r)}`]);break}
    if(o){p.money-=q.r;o.money+=q.r;lines.push(['-',`🪐 ${o.name}の星だった…家賃 -${fmt(q.r)}（${o.name}に入る）`]);break}
@@ -1276,7 +1279,7 @@ function doTurn(st,roll,opt){
    else if(c==='exact'){roll=Math.min(10,Math.max(1,opt.n|0||1));wl=[roll];wi=0}}
  }
  if(p.done){const idx=(roll-1)%RETIRE.length,v=RETIRE[idx];p.money+=v;lines.push([v>0?'+':v<0?'-':'',v>0?'+'+fmt(v):v<0?fmt(v):'0円（なにもなし）']);
-  s.seq++;s.ev={seq:s.seq,type:'spin',kind:'retire',pid:p.id,title:'年金ルーレット',pick:'',spin:RETIRE.map(x=>(x>0?'+':'')+(x/1000)+'千'),idx,lines};
+  s.seq++;s.ev={seq:s.seq,type:'spin',kind:'retire',pid:p.id,title:'年金ルーレット',pick:'',spin:RETIRE.map(x=>x===0?'0':(x>0?'+':'')+(x/1000)+'千'),idx,lines};
   s.log=[`${p.name}：年金ルーレット ${v>=0?'+':''}${fmt(v)}`].concat(s.log||[]).slice(0,20);nextTurn(s);return s}
  walk(p,roll,path,lines,s);
  const pend=land(s,p,lines,path,0);
@@ -1319,11 +1322,13 @@ function resolve(st,ans){
  if(pd.kind==='boss'){const n=pd.segs[ans];spin=pd.segs.map(String);pick=String(n);if(bossAlive(s,q.id))bossFight(s,p,q,n,lines);else lines.push(['','もうたおされていた'])}
  if(pd.kind==='slot'){const S=SLOT[pd.segs[ans]];spin=pd.segs.map(i=>SLOT[i][0]);pick=S[0];p.money+=S[1];lines.push([S[1]>0?'+':S[1]<0?'-':'',S[1]>0?`🎰 ${S[0]} そろった！ +${fmt(S[1])}`:S[1]<0?`🎰 ${S[0]} ドクロがそろった… ${fmt(S[1])}`:'🎰 はずれ…'])}
  if(pd.kind==='worm'){const n=pd.segs[ans];spin=pd.segs.map(x=>(x>0?'+':'')+x);pick=(n>0?n+'マス進む':(-n)+'マス戻る');lines.push([n>0?'+':'-',`🌀 ワームホールで${pick}！`]);const path=[];
-  if(n>0)walk(p,n,path,lines,s);else for(let k=0;k<-n;k++){const pr=prevOf(p,p.pos);if(pr==null)break;p.pos=pr}
+  if(n>0)walk(p,n,path,lines,s);else for(let k=0;k<-n;k++){const pr=backOf(p,p.pos);if(pr==null)break;p.pos=pr}
   lines.push(['',`→ ${N[p.pos].txt}`]);if(N[p.pos].t==='goal'||p.done){}else charmPend=land(s,p,lines,path,1)}
- if(pd.kind==='alien'){const A=ALIEN[pd.segs[ans]],fx=A[1];spin=pd.segs.map(i=>ALIEN[i][0].replace(/ .*/,''));pick=A[0];lines.push(['',`👽 宇宙人：「${A[0]}」`]);
+ if(pd.kind==='alien'){const A=ALIEN[pd.segs[ans]],fx=A[1];spin=pd.segs.map(i=>ALIEN[i][0].replace(/[ …！].*/,'').slice(0,6));pick=A[0];lines.push(['',`👽 宇宙人：「${A[0]}」`]);
   if(fx.swap){const r=s.players.filter(o=>o!==p).sort((a,b)=>b.money-a.money)[0];if(r&&r.money>p.money){const t=r.money;r.money=p.money;p.money=t;lines.push(['+',`${r.name}と所持金を入れかえた！ いま ${fmt(p.money)}`])}else lines.push(['','自分がいちばんお金持ち…なにも起きない'])}
-  else if(fx.item){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`${c.e}${c.n}をもらった！`])}}
+  else if(fx.item){for(let t=0;t<fx.item;t++){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];if(p.cards.length>=CARD_MAX){p.money+=3000;lines.push(['+',`${c.e}${c.n}…持ち物がいっぱいなので +3,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`${c.e}${c.n}をもらった！`])}}}
+  else if(fx.treasure){const T=TREASURE[rnd(TREASURE.length)],v=T[1][rnd(T[1].length)];p.items=(p.items||[]).concat([{n:T[0],v}]);lines.push(['+',`お宝「${T[0]}」をもらった！（値段はゴール後）`])}
+  else if(fx.allplus){const g=giveAll(s.players,p,fx.allplus);lines.push(['+',`みんなから${fmt(perAmt(fx.allplus,s.players.length))}ずつ、合計 +${fmt(g)}`])}
   else applyFx(p,fx,lines)}
  if(pd.kind==='bhole'){const B=BHOLE[pd.segs[ans]];spin=pd.segs.map(i=>BHOLE[i][1]<0?BHOLE[i][1]+'%':'+'+BHOLE[i][1]/10000+'万');pick=B[0];
   if(B[1]<0){const c=p.money>0?Math.floor(p.money*-B[1]/100/100)*100:0;p.money-=c;lines.push(['-',c?`🕳️ ブラックホールにすいこまれた…所持金の${-B[1]}%（-${fmt(c)}）`:'🕳️ すいこまれたけど、お金がないのでセーフ'])}
@@ -1393,6 +1398,7 @@ function duelFinish(s){const pd=s.pending,A=s.players.find(x=>x.id===pd.a),B=s.p
  if(by==='land')endTurn(s,A,lines,true);
  return s}
 function endTurn(s,p,lines,noDuel){
+ if(p._noDuel){delete p._noDuel;noDuel=true}
  if(!noDuel&&!p.done&&p.pos!==GOAL){const o=duelTarget(s,p);if(o){s.pending=mkDuel(p,o,'land');s.log=[`⚔️ ${p.name}と${o.name}が同じマスに！決闘だ！`].concat(s.log||[]).slice(0,20);return}}
  if(p.pos===GOAL&&!p.done){p.done=true;p.rank=s.players.filter(o=>o.done).length;const b=goalBonus(s.players.length)[p.rank-1]||0;p.money+=b;lines.push(['+',`${p.rank}位でゴール！ボーナス +${fmt(b)}`]);if(p.notes){const c=p.notes*NOTE_BACK;p.money-=c;lines.push(['-',`約束手形${p.notes}枚を利息つきで返した -${fmt(c)}`]);p.notes=0}}
  nextTurn(s);
@@ -1477,6 +1483,8 @@ async function act(fn,guard){
  if(!r||!r.committed){try{const v=(await ref().once('value')).val();if(v)Net.room=v}catch(e){}resync()}
 }
 const roll=opt=>{const r=1+rnd(10);opt=opt||{};if(opt.card==='double')opt.r2=1+rnd(10);return act(s=>doTurn(s,r,opt),cur=>!cur.pending&&(Net.mode==='local'||cur.players[cur.turn].id===myId))};
+const unjama=()=>act(s=>{const p=s.players[s.turn],i=(p.cards||[]).indexOf('charm');if(!p.jama||i<0)return s;p.cards.splice(i,1);p.jama=false;s.log=[`🧿 ${p.name}がおまもりでじゃまを消した`].concat(s.log||[]).slice(0,20);return s},cur=>!cur.pending&&(Net.mode==='local'||cur.players[cur.turn].id===myId));
+const dropCard=(pid,i)=>act(s=>{const p=s.players.find(x=>x.id===pid);if(!p||!(p.cards||[])[i])return s;const k=p.cards.splice(i,1)[0];s.log=[`🗑️ ${p.name}が${CARDS[k].n}を捨てた`].concat(s.log||[]).slice(0,20);return s},()=>true);
 const jama=t=>act(s=>useJama(s,s.players[s.turn].id,t),cur=>!cur.pending&&(Net.mode==='local'||cur.players[cur.turn].id===myId));
 const answer=a=>act(s=>resolve(s,a),cur=>cur.pending&&cur.pending.pid===myId);
 const skip=()=>act(skipTurn,()=>true);
@@ -1618,7 +1626,8 @@ setInterval(bgmTick,60);
 function setBgmBtn(){const b=$('btnBgm');if(b)b.textContent=bgmOn?'BGM ON':'BGM OFF'}
 function setSndBtn(){const b=$('btnSnd');if(b)b.textContent=sndOn?'音ON':'音OFF'}
 document.addEventListener('pointerdown',()=>{ac();loadPushSnd();loadDigSnd()},{once:true});
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// パソコン（Windowsのアニメーション効果オフなど）でも演出が見えるよう、OSの「動きを減らす」設定は使わない
+const reduce=false;
 // 大金が動いたときのド派手演出（+1.5万以上 / -1.5万以下）
 const MEGA=15000;
 function megaFx(amt,cb){
@@ -1673,8 +1682,10 @@ function warpFx(cb){
  let gone=false;const end=()=>{if(gone)return;gone=true;d.classList.add('out');setTimeout(()=>{d.remove();cb&&cb()},400)};
  setTimeout(()=>d.onclick=end,800);setTimeout(end,3600)}
 // 家を買うなど、自分で決めた買い物では「大ピンチ」演出を出さない
-const NO_MEGA=new Set(['house']);
-const megaThen=(ev,cb)=>()=>{if(!reduce&&ev.warp)return warpFx(cb);if(!reduce&&!NO_MEGA.has(ev.kind)&&Math.abs(ev.amt||0)>=MEGA)megaFx(ev.amt,cb);else cb()};
+const NO_MEGA=new Set(['house','planet']);
+// 大当たり・大ピンチ・パチンコ演出は、起こした本人の画面だけ（1台モードは全員の画面なので出す）。ワープはみんなに
+const evMine=ev=>Net.mode!=='fb'||!ev||ev.pid===myId;
+const megaThen=(ev,cb)=>()=>{if(!reduce&&ev.warp)return warpFx(cb);if(!reduce&&evMine(ev)&&!NO_MEGA.has(ev.kind)&&Math.abs(ev.amt||0)>=MEGA)megaFx(ev.amt,cb);else cb()};
 // 紙ふぶき
 const FXC={parts:[],run:false};
 function confetti(n=120,big=false){
@@ -1918,7 +1929,8 @@ function show(id){['scrHome','scrLobby','scrGame'].forEach(x=>$(x).hidden=x!==id
 let shown=0,animating=false,disp={};
 function onRoom(){
  const R=Net.room;if(!R)return;
- if(R.phase==='lobby'){renderLobby();return}
+ if(Net.mode==='fb'&&R.players&&!R.players[myId]){leave();$('homeMsg').textContent='部屋をつくった人に、部屋から外されました';return}
+ if(R.phase==='lobby'){if(!$('scrGame').hidden){animating=false;shown=0;try{playTok++}catch(e){}}renderLobby();return}
  const s=R.state;if(!s)return;
  if(buildCourse(s.len||'normal')&&!$('scrGame').hidden){buildBoard();disp={};s.players.forEach(p=>disp[p.id]=p.pos)}
  if($('scrGame').hidden){show('scrGame');buildBoard();shown=s.seq;disp={};s.players.forEach(p=>disp[p.id]=p.pos);
@@ -1940,7 +1952,8 @@ function renderLobby(){
   $('lobbyHaya').innerHTML=hayaButtons(!!R.noHaya,isHost());if(isHost())$('lobbyHaya').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>ref('noHaya').set(b.dataset.h==='1'))}
  show('scrLobby');const R=Net.room,ps=Object.entries(R.players||{}).sort((a,b)=>a[1].joined-b[1].joined);
  $('lobbyCode').textContent=Net.code;$('lobbyCount').textContent=ps.length;
- $('lobbyList').innerHTML=ps.map(([id,p],i)=>`<div class="pl"><span class="dot" style="background:${COLORS[p.color!=null?p.color:i]}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${id===R.host?' <span class="sub">（部屋をつくった人）</span>':''}${id===myId?' <span class="sub">あなた</span>':''}${Net.online[id]?'':' <span class="sub">オフライン</span>'}</div>`).join('');
+ $('lobbyList').innerHTML=ps.map(([id,p],i)=>`<div class="pl"><span class="dot" style="background:${COLORS[p.color!=null?p.color:i]}">${esc(p.name.slice(0,1))}</span>${esc(p.name)}${id===R.host?' <span class="sub">（部屋をつくった人）</span>':''}${id===myId?' <span class="sub">あなた</span>':''}${Net.online[id]?'':' <span class="sub">オフライン</span>'}${isHost()&&id!==myId?` <button class="kick" data-kick="${id}">外す</button>`:''}</div>`).join('');
+ if(isHost())$('lobbyList').querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとに外す？';return}const id=b.dataset.kick;ref('players/'+id).remove();ref('online/'+id).remove()});
  $('btnStart').hidden=!isHost();$('btnStart').disabled=ps.length<2;$('lobbyWait').hidden=isHost();
  if(isHost())$('btnStart').textContent=ps.length<2?'2人以上でスタートできます':'スタート！';
  {const mine=(R.players||{})[myId],used=Object.entries(R.players||{}).filter(([id])=>id!==myId).map(([,p])=>p.color);
@@ -1960,10 +1973,11 @@ function showPlayer(id){
   ${row('所持金',fmt(p.money)+(p.notes?`（手形${p.notes}枚）`:''))}${row('仕事',esc(p.job)+(p.salary?`・給料 ${salTxt(p.job,p.salary)}`:''))}
   ${row('能力',`知力 ${p.chi}・体力 ${p.tai}・センス ${p.sen}`)}${row('家族',(p.married?'結婚':'独身')+(p.kids?`・子ども${p.kids}人`:''))}
   ${p.house?row('家',esc(p.house.n)+`（売ると ${fmt(p.house.sell)}）`):''}${(p.planets||[]).length?row('星',p.planets.map(x=>esc(x.n)).join('・')+`（ゴールで ${fmt(planetSum(p))}）`):''}${row('お宝',(p.items||[]).length?p.items.length+'個（値段はゴール後）':'なし')}
-  ${row('アイテム',(p.cards||[]).length?p.cards.map(k=>CARDS[k].e+CARDS[k].n).join('<br>'):'なし')}${p.jama?row('じゃま','😈 次のルーレットは1〜3'):''}
+  ${row('アイテム',(p.cards||[]).length?p.cards.map((k,i)=>CARDS[k].e+CARDS[k].n+((Net.mode!=='fb'||p.id===myId)&&!p.done?` <button class="drop" data-drop="${i}">捨てる</button>`:'')).join('<br>'):'なし')}${p.jama?row('じゃま','😈 次のルーレットは1〜3'):''}
   ${row('いる場所',esc(N[p.pos].txt))}</table>
   <div class="row"><button class="pri" id="pLook">コマを見る</button><button id="pClose">とじる</button></div>`;
  $('pClose').onclick=()=>$('ov').hidden=true;
+ $('evBox').querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){$('ov').hidden=true;dropCard(p.id,+b.dataset.drop)}else{b.dataset.sure=1;b.textContent='ほんとに捨てる？'}});
  $('pLook').onclick=()=>{$('ov').hidden=true;const pos=disp[p.id]??p.pos,w=$('boardWrap'),bd=$('board'),y=bd.offsetTop+N[pos].y/MH*bd.offsetHeight;w.scrollTo({top:y-w.clientHeight/2,behavior:'smooth'});const g=$('sq'+pos);if(g){g.classList.add('peek');setTimeout(()=>g.classList.remove('peek'),1600)}};
  $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').hidden=true};
 }
@@ -1984,11 +1998,12 @@ function renderChips(live){
 const who=p=>`<span style="color:${COLORS[p.color]}">●</span> ${esc(p.name)}`;
 function cardBar(p,s){
  const cs=p.cards||[];if(p.done)return '';
- if(p.jama)return `<div class="cards"><div class="sub">😈 じゃまされ中：次のルーレットは1〜3</div></div>`;
+ if(p.jama)return `<div class="cards"><div class="sub">😈 じゃまされ中：次のルーレットは1〜3</div>${cs.includes('charm')?'<button class="cardb" id="btnUnjama" style="margin-top:6px"><b>🧿</b>おまもりでじゃまを消す</button>':''}</div>`;
  if(!cs.length)return '';
  return `<div class="cards"><div class="sub">アイテム（タップで使う）</div><div class="crow">${cs.map((k,i)=>`<button class="cardb" data-card="${k}" ${k==='charm'?'disabled':''}><b>${CARDS[k].e}</b>${CARDS[k].n}${k==='charm'?'<small>持ってるだけで効く</small>':''}</button>`).join('')}</div></div>`;
 }
 function bindCards(p,s){
+ if($('btnUnjama'))$('btnUnjama').onclick=()=>unjama();
  $('act').querySelectorAll('[data-card]').forEach(b=>b.onclick=()=>{const k=b.dataset.card,back=`<button class="cbk" id="cBack">やめる</button>`;
   const lock=()=>$('act').querySelectorAll('button').forEach(x=>x.disabled=true),fail=()=>resync();
   if(k==='small'||k==='big'||k==='double'){lock();roll({card:k}).catch(fail);return}
@@ -2047,6 +2062,7 @@ function miniGame(type,seed,name,mode,done){
 function renderGame(){
  const s=Net.room.state;if(!!s.noHaya!==!!window.__noHaya){window.__noHaya=!!s.noHaya;buildBoard()}moneyShown={};s.players.forEach(p=>moneyShown[p.id]=p.money);
  $('gCode').textContent=Net.mode==='fb'?'合言葉 '+Net.code:'1台モード';
+ $('btnRoom').hidden=!(Net.mode==='fb'&&isHost());
  renderChips();renderPieces();
  $('last').textContent=s.log&&s.log[0]?s.log[0]:'マスをタップすると説明が見られるよ';
  if(s.phase==='end'){renderEnd();return}
@@ -2069,7 +2085,7 @@ function renderGame(){
  if(!mine&&!(pd&&VIEW.has(pd.kind))){$('act').innerHTML=`<div class="wait"><span>${who(actor)} が${pd?'選んでいます…':'の番です'}${isHost()&&Net.mode==='fb'&&!Net.online[actor.id]?` <button id="btnSkip" style="min-height:40px;margin-left:6px">とばす</button>`:''}</span></div>`;if($('btnSkip'))$('btnSkip').onclick=()=>skip();return}
  if(!pd){$('act').innerHTML=actor.done?`<div class="sub" style="text-align:center;margin-bottom:6px">ゴールした人は自分の番に年金ルーレット（-3千〜+5千）</div><button class="pri big" id="btnRoll">${tag}年金ルーレットを回す</button>`:bossAlive(s,actor.pos)?`<div class="ask">${tag}${esc(N[actor.pos].txt)}の前で足止め中…</div><p class="sub" style="text-align:center;margin:-4px 0 8px">ルーレットで <b>${N[actor.pos].need}以上</b>なら勝ち（賞金 +${fmt(N[actor.pos].v)}）。だれかがたおせば通れる</p><button class="pri big" id="btnRoll" style="background:#7a2bd6">👾 ${tag}もう一度たたかう！</button>`:`<button class="pri big" id="btnRoll">${tag}ルーレットを回す</button>${cardBar(actor,s)}`;$('btnRoll').onclick=()=>{$('btnRoll').disabled=true;roll().catch(()=>$('btnRoll').disabled=false)};bindCards(actor,s);return}
  const q=N[pd.node];let h='';
- if(pd.kind==='charm'){const what=q.t==='lose'?`${fmt(q.v)}はらう`:q.t==='skip'?'次の番がお休み':q.t==='pct'?`所持金の${q.v}%（${fmt(Math.floor(actor.money*q.v/100/100)*100)}）が消える`:q.t==='hell'?'👹 地獄のルーレット（1万〜10万円）':q.t==='meteor'?`${fmt(q.v)}はらう（ほかの人ははらう）`:`${q.v}マス戻る`;h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">このままだと<b>${what}</b>。🧿 おまもりを使って無効にする？（持っているおまもり ${(actor.cards||[]).filter(c=>c==='charm').length}こ）</p><div class="row" style="margin-top:0"><button class="pri" data-a="1">🧿 使う</button><button data-a="0">使わない</button></div>`}
+ if(pd.kind==='charm'){const what=q.t==='lose'?`${fmt(q.v)}はらう`:q.t==='skip'?'次の番がお休み':q.t==='pct'?`所持金の${q.v}%（${fmt(Math.floor(actor.money*q.v/100/100)*100)}）が消える`:q.t==='hell'?'👹 地獄のルーレット（1万〜10万円）':q.t==='bhole'?'🕳️ ブラックホールのルーレット（すいこまれると所持金の15〜35%が消える）':q.t==='meteor'?`${fmt(q.v)}はらう（ほかの人ははらう）`:`${q.v}マス戻る`;h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">このままだと<b>${what}</b>。🧿 おまもりを使って無効にする？（持っているおまもり ${(actor.cards||[]).filter(c=>c==='charm').length}こ）</p><div class="row" style="margin-top:0"><button class="pri" data-a="1">🧿 使う</button><button data-a="0">使わない</button></div>`}
  if(pd.kind==='fork')h=`<div class="ask">${tag}${esc(q.txt)}！どっちに進む？</div><div class="opts">${q.opts.map((o,i)=>`<button data-a="${i}"><span>${esc(o.n)}</span><small>${esc(o.note)}</small></button>`).join('')}</div>`;
  if(pd.kind==='grow')h=`<div class="ask">${tag}${esc(q.txt)}！どれを伸ばす？</div><div class="opts">${growOpts(q.v).map((o,i)=>`<button data-a="${i}"><span>${esc(o[0])}</span><small>いま ${actor[['chi','tai','sen'][i]]}</small></button>`).join('')}</div>`;
  if(pd.kind==='item')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">持ち物 ${(actor.cards||[]).length}/${CARD_MAX}${(actor.cards||[]).length>=CARD_MAX?'（いっぱいなら代わりに+2,000円）':''}</p><button class="pri big" data-a="spin">アイテムルーレットを回す！</button>`;
@@ -2078,7 +2094,7 @@ function renderGame(){
  if(pd.kind==='boss')h=`<div class="ask">${tag}${esc(q.txt)}があらわれた！</div><p class="sub" style="text-align:center;margin:-4px 0 8px">ルーレットで <b>${q.need}以上</b>なら勝ち！最初にたおした人だけ賞金 <b>+${fmt(q.v)}</b>。負けたらここで足止め</p><button class="pri big" data-a="spin" style="background:#7a2bd6">👾 たたかう！</button>`;
  if(pd.kind==='slot')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">7️⃣7️⃣7️⃣で <b>+77,777円</b>！💀💀💀だと -20,000円</p><button class="pri big" data-a="spin" style="background:#e0a800">🎰 レバーを引く！</button>`;
  if(pd.kind==='worm')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">すいこまれて、前か後ろにワープ！（-6〜+12マス）ワープした先のマスにも止まる</p><button class="pri big" data-a="spin" style="background:#5b3bd6">🌀 ワームホールに飛びこむ！</button>`;
- if(pd.kind==='alien')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">宇宙人のきまぐれルーレット。おみやげ・能力アップ・さらわれる…まれに<b>いちばんお金持ちと所持金を入れかえ</b>！</p><button class="pri big" data-a="spin" style="background:#2bb35a">👽 宇宙人に話しかける</button>`;
+ if(pd.kind==='alien')h=`<div class="ask">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">宇宙人のきまぐれルーレット。<b>+5万</b>・アイテム2個・お宝・全部の能力+1・<b>いちばんお金持ちと所持金を入れかえ</b>…さらわれることも！</p><button class="pri big" data-a="spin" style="background:#2bb35a">👽 宇宙人に話しかける</button>`;
  if(pd.kind==='bhole')h=`<div class="ask" style="color:#5b3bd6">${tag}${esc(q.txt)}</div><p class="sub" style="text-align:center;margin:-4px 0 8px">半分は<b>すいこまれて所持金の15〜35%が消える</b>。半分は<b>ホワイトホールで +2万〜6万</b>！</p><button class="pri big" data-a="spin" style="background:#1a1033">🕳️ ブラックホールのルーレット…</button>`;
  if(pd.kind==='planet')h=`<div class="ask">${tag}🪐 「${esc(q.nm)}」を買う？（いま ${fmt(actor.money)}）</div><p class="sub" style="text-align:center;margin:-4px 0 8px">値段 ${fmt(q.v)}。ほかの人がこのマスに止まるたびに<b>家賃 ${fmt(q.r)}</b>がもらえる。自分が止まると +${fmt(q.r)}。ゴールで ${fmt(Math.round(q.v*PLANET_SELL/100)*100)} で売れる</p><div class="row" style="margin-top:0"><button class="pri" data-a="1">買う！</button><button data-a="0">買わない</button></div>`;
  if(pd.kind==='hell')h=`<div class="ask" style="color:#c0283c">${tag}👹 地獄マスに止まってしまった…</div><p class="sub" style="text-align:center;margin:-4px 0 8px">出た数×10,000円を払う（1万〜10万円）</p><button class="pri big" data-a="spin" style="background:#3a0a0a">地獄のルーレットを回す…</button>`;
@@ -2173,6 +2189,7 @@ function fxText(fx){const t=[];if(!fx)return 'なにもなし';if(fx.raise)t.pus
 /* --- ルーレット（円盤） --- */
 const WCOL=['#ff8f7a','#ffd23f','#7ed6a0','#8cc4ff','#ffb3d9','#c7a6ff','#ffb86b','#a8e6ff','#f5e663','#9be3a8'];
 function wheelSVG(labels,cols){
+ labels=labels.map(t=>typeof t==='string'?t.replace(/^[+-]?0(千|万|円)$/,'0'):t);
  const n=labels.length,R=140,a=2*Math.PI/n;let o='';
  labels.forEach((t,i)=>{const a0=-Math.PI/2+i*a,a1=a0+a,x0=150+R*Math.cos(a0),y0=150+R*Math.sin(a0),x1=150+R*Math.cos(a1),y1=150+R*Math.sin(a1),am=a0+a/2,deg=am*180/Math.PI+90;
   const fs=String(t).length>5?12:String(t).length>3?15:22;
@@ -2243,7 +2260,7 @@ function play(s){
   go(()=>{$('ov').hidden=true;let j=0;
    const step=()=>{if(tok!==playTok)return;if(j>=path.length){const lp=path.length?path[path.length-1]:ev.from;landFx(lp,ev.lines);const ic=SQ_ICON[(N[lp]||{}).t];const showCard=megaThen(ev,()=>card(head,(ic?ic+' ':'')+ev.title,ev.lines,finish));setTimeout(()=>ev.fest?festIntro(s,ev.fest,()=>festWheel(s,ev.fest,showCard)):showCard(),250);return}disp[ev.pid]=path[j++];renderPieces(ev.pid);sfx('step');setTimeout(step,190)};step()});
  }else if(ev.type==='spin'){
-  if(ev.jp&&!reduce)pachinko(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,ev,()=>card(head,ev.title,ev.lines,finish));
+  if(ev.jp&&!reduce&&evMine(ev))pachinko(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,ev,()=>card(head,ev.title,ev.lines,finish));
   else spinWheel(ev.spin,ev.idx,head+`<div class="sub">${esc(ev.title)}</div>`,megaThen(ev,()=>card(head,ev.title,ev.lines,finish)),ev.cols);
  }else megaThen(ev,()=>card(head,ev.kind==='quiz'||ev.kind==='judge'||ev.kind==='duel'?ev.title:`「${ev.pick}」をえらんだ`,ev.lines,finish))();
  if(ev.type!=='move'){s.players.forEach(x=>disp[x.id]=x.pos);renderPieces()}
@@ -2326,6 +2343,13 @@ function myName(){const n=$('myName').value.trim().slice(0,8);try{localStorage.s
 try{$('myName').value=localStorage.getItem('sg-name')||''}catch(e){}
 function needName(){const n=myName();if(!n){$('homeMsg').textContent='名前を入れてね';$('myName').focus()}return n}
 $('chips').addEventListener('scroll',chipsHint,{passive:true});
+{const c=$('chips');c.addEventListener('wheel',e=>{if(c.scrollWidth>c.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){c.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+ let sx=0,sl=0,down=false,moved=false;c.addEventListener('mousedown',e=>{down=true;moved=false;sx=e.clientX;sl=c.scrollLeft});
+ addEventListener('mousemove',e=>{if(!down)return;const d=e.clientX-sx;if(Math.abs(d)>4){moved=true;c.classList.add('drag')}c.scrollLeft=sl-d});
+ addEventListener('mouseup',()=>{down=false;c.classList.remove('drag')});
+ c.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true)}
+$('btnRoom').onclick=()=>{const b=$('btnRoom');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='やめて戻る？';setTimeout(()=>{b.dataset.sure='';b.textContent='部屋へ'},3500);return}
+ b.dataset.sure='';b.textContent='部屋へ';if(Net.mode==='fb'&&isHost())ref().update({phase:'lobby',state:null})};
 renderLocalLen();renderLocalHaya();$('btnSync').onclick=()=>{resync();sfx('pop')};setSndBtn();setBgmBtn();$('btnBgm').onclick=()=>{bgmOn=!bgmOn;try{localStorage.setItem('sg-bgm',bgmOn?'1':'0')}catch(e){}setBgmBtn();ac();if(!bgmOn&&BGM.gain)BGM.gain.gain.setTargetAtTime(0,AC.currentTime,.05)};$('btnSnd').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('sg-snd',sndOn?'1':'0')}catch(e){}setSndBtn();if(sndOn)sfx('pop')};
 if(!FIREBASE_CONFIG){['btnCreate','btnJoin'].forEach(b=>$(b).disabled=true);$('joinCode').disabled=true;$('homeMsg').textContent='オンラインはまだ準備中（Firebaseの設定後に使えます）。下の「1台であそぶ」でためせます。'}
 $('btnCreate').onclick=async()=>{const n=needName();if(!n)return;$('homeMsg').textContent='部屋をつくっています…';try{await createRoom(n);$('homeMsg').textContent=''}catch(e){$('homeMsg').textContent=e.message||'つながりませんでした'}};
