@@ -456,6 +456,7 @@ const FIREBASE_CONFIG = {
 const $=id=>document.getElementById(id);
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString()+'円';
+const MAX_PLAYERS=10;
 const COLORS=['#ff5a4e','#3a8bff','#2bb35a','#ffb02e','#9a5cff','#ff7ab6','#14b8c4','#8b5a2b','#ff8a1f','#4a4a5a'];
 const COLOR_N=['赤','青','緑','黄','紫','ピンク','水色','茶','オレンジ','黒'];
 const rnd=n=>Math.floor(Math.random()*n);
@@ -817,8 +818,8 @@ const HOUSES=[['アパート',8000,9000],['マンション',15000,19000],['一�
 const houseTaken=(s,p,name)=>s.players.some(o=>o.id!==p.id&&o.house&&o.house.n===name);
 const NOTE=10000,NOTE_BACK=12000,START_MONEY=10000,FIRST_SALARY=0,KID_BONUS=3000,PARAM_BONUS=500;
 // ゴール順のボーナス（人数で変わる）
-const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[40000,20000,10000,5000,0],6:[50000,30000,10000,5000,3000,0]};
-const goalBonus=n=>GOAL_BONUS_BY[Math.min(6,Math.max(2,n))].map(v=>isSpace()?v*SPACE_GOAL_X:v);
+const GOAL_BONUS_BY={2:[10000,0],3:[20000,10000,0],4:[30000,15000,7500,0],5:[40000,20000,10000,5000,0],6:[50000,30000,10000,5000,3000,0],7:[60000,40000,20000,10000,5000,3000,0],8:[70000,45000,25000,12000,6000,3000,1000,0],9:[80000,50000,30000,15000,8000,4000,2000,1000,0],10:[90000,60000,35000,20000,10000,5000,3000,2000,1000,0]};
+const goalBonus=n=>GOAL_BONUS_BY[Math.min(10,Math.max(2,n))].map(v=>isSpace()?v*SPACE_GOAL_X:v);
 const SPACE_GOAL_X=3,SPACE_START=15000;
 const STOPS=new Set(['job','marry','house','goal','fork','exam']);
 const isStop=q=>STOPS.has(q.t)||!!q.stop;
@@ -844,7 +845,7 @@ function label(q){if(q.lb)return q.lb;return{rocket:'ブースト',swap:'シャ�
 /* ---- コースを地図の点にする ---- */
 const MW=360,DX=68,X0=44,RH=96;
 // コースの長さ（短い・ふつう・長い）
-const LENS={short:{n:'みじかめ',d:'約40分'},normal:{n:'ふつう',d:'約60分'},long:{n:'ながめ',d:'約90分'},xlong:{n:'とことん',d:'約2時間半'},space:{n:'🚀 宇宙スピード',d:'約50分・仕事なしの速攻コース'}};
+const LENS={short:{n:'みじかめ',d:''},normal:{n:'ふつう',d:''},long:{n:'ながめ',d:''},xlong:{n:'とことん',d:''},space:{n:'🚀 宇宙スピード',d:'仕事なしの速攻コース'}};
 const EXTRA={
  school:[{t:'quiz',txt:'漢字テスト',ok:{money:1000,chi:1}},{t:'race',stat:'tai',v:2000,txt:'ドッジボール大会'},{t:'choice',txt:'休み時間どうする？',opts:[['図鑑を読む',{chi:1}],['鬼ごっこ',{tai:1}],['お絵かき',{sen:1}]]},{t:'gain',v:500,txt:'お手伝いのごほうび'}],
  campus:[{t:'race',stat:'sen',v:3000,txt:'学園祭のステージ'},{t:'gain',v:2000,txt:'バイト代'}],
@@ -1118,12 +1119,11 @@ function newGame0(players,len,opt){
 }
 // 最初の順番決め：みんなでルーレット（1〜10）を回して、大きい順。同じ数の人どうしはもう一回
 function newGame(players,len,opt){const s=newGame0(players,len,opt),P=s.players;
- const L=P.map((p,k)=>({id:p.id,name:p.name,r:[1+rnd(10)],k}));
- for(let g=0;g<8;g++){const by={};L.forEach(o=>{const key=o.r.join(',');(by[key]=by[key]||[]).push(o)});const tie=Object.values(by).filter(a=>a.length>1);if(!tie.length)break;tie.forEach(a=>a.forEach(o=>o.r.push(1+rnd(10))))}
- const cmp=(a,b)=>{for(let i=0;i<Math.max(a.r.length,b.r.length);i++){const x=a.r[i]||0,y=b.r[i]||0;if(x!==y)return y-x}return a.k-b.k};
- const sorted=L.slice().sort(cmp);sorted.forEach((o,i)=>o.rank=i+1);
- s.players=sorted.map(o=>P.find(p=>p.id===o.id));
- s.seq=1;s.ev={seq:1,type:'order',pid:s.players[0].id,list:L.map(o=>({id:o.id,name:o.name,r:o.r,rank:o.rank}))};
+ // 順番はランダム（何人でも同じ。演出だけ見せる）
+ const sorted=P.slice();for(let i=sorted.length-1;i>0;i--){const j=rnd(i+1);[sorted[i],sorted[j]]=[sorted[j],sorted[i]]}
+ const L=P.map(p=>({id:p.id,name:p.name,rank:sorted.indexOf(p)+1}));
+ s.players=sorted;
+ s.seq=1;s.ev={seq:1,type:'order',pid:s.players[0].id,list:L};
  s.log=[`順番決め：${s.players.map(p=>p.name).join(' → ')}`];return s}
 const clone=o=>JSON.parse(JSON.stringify(o));
 const giveAll=(P,to,amt)=>{let sum=0;P.forEach(o=>{if(o!==to){o.money-=amt;sum+=amt}});to.money+=sum;return sum};
@@ -1359,7 +1359,9 @@ function castVote(st,id,v){
 const DUEL_TYPES={calc:{n:'計算スピード勝負',d:'同じ計算問題。正解をえらぶまでの速さで勝負（まちがえたら負け）'},reflex:{n:'早撃ち勝負',d:'画面が赤から緑になったら、すぐタップ。早すぎるとフライングで負け'},janken:{n:'じゃんけん勝負',d:'グー・チョキ・パーを1つえらぶ。相手には見えない。あいこは最大3回までやり直し'}};
 const DUEL_K=Object.keys(DUEL_TYPES),DUEL_FAIL=1e9;
 // 同じマスに止まったら決闘（みんなが必ず止まるマスはのぞく）
-function duelTarget(s,p){const q=N[p.pos];if(!q||isStop(q)||['start','goal','fork','warp','boss'].includes(q.t))return null;const os=s.players.filter(o=>o.id!==p.id&&!o.done&&o.pos===p.pos);return os.length?os[rnd(os.length)]:null}
+function duelTarget(s,p){const q=N[p.pos];if(!q||isStop(q)||['start','goal','fork','warp','boss'].includes(q.t))return null;const os=s.players.filter(o=>o.id!==p.id&&!o.done&&o.pos===p.pos);if(!os.length)return null;
+ // 人数が多いと決闘が起きすぎるので、5人以上は起きる確率を下げる（4人で100%、6人で約54%、10人で約25%）
+ const n=s.players.length;if(n>4&&rnd(1000)>=Math.pow(4/n,1.5)*1000)return null;return os[rnd(os.length)]}
 function mkDuel(a,b,by){return{kind:'duel',pid:a.id,node:a.pos,a:a.id,b:b.id,by,type:DUEL_K[rnd(DUEL_K.length)],seed:1+rnd(2e9),res:{},t:Date.now()}}
 function useDuel(st,id,target){const s=clone(st),p=s.players.find(x=>x.id===id),t=s.players.find(x=>x.id===target);const i=(p.cards||[]).indexOf('duel');if(i<0||!t||t.done||t.id===p.id||s.pending)return s;
  p.cards.splice(i,1);s.pending=mkDuel(p,t,'item');s.seq++;s.ev=null;s.log=[`⚔️ ${p.name}が${t.name}に決闘状をたたきつけた！`].concat(s.log||[]).slice(0,20);return s}
@@ -1444,8 +1446,8 @@ async function joinRoom(code,name){
   const same=ps.filter(p=>p.name===name);
   if(same.length===1){myId=same[0].id;saveId();Net.code=code;listen();return}
   const e=new Error('pick');e.pick={code,ps,online:v.online||{}};throw e}
- const r=await db.ref(`rooms/${code}/players`).transaction(cur=>{cur=cur||{};if(cur[myId])return cur;if(Object.keys(cur).length>=6)return;const used=Object.values(cur).map(x=>x.color);cur[myId]={name,joined:Date.now(),color:[...Array(COLORS.length).keys()].find(c=>!used.includes(c))};return cur});
- if(!r.committed)throw new Error('部屋がいっぱいです（6人まで）');
+ const r=await db.ref(`rooms/${code}/players`).transaction(cur=>{cur=cur||{};if(cur[myId])return cur;if(Object.keys(cur).length>=MAX_PLAYERS)return;const used=Object.values(cur).map(x=>x.color);cur[myId]={name,joined:Date.now(),color:[...Array(COLORS.length).keys()].find(c=>!used.includes(c))};return cur});
+ if(!r.committed)throw new Error(`部屋がいっぱいです（${MAX_PLAYERS}人まで）`);
  Net.code=code;listen();
 }
 function listen(){
@@ -1922,7 +1924,7 @@ function onRoom(){
  if(s.ev&&s.seq===shown+1){play(s);return}
  shown=s.seq;s.players.forEach(p=>disp[p.id]=p.pos);renderGame();
 }
-function lenButtons(cur,can){return Object.entries(LENS).map(([k,v])=>`<button data-len="${k}" class="${k===cur?'sel':''}" ${can?'':'disabled'}>${v.n}<span>${courseSize(k)}マス・${v.d}</span></button>`).join('')}
+function lenButtons(cur,can){return Object.entries(LENS).map(([k,v])=>`<button data-len="${k}" class="${k===cur?'sel':''}" ${can?'':'disabled'}>${v.n}<span>${courseSize(k)}マス${v.d?'・'+v.d:''}</span></button>`).join('')}
 const _cs={};function courseSize(k){if(_cs[k])return _cs[k];const keep=CUR_LEN;buildCourse(k);_cs[k]=N.length;buildCourse(keep);return _cs[k]}
 let localLen='normal',localNoHaya=false;
 function hayaButtons(no,can){return `<button data-h="0" class="${no?'':'sel'}" ${can?'':'disabled'}>👅 早口言葉あり<span>声に出して言う。みんなで判定</span></button><button data-h="1" class="${no?'sel':''}" ${can?'':'disabled'}>🎯 早口言葉なし<span>しゃべれない所でもOK。代わりに目押しチャレンジ</span></button>`}
@@ -2210,16 +2212,17 @@ setInterval(()=>{if(animating&&Date.now()-playStart>20000)resync()},3000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Net.room&&Net.room.state&&!$('scrGame').hidden){const s=Net.room.state;if(animating||s.seq!==shown)resync()}});
 function orderFx(s,ev,done){
  $('ov').hidden=false;const eb=$('evBox');eb.className='ev';const L=ev.list;
- eb.innerHTML=`<h3>🎲 順番決め！</h3><div class="sub" style="text-align:center;margin:-6px 0 10px">ルーレットの数が大きい人から</div><div class="ordl">${L.map(o=>{const p=s.players.find(x=>x.id===o.id);return `<div class="ordr" data-o="${o.id}"><span class="ordrk"></span><span class="ordn">${who(p)}</span><span class="ordv">?</span></div>`}).join('')}</div><div class="result" id="ordRes" style="font-size:26px;margin-top:6px"></div>`;
- let k=0;const step=()=>{if(k>=L.length){
-   // 順位を出して、上から並べかえる
-   const box=eb.querySelector('.ordl');L.slice().sort((a,b)=>a.rank-b.rank).forEach(o=>{const row=box.querySelector(`[data-o="${o.id}"]`);row.querySelector('.ordrk').textContent=o.rank+'番';row.classList.add('rk'+Math.min(o.rank,4));box.appendChild(row)});
-   sfx('fan');confetti(120,true);$('ordRes').textContent=`${s.players[0].name}からスタート！`;$('ordRes').classList.add('pop');
-   setTimeout(()=>{$('ov').hidden=true;done()},2600);return}
-  const o=L[k],row=eb.querySelector(`[data-o="${o.id}"]`),v=row.querySelector('.ordv');let n=0;row.classList.add('spin');
-  const iv=setInterval(()=>{v.textContent=1+Math.floor(Math.random()*10);sfx('tick');if(++n>=12){clearInterval(iv);row.classList.remove('spin');
-    v.textContent=o.r.length>1?o.r.join(' → '):o.r[0];if(o.r.length>1)v.classList.add('tie');sfx('pop');k++;setTimeout(step,450)}},60)};
- setTimeout(step,500);
+ eb.innerHTML=`<h3>🎲 順番決め！</h3><div class="sub" style="text-align:center;margin:-6px 0 10px">だれが1番になるかな…？</div><div class="ordl">${L.map(o=>{const p=s.players.find(x=>x.id===o.id);return `<div class="ordr" data-o="${o.id}"><span class="ordrk"></span><span class="ordn">${who(p)}</span><span class="ordv"></span></div>`}).join('')}</div><div class="result" id="ordRes" style="font-size:26px;margin-top:6px"></div>`;
+ const rows=L.map(o=>eb.querySelector(`[data-o="${o.id}"]`)),first=L.findIndex(o=>o.rank===1);
+ // スポットライトがぐるぐる回って、だんだん遅くなって1番の人に止まる
+ const n=rows.length,total=n*3+first+1-((n*3)%n);let k=0,cur=-1;
+ const tick=()=>{if(cur>=0)rows[cur].classList.remove('spin');cur=k%n;rows[cur].classList.add('spin');sfx('tick');k++;
+  if(k<total){const left=total-k;setTimeout(tick,left<4?260:left<8?150:70);return}
+  setTimeout(()=>{rows[cur].classList.remove('spin');sfx('pop');reveal()},380)};
+ const reveal=()=>{const box=eb.querySelector('.ordl');const ord=L.slice().sort((a,b)=>a.rank-b.rank);
+  ord.forEach((o,i)=>setTimeout(()=>{const row=box.querySelector(`[data-o="${o.id}"]`);row.querySelector('.ordrk').textContent=o.rank+'番';row.classList.add('rk'+Math.min(o.rank,4));box.appendChild(row);if(i)sfx('tick');
+   if(i===ord.length-1){sfx('fan');confetti(120,true);$('ordRes').textContent=`${s.players[0].name}からスタート！`;$('ordRes').classList.add('pop');setTimeout(()=>{$('ov').hidden=true;done()},2400)}},i===0?0:500+i*140))};
+ setTimeout(tick,500);
 }
 function play(s){
  animating=true;playStart=Date.now();const tok=++playTok;const ev=s.ev,p=s.players.find(x=>x.id===ev.pid),head=`<div class="who">${who(p)}</div>`;
@@ -2330,9 +2333,9 @@ $('btnJoin').onclick=async()=>{const n=needName();if(!n)return;const c=$('joinCo
 $('btnStart').onclick=()=>startGame();
 $('btnLeave').onclick=leave;
 $('btnCopy').onclick=async()=>{const url=location.href.split('#')[0]+'#room'+Net.code;try{await navigator.clipboard.writeText(url);$('lobbyMsg').textContent='コピーしました'}catch(e){$('lobbyMsg').textContent=url}};
-let localColors=[0,1,2,3,4,5];
+let localColors=[0,1,2,3,4,5,6,7,8,9];
 function renderLocalDots(){document.querySelectorAll('[data-lc]').forEach(b=>{const i=+b.dataset.lc;b.style.background=COLORS[localColors[i]]})}
-$('localNames').innerHTML=[0,1,2,3,4,5].map(i=>`<div style="display:flex;gap:8px;align-items:center"><button class="dot lc" data-lc="${i}" style="background:${COLORS[i]}" title="タップで色を変える">${i+1}</button><input data-ln="${i}" maxlength="8" placeholder="${i<2?'名前（必須）':'名前（空ならなし）'}" value="${['Aさん','Bさん'][i]||''}" autocomplete="off"></div>`).join('');
+$('localNames').innerHTML=[0,1,2,3,4,5,6,7,8,9].map(i=>`<div style="display:flex;gap:8px;align-items:center"><button class="dot lc" data-lc="${i}" style="background:${COLORS[i]}" title="タップで色を変える">${i+1}</button><input data-ln="${i}" maxlength="8" placeholder="${i<2?'名前（必須）':'名前（空ならなし）'}" value="${['Aさん','Bさん'][i]||''}" autocomplete="off"></div>`).join('');
 document.querySelectorAll('[data-lc]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lc;let c=localColors[i];do{c=(c+1)%COLORS.length}while(localColors.some((x,j)=>j!==i&&x===c));localColors[i]=c;renderLocalDots()});
 $('btnLocal').onclick=()=>{const ps=[...document.querySelectorAll('[data-ln]')].map((e,i)=>({name:e.value.trim().slice(0,8),color:localColors[i]})).filter(x=>x.name).map((x,i)=>({id:'L'+i,name:x.name,color:x.color}));if(ps.length<2)return;Net.mode='local';Net.code=null;Net.room={phase:'play',state:newGame(ps,localLen,{noHaya:localNoHaya})};shown=0;onRoom()};
 const hm=location.hash.match(/^#room(\d{4})$/);if(hm&&FIREBASE_CONFIG){$('joinCode').value=hm[1];$('homeMsg').textContent='名前を入れて「部屋に入る」を押してね'}
