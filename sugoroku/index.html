@@ -1161,14 +1161,16 @@ function jobSegs(p){
  for(let k=0;segs.length<n;k++)segs.push([ok[k%ok.length].n,ok[k%ok.length].s]);
  return segs.sort(()=>Math.random()-.5);
 }
-// 転職ルーレット：半分は安い仕事（フリーター・ギャンブラー・鳶職）、半分はなれる中でいちばん高い仕事。今の仕事は入らない
+// 転職ルーレット（9マス）：上（なれる中で給料が高い仕事）5マス、下（安い仕事）4マス。
+// 同じ仕事ばかりにならないよう、候補が何個かあるときはバラバラの仕事でうめる。今の仕事は入らない
 function changeSegs(p){
- const L=LOWJ(),J=jobsOf();
- const can=j=>!j.gamble&&j.n!==L.fr&&(!j.edu||p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v);
- const low=[[L.fr,1500],[L.g,GAMBLER_BASE],[L.t,2800]].filter(x=>x[0]!==p.job);
- const high=J.filter(j=>can(j)&&j.n!==p.job&&j.n!==L.t).sort((a,b)=>b.s-a.s).slice(0,2).map(j=>[j.n,j.s]);
- if(!high.length)high.push([L.k,3000]);
- const segs=[];for(let k=0;k<4;k++)segs.push(low[k%low.length]);for(let k=0;k<4;k++)segs.push(high[k%high.length]);
+ const L=LOWJ(),J=jobsOf(),LOW=[L.fr,L.g,L.t,L.k];
+ const can=j=>!j.gamble&&!LOW.includes(j.n)&&(!j.edu||p.edu)&&Object.entries(j.need||{}).every(([k,v])=>p[k]>=v);
+ const lowP={[L.fr]:1500,[L.g]:GAMBLER_BASE,[L.t]:2800,[L.k]:3000};
+ const low=LOW.filter(n=>n!==p.job).map(n=>[n,lowP[n]]);
+ let high=J.filter(j=>can(j)&&j.n!==p.job&&j.s>3000).sort((a,b)=>b.s-a.s).slice(0,5).map(j=>[j.n,j.s]);
+ if(!high.length)high=[[L.k===p.job?L.t:L.k,L.k===p.job?2800:3000]];
+ const segs=[];for(let k=0;k<5;k++)segs.push(high[k%high.length]);for(let k=0;k<4;k++)segs.push(low[k%low.length]);
  return segs.sort(()=>Math.random()-.5);
 }
 function walk(p,steps,path,lines,s){
@@ -2165,7 +2167,7 @@ function descOf(q){
   case 'fest':{const s=Net.room&&Net.room.state,n=s?s.players.length:6;return '<p>だれかが<b>最初に通るか止まったとき</b>に、全員参加で1回だけ開かれる。</p><p><b>知力・体力・センスを全部たした数</b>が大きい人ほど、上位に入りやすい（合計を2乗した大きさでルーレットの広さが決まる）。</p><p>賞金（'+n+'人）：'+festPrize(n).map((v,i)=>(i+1)+'位 '+fmt(v)).join('、')+'</p>'+(s&&s.festDone?'<p class="sub">もう開催された</p>':'')}
   case 'warp':return '<p>ここに<b>ぴったり止まった人だけ</b>、+10,000円もらってひみつの島へワープできる。島は海・山ルートのかわりに通る道で、お宝とお金がもらえるマスだらけで、通るだけでも金貨（+3,000円）が拾える。島を出ると老後エリアに合流する。</p><p>通りすぎた人は何も起きない。</p>';
   case 'item':return '<p>止まらなくても、通るだけでアイテムが1つもらえる（1つのマスにつき1人1回。持てるのは'+CARD_MAX+'つまで。いっぱいなら代わりに+2,000円）。自分の番にルーレットを回す前に使える。</p><ul>'+Object.values(CARDS).map(c=>`<li>${c.e} <b>${c.n}</b>：${c.d}</li>`).join('')+'</ul>';
-  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。転職ルーレットは<b>安い仕事か、高い仕事かの大ばくち</b>：半分はフリーター・ギャンブラー・鳶職、半分はいまなれる中でいちばん高い仕事。今と同じ仕事は出ない（大卒でもフリーターになることがある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
+  case 'change':return '<p>転職ルーレットを回すか、今の仕事を続けるか選べる。転職ルーレットは<b>安い仕事か、高い仕事かの大ばくち</b>：9マスのうち<b>5マスは、いまなれる中で給料が高い仕事</b>（上から5つまで、バラバラに入る）、<b>4マスはフリーター・ギャンブラー・鳶職・会社員</b>。今と同じ仕事は出ない（大卒でもフリーターになることがある）。</p>'+(q.stop?'<p>とことんコースでは、ここで必ず止まる。</p>':'');
   case 'treasure':return '<p>お宝ルーレットで10種類から1つもらえる（'+TREASURE.map(t=>t[0]).join('、')+'）。値段はゴールしたあとの結果発表でわかる。0円のガラクタのこともあれば、何万円もするお宝のことも！</p>';
   case 'race':{const s=Net.room&&Net.room.state,k=q.stat;let t='';if(s){const sg=raceSegs(s.players,k),c={};sg.forEach(id=>c[id]=(c[id]||0)+1);t='<p class="sub">いまの当たりやすさ：'+s.players.map(p=>esc(p.name)+' '+Math.round((c[p.id]||0)/sg.length*100)+'%').join('、')+'</p>'}
    return `<p>だれが止まっても、全員参加の大会ルーレットを回す。${STAT_N[k]}が高い人ほどルーレットの自分の場所が広くなる（1人最低1マス）。</p><p>優勝した人が +${fmt(q.v)}。止まった人が勝つとは限らない。</p>${t}`}
