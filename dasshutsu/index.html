@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ふたりで脱出｜なぞの部屋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ちょっとこわくてワクワクする、ふたりの通話ゲーム
+   IDEA: 部屋の中の人と、外の協力者。見えているものがちがう
+   COLOUR: 夜の部屋（こい紺）＋ランプの黄色＋警告の赤 */
+:root{color-scheme:dark;--bg:#12131f;--card:#1d1f33;--ink:#f3eedd;--sub:#a9a6b8;--lamp:#ffd166;--red:#ff5d5d;--ok:#5fdc9a;--line:#33365a;--a:#6ec6ff;--b:#ff9fd2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(120% 80% at 50% 0%,#24264a 0%,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.65 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 80px}
+h1{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:clamp(30px,9vw,46px);line-height:1.1;margin:8px 0 6px;letter-spacing:.02em}
+h1 small{display:block;font-size:.42em;color:var(--lamp);letter-spacing:.2em;margin-bottom:6px}
+h2{font-size:20px;margin:0 0 8px;line-height:1.35}
+p{margin:0 0 12px}.sub{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 30px -20px #000}
+button{font:inherit;font-weight:700;color:var(--ink);background:#2b2e4d;border:2px solid var(--line);border-radius:14px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--lamp);color:#1a1405;border-color:var(--lamp)}
+button.ghost{background:none;border-color:var(--line);color:var(--sub);min-height:40px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+input{font:inherit;font-size:20px;font-weight:700;width:100%;background:#0e0f1a;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 14px;letter-spacing:.08em}
+input:focus{outline:none;border-color:var(--lamp)}
+.role{display:grid;gap:12px;margin-top:16px}
+.role button{min-height:auto;padding:16px;text-align:left;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;border-radius:18px}
+.role .ic{font-size:34px;line-height:1;text-align:center}
+.role b{display:block;font-size:19px}.role span{color:var(--sub);font-size:13px;font-weight:500}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.who{font-weight:900;font-size:14px;padding:4px 12px;border-radius:99px;background:#0003;border:1px solid var(--line)}
+.who.A{color:var(--a)}.who.B{color:var(--b)}
+.timer{font-family:"Dela Gothic One",sans-serif;font-size:20px;color:var(--lamp);font-variant-numeric:tabular-nums}
+.steps{display:flex;gap:6px;margin:4px 0 2px}.steps i{flex:1;height:6px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--lamp)}.steps i.done{background:var(--ok)}
+.stage-t{font-size:12px;letter-spacing:.2em;color:var(--lamp);font-weight:900}
+.story{border-left:3px solid var(--lamp);padding:2px 0 2px 12px;color:#dcd6c4;font-size:15px}
+.err{color:var(--red);font-weight:700;min-height:1.5em;margin:6px 0 0;font-size:14px}
+.shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
+.pw{margin-top:12px;background:#0e0f1a;border:2px dashed var(--ok);border-radius:16px;padding:14px;text-align:center}
+.pw small{display:block;color:var(--ok);font-weight:900;font-size:13px}
+.pw b{display:block;font-size:28px;letter-spacing:.12em;margin:2px 0}
+.pw .sub{margin:0}
+.hint{margin-top:10px}.hint p{background:#0004;border-radius:12px;padding:8px 12px;font-size:14px;margin:6px 0 0}
+/* 記号 */
+.glyphs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.gl{background:#f3eedd;border-radius:12px;aspect-ratio:1;display:grid;place-items:center}
+.gl svg{width:78%;height:78%}
+.gtab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.gtab div{background:#f3eedd;border-radius:12px;display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 10px 6px 6px}
+.gtab svg{width:52px;height:52px}
+.gtab b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;color:#1a1405}
+.door{background:linear-gradient(#5a3a28,#3e2618);border:3px solid #2a170e;border-radius:14px 14px 4px 4px;padding:14px 12px 16px}
+/* 線 */
+.box{background:#2a2c40;border:3px solid #555a80;border-radius:14px;padding:12px 8px 6px;position:relative}
+.box .lbl{position:absolute;top:-12px;left:12px;background:var(--red);color:#fff;font-size:12px;font-weight:900;padding:1px 10px;border-radius:99px}
+.wires{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wire{display:grid;justify-items:center;gap:6px;background:none;border:0;padding:0;min-height:0}
+.wire svg{width:100%;height:150px}
+.wire span{font-size:12px;color:var(--sub);font-weight:700}
+.wire.cut svg{opacity:.35}
+.rules{margin:6px 0 0;padding-left:1.4em}.rules li{margin:6px 0}
+/* ドット */
+.frame{background:#c8a25a;padding:14px;border-radius:8px;box-shadow:inset 0 0 0 4px #8a6a2a;width:min(240px,80%);margin:8px auto}
+.pix{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:#f3eedd;padding:8px;border-radius:2px}
+.pix i{aspect-ratio:1;border-radius:2px;background:#e8e0c8}.pix i.on{background:#2a2433}
+.pats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.pats div{background:#0004;border-radius:12px;padding:8px;text-align:center}
+.pats .pix{padding:5px;gap:2px}
+.pats b{display:block;margin-top:4px}
+/* 矢印 */
+.dial{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.arw{width:62px;height:76px;background:#f3eedd;border-radius:12px;display:grid;place-items:center;grid-template-rows:1fr auto;padding:6px 0}
+.arw svg{width:40px;height:40px}.arw em{font-style:normal;color:#1a1405;font-size:12px;letter-spacing:2px;font-weight:900;line-height:1}
+.kgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(300px,100%);margin:10px auto}
+.kgrid div{aspect-ratio:1;background:#f3eedd;color:#1a1405;border-radius:10px;display:grid;place-items:center;font-size:22px;font-weight:900}
+.kgrid div.st{background:var(--lamp)}
+/* リズム */
+.lamp{width:110px;height:110px;border-radius:50%;margin:10px auto;background:#3a2f1a;border:4px solid #6a5a32;transition:background .05s,box-shadow .05s}
+.lamp.on{background:#fff3b0;box-shadow:0 0 40px 10px #ffd16699}
+.rtab{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px;margin:10px 0}
+.rtab div{display:flex;justify-content:space-between;align-items:center;background:#0004;border-radius:10px;padding:6px 12px}
+.rtab b{font-size:22px}.rtab code{font-family:"Dela Gothic One",sans-serif;font-size:18px;letter-spacing:4px;color:var(--lamp)}
+/* 7セグ */
+.seg{display:flex;gap:10px;justify-content:center;background:#0b0c14;border-radius:14px;padding:16px 10px;margin:10px 0}
+.seg svg{width:56px;height:96px}
+.end{text-align:center}
+.end .big{font-family:"Dela Gothic One",sans-serif;font-size:42px;color:var(--lamp);line-height:1.2;margin:10px 0}
+.stat{display:flex;justify-content:center;gap:18px;margin:10px 0}.stat div{font-size:13px;color:var(--sub)}.stat b{display:block;font-size:22px;color:var(--ink)}
+.back{display:inline-block;color:var(--sub);font-size:14px;margin-top:8px}
+.fade{animation:fd .4s ease}@keyframes fd{from{opacity:0;transform:translateY(6px)}}
+.flash{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:9}
+.flash.go{animation:fl .5s}@keyframes fl{0%{opacity:.6}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<div class="wrap" id="app"></div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const app=$('#app');
+// ===== なぞのデータ（2人とも同じ答えになるよう固定） =====
+// 記号：形（○□△▽）× しるし（点・横線・たて線）
+const SHAPES={o:'<circle cx="50" cy="50" r="34"/>',s:'<rect x="16" y="16" width="68" height="68"/>',t:'<path d="M50 12 L88 82 H12Z"/>',v:'<path d="M50 88 L88 18 H12Z"/>'};
+const MARKS={d:(sh)=>`<circle cx="50" cy="${sh==='t'?60:sh==='v'?40:50}" r="7" fill="#1a1405" stroke="none"/>`,h:(sh)=>`<path d="M${sh==='o'||sh==='s'?28:32} ${sh==='t'?62:sh==='v'?38:50} H${sh==='o'||sh==='s'?72:68}"/>`,l:(sh)=>`<path d="M50 ${sh==='t'?36:sh==='v'?24:28} V${sh==='t'?76:sh==='v'?64:72}"/>`};
+const glyph=k=>`<svg viewBox="0 0 100 100" fill="none" stroke="#1a1405" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">${SHAPES[k[0]]}${MARKS[k[1]](k[0])}</svg>`;
+const GTAB=[['od',3],['oh',8],['ol',1],['sd',6],['sh',0],['sl',9],['td',2],['th',7],['tl',4],['vd',5],['vh',2],['vl',8]];
+const DOOR=['vl','od','th','sl']; // → 8 3 7 9
+// 線
+const WIRES=[['黄','しま'],['赤','むじ'],['青','しま'],['白','水玉'],['黒','むじ']];
+const WCOL={赤:'#e8453c',青:'#3a8bff',黄:'#ffd23f',白:'#f4f4f4',黒:'#26262e'};
+const WIRE_OK=2;
+// ドット絵
+const PATS=[['ほし','..#...###.#####.###..#.#.'],['ふね','..#....##.#####.###......'],['やね','..#...###.#####.###......'],['かぎ','.##..#..#..##....#....##.'],['つき','.###.#....#....#.....###.'],['くつ','.#....#....#....####.####.']];
+const PAINT='ふね';
+// 矢印（向き, 歩数）
+const ARROWS=[[-45,1],[180,2],[90,1],[45,1],[-90,2]];
+const KGRID='はすみえおけしぎほへれの★やなりいかうちろむこらに';
+const SAFE='ほしのかぎ';
+// リズム
+const RTAB=[['い','・ー'],['あ','ーー'],['す','・ーー'],['せ','ーー・'],['さ','・・ー'],['か','ー・'],['き','ー・・'],['う','・・'],['た','ー'],['ほ','・']];
+const RHYTHM='すいせい';
+// 7セグ（左半分・右半分）
+const DIG='6958';
+const SEGS={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
+// 合言葉
+const PW=['あおいとり','まよなかのにじ','ねむいくじら','ひかりのまど','さいごのかぎ','そとのせかい'];
+const HINTS={
+ 1:['部屋の中の人は、記号の「形」と「中のしるし」を1つずつ伝えよう。三角が上向きか下向きかに注意！','外の人は表から同じ記号をさがして、数字を4つ順番に伝える。'],
+ 2:['部屋の中の人は、5本の線の「色」と「もよう」を左から順に全部伝えよう。','ルールは上から順番にたしかめて、最初に当てはまったものだけを使う。'],
+ 3:['部屋の中の人は、絵を「たて5×よこ5」のマスとして、1行ずつ黒いマスの場所を伝えよう。','似ている絵が3つある。いちばん下の行と、上から2行目に注目。'],
+ 4:['部屋の中の人は、矢印の向きと、矢印の下の点の数（何マス進むか）を伝えよう。','外の人は★から出発して、矢印の向きに点の数だけ進む。止まったマスの文字を順番につなげる。ななめもある。'],
+ 5:['部屋の中の人は、光と音のリズムを「ピッ」「ピーー」で口でまねして伝えよう。','4文字の言葉。短い＝・、長い＝ー。グループのあいだは少し間があく。'],
+ 6:['ふたりとも、自分に見えている「光っている線」の場所を1けたずつ伝えあおう。','デジタル時計の数字が、たてに半分ずつ見えている。左半分と右半分を合わせると数字になる。']};
+// ===== 保存 =====
+const role=new URLSearchParams(location.search).get('r');
+const KEY='dasshutsu-v1-'+role;
+let st=null;
+try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const norm=s=>String(s||'').trim().replace(/[\s　]/g,'').replace(/[ァ-ン]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+// ===== 音 =====
+let AC=null;const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC};
+function beep(f,d,v=.12,type='square'){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
+const okSnd=()=>{beep(660,.12);setTimeout(()=>beep(880,.12),110);setTimeout(()=>beep(1320,.25),220)};
+const ngSnd=()=>{beep(160,.3,.15,'sawtooth')};
+function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+// ===== 共通の部品 =====
+const fmtT=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
+let tick=null;
+function header(n){
+ return `<div class="top"><span class="who ${role}">${role==='A'?'🔒 部屋の中の人':'📞 外の協力者'}</span><span class="timer" id="tm">0:00</span></div>
+ <div class="steps">${[1,2,3,4,5,6].map(i=>`<i class="${i<n?'done':i===n?'on':''}"></i>`).join('')}</div>`}
+function startTick(){clearInterval(tick);const u=()=>{const e=$('#tm');if(e&&st)e.textContent=fmtT((st.end||Date.now())-st.t0)};u();tick=setInterval(u,500)}
+function hintBox(n){const k=st.hint[n]||0;return `<div class="hint">${(HINTS[n]||[]).slice(0,k).map(h=>`<p>💡 ${h}</p>`).join('')}${k<2?`<button class="ghost" data-hint="${n}">ヒントを見る（${k+1}/2）</button>`:''}</div>`}
+function bindHint(){app.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const n=+b.dataset.hint;st.hint[n]=(st.hint[n]||0)+1;st.hints++;save();render()})}
+function wrong(el,msg){ngSnd();st.miss++;save();const c=el.closest('.card');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}const e=app.querySelector('.err');if(e)e.textContent=msg||'ちがうみたい…もう一度ふたりで確認しよう'}
+function pwCard(i,to){return `<div class="pw fade"><small>✅ とけた！ 相手にこの合言葉を伝えよう</small><b>${PW[i]}</b><p class="sub">${to}</p></div>`}
+function pwInput(label,id){return `<div class="card"><h2>${label}</h2><div class="row"><input id="${id}" placeholder="ひらがなで入力" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" data-pw="${id}">入力する</button></div><p class="err"></p></div>`}
+// ===== 画面 =====
+function render(){
+ if(!role)return home();
+ if(!st)return intro();
+ if(role==='A')renderA();else renderB();
+ bindHint();startTick();
+}
+function home(){
+ app.innerHTML=`<h1><small>ふたりで脱出</small>なぞの部屋</h1>
+ <p class="story">ひとりは、知らない部屋にとじこめられた。もうひとりは、外から通話で助ける。<br>ふたりに見えているものは、ぜんぜんちがう――。</p>
+ <div class="card"><h2>あそびかた</h2>
+ <ul style="margin:0;padding-left:1.2em;font-size:15px">
+ <li><b>2人で、それぞれ自分のスマホで</b>このページを開く</li>
+ <li>1人は「部屋の中の人」、もう1人は「外の協力者」をえらぶ</li>
+ <li><b>通話しながら</b>、見えているものを口で説明しあってなぞをとく</li>
+ <li>相手の画面は見せちゃダメ！ 口だけで伝えよう</li>
+ <li>全部で6つのなぞ。だいたい20〜40分</li></ul></div>
+ <div class="role">
+  <button data-role="A"><span class="ic">🔒</span><div><b>部屋の中の人</b><span>とじこめられた人。カギや装置をさわれる</span></div></button>
+  <button data-role="B"><span class="ic">📞</span><div><b>外の協力者</b><span>部屋の外にいる人。なぞの手がかりを持っている</span></div></button>
+ </div>
+ <a class="back" href="../">← ゲーム一覧にもどる</a>`;
+ app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{location.search='?r='+b.dataset.role});
+}
+function intro(){
+ const A=role==='A';
+ app.innerHTML=`<h1><small>${A?'🔒 部屋の中の人':'📞 外の協力者'}</small>${A?'目が覚めると…':'電話が鳴った'}</h1>
+ <p class="story">${A?'目が覚めると、知らない部屋にいた。ドアにはカギ。スマホだけが手元にある。<br>…そうだ、あいつに電話しよう。':'夜中、友だちから電話がかかってきた。「とじこめられた！助けて！」<br>なぜか手元には、なぞの「手がかりノート」がある。'}</p>
+ <div class="card"><p>相手も「${A?'外の協力者':'部屋の中の人'}」でこのページを開いているか確認してね。<br>通話をつないだら、<b>ふたり同時に</b>スタート！</p>
+ <button class="pri" id="go" style="width:100%">スタート</button></div>
+ <button class="ghost" id="chg">役をえらびなおす</button>`;
+ $('#go').onclick=()=>{ac();st={t0:Date.now(),a:1,b:1,miss:0,hints:0,hint:{},cut:[],solved:{}};save();render()};
+ $('#chg').onclick=()=>{location.search=''};
+}
+// ---- 部屋の中の人 ----
+function renderA(){
+ const n=st.a;let h=header(Math.min(n,6));
+ if(n===1){h+=`<div class="card fade"><div class="stage-t">なぞ 1 ／ 6</div><h2>記号のドア</h2>
+  <p class="story">ドアに、見たことのない記号が4つほられている。下には4ケタの数字のカギ。</p>
+  <div class="door"><div class="glyphs">${DOOR.map(k=>`<div class="gl">${glyph(k)}</div>`).join('')}</div></div>
+  <div class="row" style="margin-top:12px"><input id="in1" inputmode="numeric" maxlength="4" placeholder="4ケタの数字"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="ok1">カギを開ける</button></div><p class="err"></p>${hintBox(1)}</div>`;
+  if(st.solved[1])h=header(1)+`<div class="card">${pwCard(0,'相手が入力したら、次の部屋へ進もう。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
+ if(n===2){h+=`<div class="card fade"><div class="stage-t">なぞ 2 ／ 6</div><h2>あやしい箱</h2>
+  <p class="story">部屋のすみに、カチカチ音がする箱。線が5本。<b>1本だけ</b>切れば止まりそうだ。</p>
+  <div class="box"><span class="lbl">⚠ キケン</span><div class="wires">${WIRES.map((w,i)=>`<button class="wire ${st.cut.includes(i)?'cut':''}" data-w="${i}">${wireSvg(w,st.cut.includes(i))}<span>${i+1}</span></button>`).join('')}</div></div>
+  <p class="sub" style="margin-top:8px">線をタップすると切る。まちがえると…？</p><p class="err"></p>${hintBox(2)}</div>`;
+  if(st.solved[2])h=header(2)+`<div class="card">${pwCard(1,'カチカチが止まった。箱の中にメモがあった…')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
+ if(n===3){h+=`<div class="card fade"><div class="stage-t">なぞ 3 ／ 6</div><h2>へんな絵</h2>
+  <p class="story">かべに、点で描かれた小さな絵がかざってある。額の下に「この絵の名前を入れよ」。</p>
+  <div class="frame">${pixHtml(PATS.find(p=>p[0]===PAINT)[1])}</div>
+  <div class="row" style="margin-top:10px"><input id="in3" placeholder="絵の名前（ひらがな）" autocomplete="off"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="ok3">入力する</button></div><p class="err"></p>${hintBox(3)}</div>`;
+  if(st.solved[3])h=header(3)+`<div class="card">${pwCard(2,'絵がずれて、うしろから金庫が出てきた。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
+ if(n===4){h+=`<div class="card fade"><div class="stage-t">なぞ 4 ／ 6</div><h2>金庫のダイヤル</h2>
+  <p class="story">金庫の扉に、矢印が5つ。でもダイヤルはこわれていて回せない。<br>…外の人なら、何かわかるかも。</p>
+  <div class="dial">${ARROWS.map(a=>arrowHtml(a)).join('')}</div>
+  <p class="sub">外の人が金庫のなぞをとくと、<b>合言葉</b>を教えてくれる。それを下に入れよう。</p></div>
+  ${pwInput('外の人から聞いた合言葉','in4')}${hintBox(4)}`}
+ if(n===5){h+=`<div class="card fade"><div class="stage-t">なぞ 5 ／ 6</div><h2>光るランプ</h2>
+  <p class="story">金庫の中に、ランプとボタン。押すと、光と音が鳴る。紙には「4文字の言葉を入れよ」。</p>
+  <div class="lamp" id="lamp"></div>
+  <div class="row"><button id="play">▶ ランプを光らせる</button></div>
+  <div class="row" style="margin-top:12px"><input id="in5" placeholder="4文字の言葉（ひらがな）" autocomplete="off"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="ok5">入力する</button></div><p class="err"></p>${hintBox(5)}</div>`;
+  if(st.solved[5])h=header(5)+`<div class="card">${pwCard(4,'金庫の奥に、最後のドアのスイッチがあった。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
+ if(n===6){h+=`<div class="card fade"><div class="stage-t">なぞ 6 ／ 6</div><h2>最後のドア</h2>
+  <p class="story">出口のドアに、デジタルの数字。でも<b>右半分がこわれて見えない</b>。</p>
+  <div class="seg">${DIG.split('').map(d=>segSvg(d,'L')).join('')}</div>
+  <div class="row" style="margin-top:10px"><input id="in6" inputmode="numeric" maxlength="4" placeholder="4ケタの数字"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="ok6">ドアを開ける</button></div><p class="err"></p>${hintBox(6)}</div>`}
+ if(n>=7)return endA();
+ app.innerHTML=h;
+ const nx=$('#nx');if(nx)nx.onclick=()=>{st.a++;save();render();scrollTo(0,0)};
+ const chk=(id,ans,stage)=>{const b=$('#ok'+stage);if(!b)return;b.onclick=()=>{const v=norm($('#'+id).value);if(v===ans){okSnd();flash();st.solved[stage]=1;if(stage===6){st.end=Date.now();st.a=7}save();render()}else wrong(b)}};
+ chk('in1','8379',1);chk('in3',PAINT,3);chk('in5',RHYTHM,5);chk('in6',DIG,6);
+ app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;if(st.cut.includes(i))return;st.cut.push(i);if(i===WIRE_OK){okSnd();flash();st.solved[2]=1;save();render()}else{save();render();wrong(app.querySelector('.box')||b,'バチッ！ ちがう線だった…（ミス+1）。まだ止まっていない！');}});
+ const pb=app.querySelector('[data-pw="in4"]');if(pb)pb.onclick=()=>{if(norm($('#in4').value)===PW[3]){okSnd();flash();st.a=5;save();render();scrollTo(0,0)}else wrong(pb)};
+ const pl=$('#play');if(pl)pl.onclick=()=>playRhythm(pl);
+}
+function endA(){
+ app.innerHTML=header(7)+`<div class="card end fade"><div class="big">脱出成功！</div><p>ドアが開いた。外の空気がおいしい。</p>
+ <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
+ ${pwCard(5,'外の人にも伝えて、いっしょにお祝いしよう！')}</div>
+ <button class="ghost" id="rs">最初からやり直す</button> <a class="back" href="../">← ゲーム一覧</a>`;
+ $('#rs').onclick=reset;startTick();
+}
+// ---- 外の協力者 ----
+function renderB(){
+ const n=st.b;let h=header(Math.min(n,6));
+ if(n===1){h+=`<div class="card fade"><div class="stage-t">手がかり 1 ／ 6</div><h2>記号の表</h2>
+  <p class="story">ノートの最初のページに、記号と数字の表。部屋の中の人に、ドアの記号を聞いてみよう。</p>
+  <div class="gtab">${GTAB.map(([k,d])=>`<div>${glyph(k)}<b>${d}</b></div>`).join('')}</div>${hintBox(1)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw1')}`}
+ if(n===2){h+=`<div class="card fade"><div class="stage-t">手がかり 2 ／ 6</div><h2>線の切り方</h2>
+  <p class="story">ノートに「箱の止め方」。<b>上から順に</b>たしかめて、最初に当てはまったものだけ使う。線は左から1本目、2本目…と数える。</p>
+  <ol class="rules">
+   <li>水玉の線が<b>2本以上</b>あるなら、右から2本目を切る。</li>
+   <li>赤い線が<b>1本もない</b>なら、いちばん左を切る。</li>
+   <li><b>しまの青い線</b>があるなら、それを切る。</li>
+   <li>白い線が黒い線より左にあるなら、いちばん右を切る。</li>
+   <li>どれでもないなら、赤い線を切る。</li></ol>${hintBox(2)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw2')}`}
+ if(n===3){h+=`<div class="card fade"><div class="stage-t">手がかり 3 ／ 6</div><h2>絵の名前</h2>
+  <p class="story">ノートに、点で描いた絵と名前の一覧。部屋の絵はこの中のどれかだ。</p>
+  <div class="pats">${PATS.map(([w,p])=>`<div>${pixHtml(p)}<b>${w}</b></div>`).join('')}</div>${hintBox(3)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw3')}`}
+ if(n===4){h+=`<div class="card fade"><div class="stage-t">手がかり 4 ／ 6</div><h2>金庫の文字盤</h2>
+  <p class="story">ノートに文字の表と「★から矢印のとおりに進め。止まったマスの文字が答え」。<br>こんどは<b>あなたが</b>答えを入れる番！</p>
+  <div class="kgrid">${KGRID.split('').map(c=>`<div class="${c==='★'?'st':''}">${c}</div>`).join('')}</div>
+  <div class="row"><input id="in4" placeholder="答え（ひらがな）" autocomplete="off"></div>
+  <div class="row" style="margin-top:10px"><button class="pri" id="ok4">入力する</button></div><p class="err"></p>${hintBox(4)}</div>`;
+  if(st.solved[4])h=header(4)+`<div class="card">${pwCard(3,'これを部屋の中の人に伝えると、金庫が開く！')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次の手がかりへ</button></div></div>`}
+ if(n===5){h+=`<div class="card fade"><div class="stage-t">手がかり 5 ／ 6</div><h2>光の暗号表</h2>
+  <p class="story">ノートに「光の長さで文字になる」。<b>・</b>＝短く光る（ピッ）、<b>ー</b>＝長く光る（ピーー）。</p>
+  <div class="rtab">${RTAB.map(([c,r])=>`<div><b>${c}</b><code>${r}</code></div>`).join('')}</div>${hintBox(5)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw5')}`}
+ if(n===6){h+=`<div class="card fade"><div class="stage-t">手がかり 6 ／ 6</div><h2>半分の数字</h2>
+  <p class="story">ノートの最後のページに、デジタルの数字。でも<b>左半分がやぶれて</b>いる。</p>
+  <div class="seg">${DIG.split('').map(d=>segSvg(d,'R')).join('')}</div>${hintBox(6)}</div>${pwInput('部屋の中の人から聞いた最後の合言葉','pw6')}`}
+ if(n>=7)return endB();
+ app.innerHTML=h;
+ const nx=$('#nx');if(nx)nx.onclick=()=>{st.b=5;save();render();scrollTo(0,0)};
+ const map={pw1:[0,2],pw2:[1,3],pw3:[2,4],pw5:[4,6],pw6:[5,7]};
+ app.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const [i,next]=map[b.dataset.pw];if(norm($('#'+b.dataset.pw).value)===PW[i]){okSnd();flash();st.b=next;if(next===7)st.end=Date.now();save();render();scrollTo(0,0)}else wrong(b,'その合言葉じゃないみたい。もう一度聞いてみよう')});
+ const o4=$('#ok4');if(o4)o4.onclick=()=>{if(norm($('#in4').value)===SAFE){okSnd();flash();st.solved[4]=1;save();render()}else wrong(o4)};
+}
+function endB(){
+ app.innerHTML=header(7)+`<div class="card end fade"><div class="big">脱出成功！</div><p>「出られた！ありがとう！」<br>ふたりで、なぞの部屋から脱出した。</p>
+ <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
+ <p class="sub">役をかえてもう一度遊ぶと、相手がどんな画面を見ていたかわかるよ。</p></div>
+ <button class="ghost" id="rs">最初からやり直す</button> <a class="back" href="../">← ゲーム一覧</a>`;
+ $('#rs').onclick=reset;startTick();
+}
+function reset(){const b=$('#rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとにやり直す？';return}st=null;try{localStorage.removeItem(KEY)}catch(e){}location.search=''}
+// ===== 絵の部品 =====
+function wireSvg([c,p],cut){const col=WCOL[c],id='p'+Math.random().toString(36).slice(2,7);
+ let def='';if(p==='しま')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="${col}"/><rect width="5" height="12" fill="#1118"/></pattern>`;
+ if(p==='水玉')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${col}"/><circle cx="6" cy="6" r="2.6" fill="#e8453c"/></pattern>`;
+ const fill=p==='むじ'?col:`url(#${id})`;
+ const body=cut?`<rect x="15" y="8" width="18" height="58" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/><rect x="15" y="88" width="18" height="54" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/>`:`<rect x="15" y="8" width="18" height="134" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/>`;
+ return `<svg viewBox="0 0 48 150"><defs>${def}</defs><rect x="8" y="0" width="32" height="10" rx="3" fill="#888"/><rect x="8" y="140" width="32" height="10" rx="3" fill="#888"/>${body}</svg>`}
+function pixHtml(p){return `<div class="pix">${p.split('').map(c=>`<i class="${c==='#'?'on':''}"></i>`).join('')}</div>`}
+function arrowHtml([deg,steps]){return `<div class="arw"><svg viewBox="0 0 40 40"><g transform="rotate(${deg} 20 20)"><path d="M6 20 H30 M22 11 L31 20 L22 29" fill="none" stroke="#1a1405" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><em>${'●'.repeat(steps)}</em></div>`}
+// 7セグ：左半分(L)か右半分(R)だけ見える
+function segSvg(d,side){const on=SEGS[d];const c=k=>on.includes(k)?'#ff5d5d':'#2a1416';
+ const H=(y,k)=>side==='L'?`<path d="M14 ${y} H28" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`:`<path d="M28 ${y} H42" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`;
+ const V=(x,y1,y2,k)=>`<path d="M${x} ${y1} V${y2}" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`;
+ let o=H(8,'a')+H(48,'g')+H(88,'d');
+ o+=side==='L'?V(8,16,40,'f')+V(8,56,80,'e'):V(48,16,40,'b')+V(48,56,80,'c');
+ const mask=side==='L'?`<rect x="30" y="0" width="30" height="100" fill="#0b0c14"/><path d="M30 0 L33 12 L28 26 L34 40 L29 56 L33 70 L28 84 L32 100" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`:`<rect x="-4" y="0" width="30" height="100" fill="#0b0c14"/><path d="M26 0 L23 12 L28 26 L22 40 L27 56 L23 70 L28 84 L24 100" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`;
+ return `<svg viewBox="0 0 56 96">${o}${mask}</svg>`}
+// リズムを鳴らす（光＋音）
+let playing=false;
+function playRhythm(btn){if(playing)return;playing=true;btn.disabled=true;ac();const lamp=$('#lamp');
+ const seq=[];RHYTHM.split('').forEach((ch,gi)=>{const r=RTAB.find(x=>x[0]===ch)[1];r.split('').forEach(s=>seq.push(s==='・'?300:900));seq.push(-1)});
+ let t=0;seq.forEach(d=>{if(d<0){t+=900;return}setTimeout(()=>{lamp.classList.add('on');beep(740,d/1000*.95,.1,'sine')},t);setTimeout(()=>lamp.classList.remove('on'),t+d);t+=d+280});
+ setTimeout(()=>{playing=false;btn.disabled=false},t+200)}
+render();
+</script>
+</body>
+</html>
