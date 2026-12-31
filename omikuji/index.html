@@ -74,6 +74,9 @@ input:focus{outline:none;border-color:var(--red)}
 .stats i{display:block;height:10px;background:#efe3cc;border-radius:9px;overflow:hidden}.stats u{display:block;height:100%;border-radius:9px;animation:wid 1s ease both}
 @keyframes wid{from{width:0!important}}
 .stats b{font-family:"Shippori Mincho B1",serif}
+.revbox{background:#fff1d6;border:2px dashed var(--gold);border-radius:14px;padding:14px;margin-top:12px}
+.revbox p{margin:0 0 10px;font-size:15px}
+.revres{border-top:2px dashed #e0cba5;margin-top:12px;padding-top:10px}.revres small{color:var(--gold);font-weight:900;letter-spacing:.2em}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .tree{margin:18px auto 0;width:220px}
 .tied{animation:tie 1.2s ease forwards}@keyframes tie{to{transform:translateY(-60px) scale(.2) rotate(20deg);opacity:0}}
@@ -150,6 +153,11 @@ const EMOJI=['🔥','✨','🍀','🌈','🚀','🍜','🎯','💪','🌟','🎮
 const TIME=['朝 6:40','朝 8:15','昼 12:05','昼 13:30','おやつの 15:30','夕方 17:20','夜 19:45','夜 21:10','深夜 23:23'];
 const MONTHS=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
 const GAMES=['ランクマッチで連勝の予感','対戦ゲームは2戦目がいちばん強い','新作ゲームが当たり年','友だちと協力プレイすると吉','音ゲーで自己ベスト更新の予感','パズルゲームがさえる','レトロゲームに名作との出会いあり','ゲームは1日1時間で運気キープ']
+// 凶・大凶の人の救済：木に結んだあとに1回だけ引ける「リベンジみくじ」（中吉以上が出やすい）
+const REV_LUCK=[[0,30],[1,40],[3,30]];
+const REV_MSG=['悪い運は置いてきた。ここからは上り坂だけ。','神様が「さっきのはナシで」と言っている。','ピンチを笑いにかえたあなたに、運がついてきた。','一回落ちた人は、だれよりも高く飛べる。','今年いちばんの逆転劇は、ここから始まる。','悪い運をぜんぶ吐き出したので、あとはいいことだけ。'];
+const CHARM=['🧧 逆転のお守り','🍀 四つ葉のお守り','🐉 のぼり龍のお守り','🌅 初日の出のお守り','🔔 開運の鈴'];
+const BUFF=['ラッキーナンバーが2つになる：もう1つは','じゃんけんの勝率が +10%','最強の月がもう1つ増える：','ガチャ運がひそかに上がる','運が上がる時間が毎日2回になる'];
 const STATS=[['こうげき','#e8453c'],['すばやさ','#3a8bff'],['かしこさ','#2bb35a'],['みりょく','#ff7ac2'],['うん','#e0a81e']];
 const ITEM=['肉まん','スニーカー','モバイルバッテリー','あったかい缶コーヒー','新しいノート','パーカー','カップラーメン','イヤホン','リップクリーム','マフラー','ポテトチップス','目覚まし時計','ボールペン','ゲームのコントローラー','おにぎり','くつした（新品）'];
 const COLOR=['赤','オレンジ','黄色','黄緑','水色','青','むらさき','ピンク','白','黒','金','銀'];
@@ -212,17 +220,35 @@ function render(r,fresh){
   <div class="items">${r.cats.map(([k,v])=>`<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
   <div class="lucky"><div>ラッキーアイテム<b>${r.item}</b></div><div>ラッキーカラー<b>${r.color}</b></div><div>ラッキープレイス<b>${r.place}</b></div><div>ラッキーナンバー<b>${r.num}</b></div></div>
   ${r.lv?weird(r):''}`;
+ if(r.tied)$('#paper').innerHTML=tiedHtml(r);
  const bad=r.li>=5;
- $('#acts').innerHTML=`${navigator.share?'<button id="share">結果をシェア</button>':'<button id="copy">結果をコピー</button>'}${bad?'<button id="tie" style="background:#4a4a6a;box-shadow:0 4px 0 #2a2a44">木に結んで置いていく</button>':''}<button class="ghost" id="other">ほかの人も引く</button>`;
+ $('#acts').innerHTML=`${navigator.share?'<button id="share">結果をシェア</button>':'<button id="copy">結果をコピー</button>'}${bad&&!r.tied?'<button id="tie" style="background:#4a4a6a;box-shadow:0 4px 0 #2a2a44">木に結んで置いていく</button>':''}<button class="ghost" id="other">ほかの人も引く</button>`;
  $('#note').textContent=fresh?'':'今日はもう引いたよ。明日になったら、また引けるよ。';
  show('sRes');
  if(fresh){if(r.li===0){bell();setTimeout(fanfare,500);setTimeout(()=>confetti(160),400)}else if(r.li<=2){bell();setTimeout(()=>confetti(50),400)}else if(bad)gloom();else bell()}
- const txt=`【2027 おみくじ】${r.name}さんは「${L}」！\n${r.msg}\n${r.lv?`✊ 勝てるじゃんけん：${JANKEN[r.jk][0]}（勝率${r.jw}%）\n🔥 最強の月：${MONTHS[r.top]}\n📝 マークシートで迷ったら：${'①②③④'[r.ms||0]}\n${r.animal.split(' ')[0]} 守護どうぶつ：${r.animal.split(' ')[1]}\n`:''}ラッキーアイテム：${r.item}\n${location.href.split('?')[0]}`;
+ const txt=`【2027 おみくじ】${r.name}さんは「${L}」！${r.rev?`→ リベンジみくじで「${LUCK[r.rev.li][0]}」に逆転！`:''}\n${r.rev?r.rev.msg:r.msg}\n${r.lv?`✊ 勝てるじゃんけん：${JANKEN[r.jk][0]}（勝率${r.jw}%）\n🔥 最強の月：${MONTHS[r.top]}\n📝 マークシートで迷ったら：${'①②③④'[r.ms||0]}\n${r.animal.split(' ')[0]} 守護どうぶつ：${r.animal.split(' ')[1]}\n`:''}ラッキーアイテム：${r.item}\n${location.href.split('?')[0]}`;
  const sh=$('#share');if(sh)sh.onclick=()=>navigator.share({text:txt}).catch(()=>{});
  const cp=$('#copy');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{cp.textContent='コピーした！'})};
- const ti=$('#tie');if(ti)ti.onclick=()=>{$('#paper').classList.add('tied');tone(660,0,.4);setTimeout(()=>{$('#paper').innerHTML='<div class="msg" style="margin:30px 0">悪い運勢は、神社の木に結んできた。<br>これでもう、だいじょうぶ！</div><svg class="tree" viewBox="0 0 220 160"><rect x="100" y="90" width="20" height="70" fill="#7a4818"/><circle cx="110" cy="70" r="60" fill="#5aa05a"/><rect x="88" y="60" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="126" y="44" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="104" y="86" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/></svg>';$('#paper').classList.remove('tied');ti.remove();bell()},1100)};
+ const ti=$('#tie');if(ti)ti.onclick=()=>{$('#paper').classList.add('tied');tone(660,0,.4);setTimeout(()=>{r.tied=1;saved[r.name+'|'+r.date]=r;save();$('#paper').classList.remove('tied');render(r,false);$('#note').textContent='';bell()},1100)};
+ bindRev(r);
  $('#other').onclick=()=>{$('#name').value='';show('sTop');$('#name').focus()};
 }
+function tiedHtml(r){
+ const tree=`<svg class="tree" viewBox="0 0 220 160"><rect x="100" y="90" width="20" height="70" fill="#7a4818"/><circle cx="110" cy="70" r="60" fill="#5aa05a"/><rect x="88" y="60" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="126" y="44" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="104" y="86" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/></svg>`;
+ const head=`<div class="no">${esc(r.name)} さん</div><div class="msg" style="margin:14px 0 4px">「${LUCK[r.li][0]}」は、神社の木に結んできた。<br>悪い運は、ここに置いていこう。</div>${tree}`;
+ if(!r.rev)return head+`<div class="revbox"><p><b>🎁 救済チャンス！</b><br>木に結んだ人だけ、1回だけ<b>リベンジみくじ</b>が引ける。<br>中吉以上が出やすいよ。</p><button id="revGo">リベンジみくじを引く</button></div>`;
+ const v=r.rev,L=LUCK[v.li][0];
+ return head+`<div class="revres"><small>リベンジみくじ</small><div class="luck l${v.li}" style="font-size:56px">${L}</div><div class="msg">${v.msg}</div>
+  <div class="lucky"><div>お守り<b>${v.charm}</b></div><div>ごりやく<b>${v.buff}</b></div></div>
+  </div><h3 class="sec">✦ そのほかの運勢 ✦</h3><div class="items">${r.cats.map(([k,vv])=>`<div><b>${k}</b><span>${vv}</span></div>`).join('')}</div>
+  <div class="lucky"><div>ラッキーアイテム<b>${r.item}</b></div><div>ラッキーカラー<b>${r.color}</b></div><div>ラッキープレイス<b>${r.place}</b></div><div>ラッキーナンバー<b>${r.num}</b></div></div>${r.lv?weird(r):''}`}
+function bindRev(r){const b=$('#revGo');if(!b)return;b.onclick=()=>{
+ b.disabled=true;b.textContent='…';rattle();
+ const q=rng(hash(r.name+'|'+r.date+'|rev'));let x=q()*100,li=REV_LUCK[0][0];for(const [l,w] of REV_LUCK){x-=w;if(x<0){li=l;break}}
+ const pick=a=>a[Math.floor(q()*a.length)];let buff=pick(BUFF);
+ if(buff.endsWith('もう1つは'))buff+=' '+(1+Math.floor(q()*99));if(buff.endsWith('：'))buff+=MONTHS[Math.floor(q()*12)];
+ r.rev={li,msg:pick(REV_MSG),charm:pick(CHARM),buff};saved[r.name+'|'+r.date]=r;save();
+ setTimeout(()=>{render(r,false);$('#paper').classList.add('open');$('#note').textContent='';if(li===0){bell();setTimeout(fanfare,500);confetti(160)}else{bell();confetti(60)}},700)}}
 function weird(r){const J=JANKEN[r.jk];
  return `<h3 class="sec">✦ ちょっと変わった運勢 ✦</h3>
  <div class="wcard jk"><span class="big">${J[1]}</span><div><small>今年のじゃんけん、いちばん勝てる手</small><b>${J[0]}</b><span>勝率 <em>${r.jw}%</em>（当社比）</span></div></div>
