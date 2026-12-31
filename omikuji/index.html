@@ -168,7 +168,7 @@ function draw(name){
  // じゃんけん：いちばん勝てる手と勝率（運がいいほど高め）
  const jk=Math.floor(r()*3),jw=Math.round(52+(6-li)*2.2+r()*6);
  // 月ごとの運気（運勢がいいほど全体に高く、どこかに最強月と要注意月）
- const lv=MONTHS.map(()=>Math.round(18+(6-li)*4+r()*42));const top=Math.floor(r()*12);lv[top]=Math.min(100,Math.max(...lv)+14);let low=Math.floor(r()*12);if(low===top)low=(low+5)%12;lv[low]=Math.max(8,lv[low]-25);
+ const lv=MONTHS.map(()=>Math.round(18+(6-li)*4+r()*42));const top=Math.floor(r()*12);lv[top]=Math.min(100,Math.max(...lv)+14);let low=Math.floor(r()*12);if(low===top)low=(low+5)%12;lv[low]=Math.max(5,Math.min(...lv.filter((_,i)=>i!==low))-12);
  // ステータス（合計は運勢しだい）
  const st=STATS.map(()=>Math.round(25+(6-li)*5+r()*45));const best=Math.floor(r()*5);st[best]=Math.min(99,st[best]+20);
  return Object.assign(base,{jk,jw,gacha:pick(GACHA),word:pick(WORD),buddy:pick(BUDDY),do:pick(DO),dont:pick(DONT),animal:pick(ANIMAL),emoji:pick(EMOJI),time:pick(TIME),lv,top,low,st,best,game:pick(GAMES),ms:Math.floor(r()*4)})}
