@@ -7,6 +7,7 @@ Claudeと一緒に作ったブラウザゲームのまとめです。
 |---|---|
 | sugoroku | ONE LIFE（人生すごろく・オンライン最大10人） |
 | dasshutsu | ふたりで脱出（2人協力のなぞとき） |
+| omikuji | 2027 おみくじ |
 | pet-house | ドットペットハウス（育成ゲーム） |
 | aishou | ふたりの価値観チェック |
 | puppu-flight | ぷっぷフライト |

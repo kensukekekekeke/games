@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>2027 おみくじ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 神社のおみくじ。ちょっとおごそか、でもポップに楽しい
+   COLOUR: 朱色の鳥居＋白い紙＋金 */
+:root{--bg:#fbf3e4;--red:#d33a2c;--red2:#a8261b;--ink:#2a1a12;--sub:#7a6455;--gold:#e0a81e;--paper:#fffdf6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(circle at 20% 10%,#fff8ea 0,transparent 40%);color:var(--ink);font:16px/1.7 "Zen Maru Gothic",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;min-height:100vh}
+.wrap{max-width:520px;margin:0 auto;padding:18px 16px 70px;text-align:center}
+.torii{width:min(260px,70%);margin:6px auto 0;display:block}
+h1{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:clamp(36px,11vw,56px);margin:4px 0 0;letter-spacing:.12em;line-height:1.1}
+h1 small{display:block;font-size:.32em;letter-spacing:.3em;color:var(--red)}
+.sub{color:var(--sub);font-size:14px}
+button{font:inherit;font-weight:700;border:0;border-radius:99px;min-height:52px;padding:0 26px;cursor:pointer;touch-action:manipulation;color:#fff;background:var(--red);box-shadow:0 4px 0 var(--red2)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--red2)}
+button.ghost{background:none;color:var(--sub);box-shadow:none;border:2px solid #e2d3bd;min-height:44px;font-size:14px}
+input{font:inherit;font-size:18px;font-weight:700;text-align:center;width:min(280px,100%);background:#fff;border:2px solid #e2d3bd;border-radius:14px;padding:10px 14px}
+input:focus{outline:none;border-color:var(--red)}
+.screen{display:none}.screen.on{display:block;animation:in .4s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+/* 筒 */
+.tsutsu{width:150px;height:240px;margin:24px auto 10px;position:relative;cursor:pointer;transform-origin:50% 90%}
+.tsutsu svg{width:100%;height:100%;overflow:visible}
+.tsutsu.shake{animation:sk .45s ease-in-out}
+@keyframes sk{0%{transform:rotate(0)}20%{transform:rotate(-14deg) translateY(-6px)}45%{transform:rotate(12deg)}70%{transform:rotate(-8deg)}100%{transform:rotate(0)}}
+.tsutsu.tip{animation:tip 1s ease forwards}
+@keyframes tip{0%{transform:rotate(0)}60%{transform:rotate(160deg) translateY(-20px)}100%{transform:rotate(180deg) translateY(-20px)}}
+.stick{position:absolute;left:50%;top:-10px;width:16px;height:120px;margin-left:-8px;background:linear-gradient(90deg,#e9c98f,#f8e2b4,#e9c98f);border-radius:3px;opacity:0;font-family:"Shippori Mincho B1",serif;font-weight:800;color:var(--red2);font-size:13px;writing-mode:vertical-rl;display:grid;place-items:center;padding-top:6px}
+.stick.out{animation:so .8s .6s ease forwards}
+@keyframes so{0%{opacity:0;transform:translateY(0)}30%{opacity:1}100%{opacity:1;transform:translateY(-110px)}}
+.count{font-size:15px;color:var(--sub);min-height:1.6em}
+.dots{display:flex;gap:8px;justify-content:center;margin:6px 0 14px}.dots i{width:12px;height:12px;border-radius:50%;background:#e2d3bd}.dots i.on{background:var(--red)}
+/* 結果の紙 */
+.paper{background:var(--paper);border:2px solid #e6d4b2;border-radius:6px;margin:14px auto 0;max-width:420px;padding:18px 16px 20px;box-shadow:0 18px 40px -26px #6a3a1a,inset 0 0 0 6px #fff,inset 0 0 0 7px #f0d9b0;position:relative;transform-origin:50% 0}
+.paper.open{animation:op .9s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes op{0%{transform:scaleY(.05);opacity:0}100%{transform:scaleY(1);opacity:1}}
+.paper .no{font-family:"Shippori Mincho B1",serif;font-size:13px;color:var(--sub);letter-spacing:.2em}
+.paper .luck{font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:72px;line-height:1.1;margin:4px 0;letter-spacing:.06em}
+.luck.l0,.luck.l1{color:var(--red)}.luck.l0{text-shadow:0 0 18px #ffd56a}.luck.l5,.luck.l6{color:#4a4a6a}
+.paper .msg{font-family:"Shippori Mincho B1",serif;font-size:16px;margin:4px 0 12px;font-weight:600}
+.items{text-align:left;border-top:1px dashed #e0cba5;margin-top:8px}
+.items div{display:grid;grid-template-columns:5.2em 1fr;gap:8px;padding:8px 2px;border-bottom:1px dashed #e0cba5;font-size:15px}
+.items b{font-family:"Shippori Mincho B1",serif;color:var(--red2)}
+.lucky{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
+.lucky div{background:#fdf3df;border-radius:12px;padding:8px;font-size:13px;color:var(--sub)}
+.lucky b{display:block;font-size:16px;color:var(--ink)}
+.stamp{position:absolute;right:12px;top:10px;width:52px;height:52px;border:3px solid var(--red);color:var(--red);border-radius:8px;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:14px;line-height:1.15;display:grid;place-items:center;transform:rotate(8deg);opacity:.8}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.tree{margin:18px auto 0;width:220px}
+.tied{animation:tie 1.2s ease forwards}@keyframes tie{to{transform:translateY(-60px) scale(.2) rotate(20deg);opacity:0}}
+.note{font-size:13px;color:var(--sub);margin-top:12px}
+.back{display:inline-block;color:var(--sub);font-size:14px;margin-top:18px}
+.conf{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.conf i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body>
+<div class="conf" id="conf"></div>
+<div class="wrap">
+ <svg class="torii" viewBox="0 0 260 120" aria-hidden="true"><path d="M8 22 Q130 4 252 22 L248 36 Q130 20 12 36Z" fill="#d33a2c"/><rect x="26" y="44" width="208" height="12" fill="#d33a2c"/><rect x="56" y="30" width="16" height="90" fill="#d33a2c"/><rect x="188" y="30" width="16" height="90" fill="#d33a2c"/><rect x="122" y="40" width="16" height="22" fill="#2a1a12"/><path d="M8 22 Q130 4 252 22" stroke="#2a1a12" stroke-width="5" fill="none"/></svg>
+
+ <section class="screen" id="sTop">
+  <h1><small>二〇二七年</small>おみくじ</h1>
+  <p class="sub">名前を入れて、つつをふろう。<br>同じ人は1日1回。明日になったらまた引けるよ。</p>
+  <p><input id="name" maxlength="12" placeholder="なまえ" autocomplete="off"></p>
+  <div class="tsutsu" id="tsutsu" role="button" aria-label="おみくじのつつ">
+   <svg viewBox="0 0 150 240"><defs><linearGradient id="wd" x1="0" x2="1"><stop offset="0" stop-color="#b77a3a"/><stop offset=".5" stop-color="#e0a864"/><stop offset="1" stop-color="#9a6228"/></linearGradient></defs>
+    <path d="M30 20 H120 L128 228 Q75 240 22 228Z" fill="url(#wd)" stroke="#6a3e14" stroke-width="4"/>
+    <ellipse cx="75" cy="20" rx="45" ry="9" fill="#7a4818" stroke="#6a3e14" stroke-width="4"/>
+    <circle cx="75" cy="20" r="4" fill="#2a1a12"/>
+    <rect x="44" y="70" width="62" height="110" rx="4" fill="#fffdf6" stroke="#d33a2c" stroke-width="3"/>
+    <text x="75" y="102" text-anchor="middle" font-family="Shippori Mincho B1,serif" font-weight="800" font-size="24" fill="#d33a2c">御</text>
+    <text x="75" y="134" text-anchor="middle" font-family="Shippori Mincho B1,serif" font-weight="800" font-size="24" fill="#d33a2c">神</text>
+    <text x="75" y="166" text-anchor="middle" font-family="Shippori Mincho B1,serif" font-weight="800" font-size="24" fill="#d33a2c">籤</text>
+   </svg>
+   <div class="stick" id="stick"></div>
+  </div>
+  <div class="dots" id="dots"><i></i><i></i><i></i></div>
+  <p class="count" id="count">つつを3回タップしてふってね</p>
+  <a class="back" href="../">← ゲーム一覧にもどる</a>
+ </section>
+
+ <section class="screen" id="sRes">
+  <div class="paper" id="paper"></div>
+  <div class="row" id="acts"></div>
+  <p class="note" id="note"></p>
+  <a class="back" href="../">← ゲーム一覧にもどる</a>
+ </section>
+</div>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+// ===== 運勢のデータ =====
+const LUCK=[['大吉',12],['中吉',18],['小吉',20],['吉',22],['末吉',15],['凶',10],['大凶',3]];
+const MSG=[
+ ['天に昇る龍のごとく、なにをやってもうまくいく一年。思いきって前へ。','最高の一年のはじまり。やりたいことは全部やってみよう。'],
+ ['あせらず進めば、大きな花がさく。まわりの人を大切に。','いい流れが来ている。チャンスをのがさないで。'],
+ ['小さな幸せがたくさんやってくる。毎日をていねいに。','コツコツが一番の近道。続けた人が笑う一年。'],
+ ['ふつうがいちばん。無理をしなければ、だいじょうぶ。','落ち着いて考えれば、道は自然とひらける。'],
+ ['はじめは苦しくても、あとからぐんぐんよくなる。','春をまつ木のように、今は力をためるとき。'],
+ ['少しだけ用心。でも、ここから上がるだけ。','気をつけていれば、悪いことは通りすぎる。'],
+ ['底を打ったので、あとは上がるのみ！ある意味レア。','逆にもってる。笑いにかえれば、運はひっくり返る。']];
+// 項目ごと：0=いい／1=ふつう／2=気をつけて
+const CAT={
+ 願い事:[['思いのほか早くかなう','強く願えば、ちゃんと届く'],['あせらず待てば、かなう','人に話すと、助けてもらえる'],['少し時間がかかる。あきらめないで','形をかえて、かなうかも']],
+ 恋愛:[['そばにいる人を大事にすると、実る','思いきって声をかけてよし'],['自然体がいちばんモテる','友だちからの紹介に良縁あり'],['あせると空回り。まずは自分みがき','今は友だちとの時間を大切に']],
+ 学問:[['集中力バツグン。今がのびどき','ひらめきが冴える。新しいことを学べ'],['毎日少しずつで、ちゃんと身につく','わからないところは早めに聞こう'],['スマホをおいて机に向かえ','夜ふかしは禁物。朝にやろう']],
+ '就活・仕事':[['努力が実を結ぶ。自信をもって','あなたの良さが、ちゃんと伝わる'],['準備をした分だけ、うまくいく','ひとつの縁が、次の縁を連れてくる'],['あせらず、身なりと時間に注意','落ちても気にするな。合う場所は別にある']],
+ 金運:[['思わぬ臨時収入あり','買い物運よし。ほしかった物が手に入る'],['使いすぎなければ安泰','コツコツ貯めると、あとでうれしい'],['財布のひもはしめておけ','ガチャはほどほどに']],
+ 健康:[['元気いっぱい。新しい運動をはじめよ','よく食べ、よく寝て、絶好調'],['ねむる時間を大切に','水をよく飲むとよし'],['無理は禁物。休むのも仕事のうち','冷えに注意。あたたかくして寝よう']],
+ 待ち人:[['すぐ来る。うれしい知らせつき','思っていたより早く会える'],['おそいけど、来る','連絡は自分からすると吉'],['来ない。でも別のいい人が来る','待たずに会いに行け']],
+ 旅行:[['遠くへ行くほど吉','ふらっと出かけた先に幸あり'],['近場でも楽しい発見あり','友だちと行くと吉'],['忘れ物に注意','時間に余裕をもって出かけよう']]};
+const ITEM=['肉まん','スニーカー','モバイルバッテリー','あったかい缶コーヒー','新しいノート','パーカー','カップラーメン','イヤホン','リップクリーム','マフラー','ポテトチップス','目覚まし時計','ボールペン','ゲームのコントローラー','おにぎり','くつした（新品）'];
+const COLOR=['赤','オレンジ','黄色','黄緑','水色','青','むらさき','ピンク','白','黒','金','銀'];
+const PLACE=['コンビニ','駅のホーム','図書館','カラオケ','公園','ラーメン屋','ゲームセンター','神社','家のこたつ','大学の食堂','本屋','川ぞい'];
+// ===== 名前と日付から決まる乱数（同じ人は同じ日に同じ結果） =====
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+function hash(s){let h=2166136261;for(const c of s){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function draw(name){
+ const r=rng(hash(name.trim()+'|'+today()));
+ let x=r()*100,li=0;for(;li<LUCK.length;li++){x-=LUCK[li][1];if(x<0)break}li=Math.min(li,LUCK.length-1);
+ const tier=li<=1?0:li<=3?1:2;
+ const pick=a=>a[Math.floor(r()*a.length)];
+ const cats=Object.entries(CAT).map(([k,v])=>{let t=tier;const z=r();if(z<.2)t=Math.max(0,t-1);else if(z>.85)t=Math.min(2,t+1);return[k,pick(v[t])]});
+ return{name:name.trim(),date:today(),no:1+Math.floor(r()*100),li,msg:pick(MSG[li]),cats,item:pick(ITEM),color:pick(COLOR),place:pick(PLACE),num:1+Math.floor(r()*99)}}
+const KANJI=n=>{const d='〇一二三四五六七八九';if(n<10)return d[n];if(n<20)return '十'+(n%10?d[n%10]:'');return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:'')};
+// ===== 保存 =====
+const KEY='omikuji-2027';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+// ===== 音 =====
+let AC=null;const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC};
+function tone(f,t0,d,type='sine',v=.15){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.05)}
+const rattle=()=>{for(let i=0;i<7;i++)tone(900+Math.random()*900,i*.045,.05,'triangle',.08)};
+const bell=()=>{[1568,2093,1568,2637].forEach((f,i)=>tone(f,i*.12,.9,'sine',.12))};
+const fanfare=()=>{[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.1,.5,'triangle',.12))};
+const gloom=()=>{tone(196,0,.8,'sawtooth',.06);tone(185,.3,1,'sawtooth',.06)};
+function confetti(n){const c=$('#conf');for(let i=0;i<n;i++){const e=document.createElement('i');e.style.left=Math.random()*100+'%';e.style.background=['#d33a2c','#e0a81e','#fff','#ff9a7a','#ffd56a'][i%5];e.style.animationDuration=(1.6+Math.random()*1.8)+'s';e.style.animationDelay=Math.random()*.4+'s';c.appendChild(e);setTimeout(()=>e.remove(),4200)}}
+// ===== 画面 =====
+const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
+let shakes=0,busy=false;
+function setDots(){document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('on',i<shakes))}
+$('#tsutsu').onclick=()=>{
+ if(busy)return;const nm=$('#name').value.trim();
+ if(!nm){$('#count').textContent='先に名前を入れてね';$('#name').focus();return}
+ ac();const t=$('#tsutsu');
+ // 今日すでに引いていたら、その結果を見せる
+ const k=nm+'|'+today();if(saved[k]){render(saved[k],false);return}
+ t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');rattle();shakes++;setDots();
+ if(navigator.vibrate)navigator.vibrate(30);
+ if(shakes<3){$('#count').textContent=['','もう少し…','あと1回！'][shakes];return}
+ busy=true;$('#count').textContent='…出てくる！';
+ const res=draw(nm);saved[k]=res;save();
+ setTimeout(()=>{t.classList.remove('shake');t.classList.add('tip');const s=$('#stick');s.textContent=`第${KANJI(res.no)}番`;s.classList.add('out');tone(1200,0,.3,'triangle',.1)},450);
+ setTimeout(()=>{render(res,true);busy=false;shakes=0;setDots();t.classList.remove('tip');$('#stick').classList.remove('out');$('#count').textContent='つつを3回タップしてふってね'},2300);
+};
+function render(r,fresh){
+ const L=LUCK[r.li][0];
+ $('#paper').className='paper'+(fresh?' open':'');
+ $('#paper').innerHTML=`<div class="stamp">二〇<br>二七</div>
+  <div class="no">第${KANJI(r.no)}番　${esc(r.name)} さん</div>
+  <div class="luck l${r.li}">${L}</div>
+  <div class="msg">${r.msg}</div>
+  <div class="items">${r.cats.map(([k,v])=>`<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
+  <div class="lucky"><div>ラッキーアイテム<b>${r.item}</b></div><div>ラッキーカラー<b>${r.color}</b></div><div>ラッキープレイス<b>${r.place}</b></div><div>ラッキーナンバー<b>${r.num}</b></div></div>`;
+ const bad=r.li>=5;
+ $('#acts').innerHTML=`${navigator.share?'<button id="share">結果をシェア</button>':'<button id="copy">結果をコピー</button>'}${bad?'<button id="tie" style="background:#4a4a6a;box-shadow:0 4px 0 #2a2a44">木に結んで置いていく</button>':''}<button class="ghost" id="other">ほかの人も引く</button>`;
+ $('#note').textContent=fresh?'':'今日はもう引いたよ。明日になったら、また引けるよ。';
+ show('sRes');
+ if(fresh){if(r.li===0){bell();setTimeout(fanfare,500);setTimeout(()=>confetti(160),400)}else if(r.li<=2){bell();setTimeout(()=>confetti(50),400)}else if(bad)gloom();else bell()}
+ const txt=`【2027 おみくじ】${r.name}さんは「${L}」！\n${r.msg}\nラッキーアイテム：${r.item}\n${location.href.split('?')[0]}`;
+ const sh=$('#share');if(sh)sh.onclick=()=>navigator.share({text:txt}).catch(()=>{});
+ const cp=$('#copy');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{cp.textContent='コピーした！'})};
+ const ti=$('#tie');if(ti)ti.onclick=()=>{$('#paper').classList.add('tied');tone(660,0,.4);setTimeout(()=>{$('#paper').innerHTML='<div class="msg" style="margin:30px 0">悪い運勢は、神社の木に結んできた。<br>これでもう、だいじょうぶ！</div><svg class="tree" viewBox="0 0 220 160"><rect x="100" y="90" width="20" height="70" fill="#7a4818"/><circle cx="110" cy="70" r="60" fill="#5aa05a"/><rect x="88" y="60" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="126" y="44" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="104" y="86" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/></svg>';$('#paper').classList.remove('tied');ti.remove();bell()},1100)};
+ $('#other').onclick=()=>{$('#name').value='';show('sTop');$('#name').focus()};
+}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
+show('sTop');
+</script>
+</body>
+</html>
