@@ -1680,12 +1680,17 @@ const BGM_SONGS={
 // BGM：bgm.mp3（運命のボード）をくり返し流す。音量は0〜100（0でオフ）。読みこめないときは前のピコピコ曲
 let bgmVol=.6;try{const v=localStorage.getItem('sg-bgmvol');if(v!=null)bgmVol=Math.max(0,Math.min(1,+v));else if(localStorage.getItem('sg-bgm')==='0')bgmVol=0}catch(e){}
 let bgmOn=bgmVol>0;
-const MP3={buf:null,src:null,loading:false,failed:false};
-function mp3Load(a){if(MP3.loading||MP3.buf||MP3.failed)return;MP3.loading=true;
- fetch('bgm.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,ng)=>a.decodeAudioData(ab,ok,ng))).then(b=>{MP3.buf=b;MP3.loading=false}).catch(()=>{MP3.failed=true;MP3.loading=false})}
-function mp3Tick(a,want,busy){const G=BGM.gain.gain,now=a.currentTime;
- if(!MP3.src){const s=a.createBufferSource();s.buffer=MP3.buf;s.loop=true;s.connect(BGM.gain);s.start();MP3.src=s}
- const target=want&&!document.hidden?bgmVol*.55:0;G.cancelScheduledValues(now);if(busy){G.setValueAtTime(0,now);return}G.setValueAtTime(G.value,now);G.setTargetAtTime(target,now,target?.4:.08)}
+// 曲ごとのファイル（main：ゲーム中、result：結果発表）
+const TRACKS={main:'bgm.mp3',result:'bgm_result.mp3'};
+const MP3={bufs:{},loading:{},failed:{},src:null,key:null,g:null};
+function mp3Load(a,k){if(!TRACKS[k]||MP3.bufs[k]||MP3.loading[k]||MP3.failed[k])return;MP3.loading[k]=1;
+ fetch(TRACKS[k]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,ng)=>a.decodeAudioData(ab,ok,ng))).then(b=>{MP3.bufs[k]=b;MP3.loading[k]=0}).catch(()=>{MP3.failed[k]=1;MP3.loading[k]=0})}
+function mp3Tick(a,key,busy){const G=BGM.gain.gain,now=a.currentTime;
+ if(key&&MP3.bufs[key]&&MP3.key!==key){
+  // 曲が変わったら、前の曲を小さくして止め、新しい曲を最初から流す
+  if(MP3.src){const o=MP3.src,og=MP3.g;og.gain.setTargetAtTime(0,now,.15);setTimeout(()=>{try{o.stop()}catch(e){}},900)}
+  const s=a.createBufferSource(),g=a.createGain();s.buffer=MP3.bufs[key];s.loop=true;g.gain.value=1;s.connect(g).connect(BGM.gain);s.start();MP3.src=s;MP3.g=g;MP3.key=key}
+ const target=key&&MP3.key===key&&!document.hidden?bgmVol*.55:0;G.cancelScheduledValues(now);if(busy){G.setValueAtTime(0,now);return}G.setValueAtTime(G.value,now);G.setTargetAtTime(target,now,target?.4:.08)}
 const BGM={key:null,step:0,next:0,gain:null,timer:null};
 const hz=n=>261.63*Math.pow(2,n/12);
 function bgmNote(a,f,t,d,type,v){const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.01);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(BGM.gain);o.start(t);o.stop(t+d+.02)}
@@ -1698,9 +1703,11 @@ const bgmBusy=()=>!!document.querySelector('.mega,.pachi,.warpfx');
 function bgmTick(){const a=AC;if(!a)return;
  if(!BGM.gain){BGM.gain=a.createGain();BGM.gain.gain.value=0;BGM.gain.connect(a.destination)}
  if(!bgmOn||!sndOn||document.hidden){BGM.gain.gain.cancelScheduledValues(a.currentTime);BGM.gain.gain.setTargetAtTime(0,a.currentTime,.05);return}
- mp3Load(a);
- if(MP3.buf)return mp3Tick(a,bgmWant(),bgmBusy());
- if(!MP3.failed)return;
+ mp3Load(a,'main');mp3Load(a,'result');
+ {const st=Net.room&&Net.room.state,inGame=st&&!$('scrGame').hidden;
+  const key=inGame&&st.phase==='end'&&!animating?'result':bgmWant()?'main':null;
+  if(MP3.bufs.main||MP3.bufs[key])return mp3Tick(a,key,bgmBusy());
+  if(!MP3.failed.main)return}
  const want=bgmWant(),busy=bgmBusy(),now=a.currentTime,G=BGM.gain.gain;
  const target=want&&!busy?bgmVol/.6:0;G.cancelScheduledValues(now);if(busy)G.setValueAtTime(0,now);else G.setTargetAtTime(target,now,target?.25:.08);
  if(!want)return;
