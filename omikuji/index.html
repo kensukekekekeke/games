@@ -53,6 +53,27 @@ input:focus{outline:none;border-color:var(--red)}
 .lucky div{background:#fdf3df;border-radius:12px;padding:8px;font-size:13px;color:var(--sub)}
 .lucky b{display:block;font-size:16px;color:var(--ink)}
 .stamp{position:absolute;right:12px;top:10px;width:52px;height:52px;border:3px solid var(--red);color:var(--red);border-radius:8px;font-family:"Shippori Mincho B1",serif;font-weight:800;font-size:14px;line-height:1.15;display:grid;place-items:center;transform:rotate(8deg);opacity:.8}
+.sec{font-family:"Shippori Mincho B1",serif;font-size:16px;color:var(--red2);margin:20px 0 8px;letter-spacing:.1em}
+.wcard{display:flex;align-items:center;gap:14px;text-align:left;background:linear-gradient(135deg,#fff1d6,#ffe1d8);border-radius:14px;padding:12px 14px}
+.wcard .big{font-size:52px;line-height:1}
+.wcard small,.wgrid small,.wline small{display:block;color:var(--sub);font-size:12px}
+.wcard b{display:block;font-size:26px;font-family:"Shippori Mincho B1",serif;line-height:1.2}
+.wcard em{font-style:normal;font-weight:900;color:var(--red);font-size:18px}
+.wgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.wgrid div{background:#fdf3df;border-radius:12px;padding:8px 6px}.wgrid b{display:block;font-size:16px}
+.wline{text-align:left;background:#fdf3df;border-radius:12px;padding:8px 12px;margin-top:8px}.wline b{font-size:15px}
+.wline.ok{background:#e8f6ea}.wline.ng{background:#fde8e4}
+.chart{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:110px;align-items:end;padding:0 2px}
+.chart div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+.chart i{display:block;width:100%;background:#e9c98f;border-radius:4px 4px 0 0;animation:grow .8s ease both}
+.chart .top i{background:var(--red)}.chart .low i{background:#8a8aa8}
+.chart span{font-size:10px;color:var(--sub);margin-top:2px}
+@keyframes grow{from{transform:scaleY(0);transform-origin:bottom}}
+.cnote{font-size:13px;margin:6px 0 0}
+.stats div{display:grid;grid-template-columns:6em 1fr 2.2em;gap:8px;align-items:center;font-size:13px;text-align:left;margin:5px 0}
+.stats i{display:block;height:10px;background:#efe3cc;border-radius:9px;overflow:hidden}.stats u{display:block;height:100%;border-radius:9px;animation:wid 1s ease both}
+@keyframes wid{from{width:0!important}}
+.stats b{font-family:"Shippori Mincho B1",serif}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}
 .tree{margin:18px auto 0;width:220px}
 .tied{animation:tie 1.2s ease forwards}@keyframes tie{to{transform:translateY(-60px) scale(.2) rotate(20deg);opacity:0}}
@@ -116,9 +137,20 @@ const CAT={
  学問:[['集中力バツグン。今がのびどき','ひらめきが冴える。新しいことを学べ'],['毎日少しずつで、ちゃんと身につく','わからないところは早めに聞こう'],['スマホをおいて机に向かえ','夜ふかしは禁物。朝にやろう']],
  '就活・仕事':[['努力が実を結ぶ。自信をもって','あなたの良さが、ちゃんと伝わる'],['準備をした分だけ、うまくいく','ひとつの縁が、次の縁を連れてくる'],['あせらず、身なりと時間に注意','落ちても気にするな。合う場所は別にある']],
  金運:[['思わぬ臨時収入あり','買い物運よし。ほしかった物が手に入る'],['使いすぎなければ安泰','コツコツ貯めると、あとでうれしい'],['財布のひもはしめておけ','ガチャはほどほどに']],
- 健康:[['元気いっぱい。新しい運動をはじめよ','よく食べ、よく寝て、絶好調'],['ねむる時間を大切に','水をよく飲むとよし'],['無理は禁物。休むのも仕事のうち','冷えに注意。あたたかくして寝よう']],
- 待ち人:[['すぐ来る。うれしい知らせつき','思っていたより早く会える'],['おそいけど、来る','連絡は自分からすると吉'],['来ない。でも別のいい人が来る','待たずに会いに行け']],
- 旅行:[['遠くへ行くほど吉','ふらっと出かけた先に幸あり'],['近場でも楽しい発見あり','友だちと行くと吉'],['忘れ物に注意','時間に余裕をもって出かけよう']]};
+};
+// ===== ちょっと変わった運勢 =====
+const JANKEN=[['グー','✊'],['チョキ','✌️'],['パー','🖐️']];
+const GACHA=['★5が出る確率 1.5倍（体感）','10連の最後の1枚に注目','無料ガチャこそ本命','引くなら朝の7時台','今年は天井まで回すと吉','ガチャより貯金で幸せになる年'];
+const WORD=['まあいっか','ありがとう','いけるいける','それな','たしかに','おもしろそう','やってみよ','おつかれ','天才か？','うますぎ'];
+const BUDDY=['名前に「た」がつく人','いつも先に返信してくれる人','背が高い人','同じ誕生月の人','最近話してなかった友だち','ラーメンをおごってくれる人','メガネの人','声が大きい人','早起きの人','同じゲームをしている人'];
+const DO=['新しい靴で出かける','知らない駅で降りてみる','ちょっと高いアイスを買う','部屋のすみを掃除する','朝ごはんを食べる','友だちを遊びにさそう','苦手な食べ物に1回だけチャレンジ','好きな曲を人にすすめる','日記を3日だけ書く','いつもとちがう道で帰る'];
+const DONT=['夜中のカップ麺','充電1%での外出','返信の後回し','寝る前のスマホ1時間','傘の置き忘れ','財布をポケットに入れっぱなし','「あとでやる」','セール品の衝動買い','朝の二度寝','ガチャの深追い'];
+const ANIMAL=['🐉 りゅう','🦊 きつね','🐢 かめ','🦉 ふくろう','🐱 ねこ','🐕 いぬ','🐼 パンダ','🦅 わし','🐬 イルカ','🐿️ りす','🦁 ライオン','🐧 ペンギン'];
+const EMOJI=['🔥','✨','🍀','🌈','🚀','🍜','🎯','💪','🌟','🎮','☕','🫶'];
+const TIME=['朝 6:40','朝 8:15','昼 12:05','昼 13:30','おやつの 15:30','夕方 17:20','夜 19:45','夜 21:10','深夜 23:23'];
+const MONTHS=['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+const GAMES=['ONE LIFE では大卒ルートが吉','ONE LIFE では就職ルートが吉','ONE LIFE の宇宙スピードで大当たりの予感','ぷっぷフライトで自己ベスト更新の予感','ふたりで脱出はヒントなしでいける','まちがいさがしは右下に注目','ふりわけタワーは左からが吉','かいだんダッシュは前半に飛ばせ'];
+const STATS=[['こうげき','#e8453c'],['すばやさ','#3a8bff'],['かしこさ','#2bb35a'],['みりょく','#ff7ac2'],['うん','#e0a81e']];
 const ITEM=['肉まん','スニーカー','モバイルバッテリー','あったかい缶コーヒー','新しいノート','パーカー','カップラーメン','イヤホン','リップクリーム','マフラー','ポテトチップス','目覚まし時計','ボールペン','ゲームのコントローラー','おにぎり','くつした（新品）'];
 const COLOR=['赤','オレンジ','黄色','黄緑','水色','青','むらさき','ピンク','白','黒','金','銀'];
 const PLACE=['コンビニ','駅のホーム','図書館','カラオケ','公園','ラーメン屋','ゲームセンター','神社','家のこたつ','大学の食堂','本屋','川ぞい'];
@@ -132,7 +164,14 @@ function draw(name){
  const tier=li<=1?0:li<=3?1:2;
  const pick=a=>a[Math.floor(r()*a.length)];
  const cats=Object.entries(CAT).map(([k,v])=>{let t=tier;const z=r();if(z<.2)t=Math.max(0,t-1);else if(z>.85)t=Math.min(2,t+1);return[k,pick(v[t])]});
- return{name:name.trim(),date:today(),no:1+Math.floor(r()*100),li,msg:pick(MSG[li]),cats,item:pick(ITEM),color:pick(COLOR),place:pick(PLACE),num:1+Math.floor(r()*99)}}
+ const base={name:name.trim(),date:today(),no:1+Math.floor(r()*100),li,msg:pick(MSG[li]),cats,item:pick(ITEM),color:pick(COLOR),place:pick(PLACE),num:1+Math.floor(r()*99)};
+ // じゃんけん：いちばん勝てる手と勝率（運がいいほど高め）
+ const jk=Math.floor(r()*3),jw=Math.round(52+(6-li)*2.2+r()*6);
+ // 月ごとの運気（運勢がいいほど全体に高く、どこかに最強月と要注意月）
+ const lv=MONTHS.map(()=>Math.round(18+(6-li)*4+r()*42));const top=Math.floor(r()*12);lv[top]=Math.min(100,Math.max(...lv)+14);let low=Math.floor(r()*12);if(low===top)low=(low+5)%12;lv[low]=Math.max(8,lv[low]-25);
+ // ステータス（合計は運勢しだい）
+ const st=STATS.map(()=>Math.round(25+(6-li)*5+r()*45));const best=Math.floor(r()*5);st[best]=Math.min(99,st[best]+20);
+ return Object.assign(base,{jk,jw,gacha:pick(GACHA),word:pick(WORD),buddy:pick(BUDDY),do:pick(DO),dont:pick(DONT),animal:pick(ANIMAL),emoji:pick(EMOJI),time:pick(TIME),lv,top,low,st,best,game:pick(GAMES)})}
 const KANJI=n=>{const d='〇一二三四五六七八九';if(n<10)return d[n];if(n<20)return '十'+(n%10?d[n%10]:'');return d[Math.floor(n/10)]+'十'+(n%10?d[n%10]:'')};
 // ===== 保存 =====
 const KEY='omikuji-2027';let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
@@ -154,7 +193,7 @@ $('#tsutsu').onclick=()=>{
  if(!nm){$('#count').textContent='先に名前を入れてね';$('#name').focus();return}
  ac();const t=$('#tsutsu');
  // 今日すでに引いていたら、その結果を見せる
- const k=nm+'|'+today();if(saved[k]){render(saved[k],false);return}
+ const k=nm+'|'+today();if(saved[k]&&saved[k].lv){render(saved[k],false);return}
  t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake');rattle();shakes++;setDots();
  if(navigator.vibrate)navigator.vibrate(30);
  if(shakes<3){$('#count').textContent=['','もう少し…','あと1回！'][shakes];return}
@@ -171,18 +210,38 @@ function render(r,fresh){
   <div class="luck l${r.li}">${L}</div>
   <div class="msg">${r.msg}</div>
   <div class="items">${r.cats.map(([k,v])=>`<div><b>${k}</b><span>${v}</span></div>`).join('')}</div>
-  <div class="lucky"><div>ラッキーアイテム<b>${r.item}</b></div><div>ラッキーカラー<b>${r.color}</b></div><div>ラッキープレイス<b>${r.place}</b></div><div>ラッキーナンバー<b>${r.num}</b></div></div>`;
+  <div class="lucky"><div>ラッキーアイテム<b>${r.item}</b></div><div>ラッキーカラー<b>${r.color}</b></div><div>ラッキープレイス<b>${r.place}</b></div><div>ラッキーナンバー<b>${r.num}</b></div></div>
+  ${r.lv?weird(r):''}`;
  const bad=r.li>=5;
  $('#acts').innerHTML=`${navigator.share?'<button id="share">結果をシェア</button>':'<button id="copy">結果をコピー</button>'}${bad?'<button id="tie" style="background:#4a4a6a;box-shadow:0 4px 0 #2a2a44">木に結んで置いていく</button>':''}<button class="ghost" id="other">ほかの人も引く</button>`;
  $('#note').textContent=fresh?'':'今日はもう引いたよ。明日になったら、また引けるよ。';
  show('sRes');
  if(fresh){if(r.li===0){bell();setTimeout(fanfare,500);setTimeout(()=>confetti(160),400)}else if(r.li<=2){bell();setTimeout(()=>confetti(50),400)}else if(bad)gloom();else bell()}
- const txt=`【2027 おみくじ】${r.name}さんは「${L}」！\n${r.msg}\nラッキーアイテム：${r.item}\n${location.href.split('?')[0]}`;
+ const txt=`【2027 おみくじ】${r.name}さんは「${L}」！\n${r.msg}\n${r.lv?`✊ 勝てるじゃんけん：${JANKEN[r.jk][0]}（勝率${r.jw}%）\n🔥 最強の月：${MONTHS[r.top]}\n${r.animal.split(' ')[0]} 守護どうぶつ：${r.animal.split(' ')[1]}\n`:''}ラッキーアイテム：${r.item}\n${location.href.split('?')[0]}`;
  const sh=$('#share');if(sh)sh.onclick=()=>navigator.share({text:txt}).catch(()=>{});
  const cp=$('#copy');if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(txt).then(()=>{cp.textContent='コピーした！'})};
  const ti=$('#tie');if(ti)ti.onclick=()=>{$('#paper').classList.add('tied');tone(660,0,.4);setTimeout(()=>{$('#paper').innerHTML='<div class="msg" style="margin:30px 0">悪い運勢は、神社の木に結んできた。<br>これでもう、だいじょうぶ！</div><svg class="tree" viewBox="0 0 220 160"><rect x="100" y="90" width="20" height="70" fill="#7a4818"/><circle cx="110" cy="70" r="60" fill="#5aa05a"/><rect x="88" y="60" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="126" y="44" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/><rect x="104" y="86" width="10" height="18" fill="#fff" stroke="#d33a2c" stroke-width="1.5"/></svg>';$('#paper').classList.remove('tied');ti.remove();bell()},1100)};
  $('#other').onclick=()=>{$('#name').value='';show('sTop');$('#name').focus()};
 }
+function weird(r){const J=JANKEN[r.jk];
+ return `<h3 class="sec">✦ ちょっと変わった運勢 ✦</h3>
+ <div class="wcard jk"><span class="big">${J[1]}</span><div><small>今年のじゃんけん、いちばん勝てる手</small><b>${J[0]}</b><span>勝率 <em>${r.jw}%</em>（当社比）</span></div></div>
+ <div class="wgrid">
+  <div><small>守護どうぶつ</small><b>${r.animal}</b></div>
+  <div><small>今年の絵文字</small><b style="font-size:28px">${r.emoji}</b></div>
+  <div><small>運が上がる口ぐせ</small><b>「${r.word}」</b></div>
+  <div><small>運気が上がる時間</small><b>毎日 ${r.time}</b></div>
+ </div>
+ <div class="wline"><small>🎰 ガチャ運</small><b>${r.gacha}</b></div>
+ <div class="wline"><small>🤝 今年の相棒</small><b>${r.buddy}</b></div>
+ <div class="wline ok"><small>⭕ やるといいこと</small><b>${r.do}</b></div>
+ <div class="wline ng"><small>❌ やめておくこと</small><b>${r.dont}</b></div>
+ <div class="wline"><small>🎮 ゲーム運</small><b>${r.game}</b></div>
+ <h3 class="sec">✦ 月ごとの運気 ✦</h3>
+ <div class="chart">${r.lv.map((v,i)=>`<div class="${i===r.top?'top':i===r.low?'low':''}"><i style="height:${v}%"></i><span>${i+1}</span></div>`).join('')}</div>
+ <p class="cnote">🔥 最強の月は <b>${MONTHS[r.top]}</b>　⚠️ 気をつける月は <b>${MONTHS[r.low]}</b></p>
+ <h3 class="sec">✦ 今年のステータス ✦</h3>
+ <div class="stats">${STATS.map(([n,c],i)=>`<div><span>${n}${i===r.best?' ⬆':''}</span><i><u style="width:${r.st[i]}%;background:${c}"></u></i><b>${r.st[i]}</b></div>`).join('')}</div>`}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 show('sTop');
 </script>
