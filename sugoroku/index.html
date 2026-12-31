@@ -1681,7 +1681,8 @@ const BGM_SONGS={
 let bgmVol=.6;try{const v=localStorage.getItem('sg-bgmvol');if(v!=null)bgmVol=Math.max(0,Math.min(1,+v));else if(localStorage.getItem('sg-bgm')==='0')bgmVol=0}catch(e){}
 let bgmOn=bgmVol>0;
 // 曲ごとのファイル（main：ゲーム中、result：結果発表）
-const TRACKS={main:'bgm.mp3',result:'bgm_result.mp3'};
+// main：ゲーム中、space：宇宙スピードのゲーム中、result：結果発表
+const TRACKS={main:'bgm.mp3',space:'bgm_space.mp3',result:'bgm_result.mp3'};
 const MP3={bufs:{},loading:{},failed:{},src:null,key:null,g:null};
 function mp3Load(a,k){if(!TRACKS[k]||MP3.bufs[k]||MP3.loading[k]||MP3.failed[k])return;MP3.loading[k]=1;
  fetch(TRACKS[k]).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>new Promise((ok,ng)=>a.decodeAudioData(ab,ok,ng))).then(b=>{MP3.bufs[k]=b;MP3.loading[k]=0}).catch(()=>{MP3.failed[k]=1;MP3.loading[k]=0})}
@@ -1703,11 +1704,12 @@ const bgmBusy=()=>!!document.querySelector('.mega,.pachi,.warpfx');
 function bgmTick(){const a=AC;if(!a)return;
  if(!BGM.gain){BGM.gain=a.createGain();BGM.gain.gain.value=0;BGM.gain.connect(a.destination)}
  if(!bgmOn||!sndOn||document.hidden){BGM.gain.gain.cancelScheduledValues(a.currentTime);BGM.gain.gain.setTargetAtTime(0,a.currentTime,.05);return}
- mp3Load(a,'main');mp3Load(a,'result');
+ mp3Load(a,isSpace()?'space':'main');mp3Load(a,'result');
  {const st=Net.room&&Net.room.state,inGame=st&&!$('scrGame').hidden;
-  const key=inGame&&st.phase==='end'&&!animating?'result':bgmWant()?'main':null;
-  if(MP3.bufs.main||MP3.bufs[key])return mp3Tick(a,key,bgmBusy());
-  if(!MP3.failed.main)return}
+  const play=isSpace()&&!MP3.failed.space?'space':'main';
+  const key=inGame&&st.phase==='end'&&!animating?'result':bgmWant()?play:null;
+  if(MP3.bufs[play]||MP3.bufs[key])return mp3Tick(a,key,bgmBusy());
+  if(!MP3.failed[play])return}
  const want=bgmWant(),busy=bgmBusy(),now=a.currentTime,G=BGM.gain.gain;
  const target=want&&!busy?bgmVol/.6:0;G.cancelScheduledValues(now);if(busy)G.setValueAtTime(0,now);else G.setTargetAtTime(target,now,target?.25:.08);
  if(!want)return;
