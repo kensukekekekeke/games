@@ -88,15 +88,16 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
     <text x="200" y="101" text-anchor="middle" font-size="20" font-weight="900" fill="#fff">？</text>
   </svg>
   <p>お金、愛情表現、連絡、休日、生活、将来の28問。それぞれ答えて、ふたりの相性を出します。</p>
-  <div class="card">
+  <div class="card" id="meBox" style="display:none"></div>
+  <div class="card" id="newBox">
     <label class="f" for="nm">ニックネーム</label>
     <input type="text" id="nm" maxlength="10" placeholder="例：けんすけ" autocomplete="off">
     <div class="row"><button id="go">はじめる</button></div>
     <p class="sub" style="margin:12px 0 0">男女どちらでも同じ質問です。「する側／してほしい側」の質問は、反対どうしだと相性アップ。</p>
   </div>
   <details class="card" style="margin-top:16px">
-    <summary>相手からコードが届いた人はこちら</summary>
-    <textarea id="codeIn" placeholder="届いたコードを貼りつけ"></textarea>
+    <summary>相手からコードやリンクが届いた人はこちら</summary>
+    <textarea id="codeIn" placeholder="届いたコードやリンクを貼りつけ（何人分まとめてでもOK）"></textarea>
     <div class="row"><button class="ghost" id="codeGo">コードを読みこむ</button></div>
     <div class="ok" id="codeMsg"></div>
   </details>
@@ -117,7 +118,7 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
 
 <section class="screen" id="s-share">
   <h1>回答おわり！</h1>
-  <p>次は相手の番。下のリンクかコードを相手に送ってね。相手が答えると、ふたりの相性が出ます。</p>
+  <p>あなたの回答はこのスマホに保存したよ。<b>もう答えなおさなくていい</b>。<br>下のリンクを、相手やグループLINEに送ってね。リンクを開いて答えた人とは、すぐ相性が出ます。</p>
   <div class="card">
     <label class="f" for="shareText">送るリンク</label>
     <textarea id="shareText" readonly></textarea>
@@ -131,7 +132,7 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
     <textarea id="codeOut" readonly></textarea>
     <div class="row"><button class="ghost" id="copyCode">コードをコピー</button></div>
   </div>
-  <div class="row"><button class="ghost" id="restart1">最初から答えなおす</button></div>
+  <div class="row"><button id="toList1">みんなとの相性を見る</button></div>
 </section>
 
 <section class="screen" id="s-res">
@@ -165,7 +166,35 @@ hr{border:0;border-top:1px solid var(--line);margin:22px 0}
     </div>
     <div class="ok" id="resMsg"></div>
   </div>
-  <div class="row"><button class="ghost" id="restart2">新しく診断する</button></div>
+  <div class="row"><button id="toList2">みんなとの相性を見る</button></div>
+</section>
+
+<section class="screen" id="s-list">
+  <h1>みんなとの相性</h1>
+  <p class="sub" id="listSub"></p>
+  <div class="card">
+    <h2>あなたとの相性</h2>
+    <ul class="items" id="friends"></ul>
+  </div>
+  <div class="card" style="margin-top:16px" id="pairBox">
+    <h2>みんなのペアランキング</h2>
+    <p class="sub" style="margin:0 0 6px">集まった人どうしの、全部の組み合わせ</p>
+    <ul class="items" id="pairs"></ul>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>人を追加する</h2>
+    <p class="sub" style="margin:0 0 8px">グループLINEに集まったリンクを、まとめてコピーして貼りつけてもOK。</p>
+    <textarea id="addIn" placeholder="リンクやコードを貼りつけ"></textarea>
+    <div class="row"><button class="ghost" id="addGo">追加する</button></div>
+    <div class="ok" id="addMsg"></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h2>自分のリンク</h2>
+    <textarea id="myLink" readonly></textarea>
+    <div class="row"><button id="copyMy">コピー</button><a class="btn line" id="lineMy" href="#">LINEで送る</a></div>
+    <div class="ok" id="myMsg"></div>
+  </div>
+  <div class="row"><button class="ghost" id="redo">自分の回答を答えなおす</button><button class="ghost" id="clearF">追加した人を全部消す</button></div>
 </section>
 
 </div>
@@ -204,6 +233,15 @@ const Q=[
 const CATS=['お金','愛情','連絡','休日','生活','将来'];
 const N=Q.length;
 let me={name:'',ans:[]},partner=null,i=0;
+// 自分の回答と、リンクを開いた相手の回答をこのスマホに保存する（1回答えれば、何人とでも相性が見られる）
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let saved=LS.get('aishou-me',null);if(saved&&!(Array.isArray(saved.ans)&&saved.ans.length===N))saved=null;
+let friends=LS.get('aishou-friends',[]).filter(f=>f&&Array.isArray(f.ans)&&f.ans.length===N);
+const same=(a,b)=>(a.name||'')===(b.name||'')&&a.ans.join('')===b.ans.join('');
+function addFriend(p){if(saved&&same(p,saved))return false;const k=friends.findIndex(f=>(f.name||'')===(p.name||'')&&p.name);if(k>=0){if(friends[k].ans.join('')===p.ans.join(''))return false;friends[k]={name:p.name,ans:p.ans}}else friends.push({name:p.name,ans:p.ans});LS.set('aishou-friends',friends);return true}
+function parseAll(txt){const out=[];const re=/(?:^|#|\s)(a-[1-5]{28}-[0-9a-f]+)/g;let m;while((m=re.exec(String(txt)))){const r=parse(m[1]);if(r&&r.type==='a')out.push(r.A)}return out}
+const myCode=()=>'a-'+pack(saved),myUrl=()=>base()+'#'+myCode();
+const total=(A,B)=>Math.round(Q.reduce((t,q,k)=>t+score(q,A.ans[k],B.ans[k]),0)/N);
 const $=id=>document.getElementById(id);
 const show=id=>{document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id));scrollTo(0,0)};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -223,7 +261,7 @@ function setFrom(){
   $('vB').textContent=partner?(partner.name||'あいて').slice(0,5):'あいて';
 }
 function start(){
-  me={name:$('nm').value.trim().slice(0,10),ans:Array(N).fill(0)};i=0;
+  me={name:$('nm').value.trim().slice(0,10)||(saved&&saved.name)||'',ans:Array(N).fill(0)};i=0;
   $('vA').textContent=(me.name||'あなた').slice(0,5);renderQ();show('s-q');
 }
 function renderQ(){
@@ -241,7 +279,8 @@ $('dots').addEventListener('click',e=>{
 });
 $('back').onclick=()=>{if(i>0){i--;renderQ()}};
 function finish(){
-  if(partner){result(partner,me,true)}else{
+  saved={name:me.name,ans:me.ans.slice()};LS.set('aishou-me',saved);
+  if(partner){addFriend(partner);result(partner,me,true)}else{
     const code='a-'+pack(me),url=base()+'#'+code;
     const msg=`${me.name||'わたし'}と価値観の相性チェックしよ！\n${url}`;
     $('shareText').value=url;$('codeOut').value=code;
@@ -289,13 +328,41 @@ $('codeGo').onclick=()=>{
   const r=parse($('codeIn').value);
   if(!r){$('codeMsg').textContent='コードが読みこめませんでした';return}
   if(r.type==='r'){result(r.A,r.B,false);return}
+  if(saved){let n=0;parseAll($('codeIn').value).forEach(p=>{if(addFriend(p))n++});if(!n&&addFriend(r.A))n=1;$('codeIn').value='';showList();return}
   partner=r.A;setFrom();$('codeMsg').textContent='読みこみました！名前を入れてはじめてね';
 };
-const reset=()=>{partner=null;setFrom();history.replaceState(null,'',base());show('s-start')};
-$('restart1').onclick=reset;$('restart2').onclick=reset;
-const init=()=>{const r=location.hash.length>1?parse(location.hash):null;
-  if(r&&r.type==='r'){result(r.A,r.B,false)}else if(r){partner=r.A;setFrom()}};
+const reset=()=>{partner=null;setFrom();history.replaceState(null,'',base());renderStart();show('s-start')};
+function renderStart(){const b=$('meBox');
+  if(saved){b.style.display='block';$('newBox').style.display='none';$('vA').textContent=(saved.name||'あなた').slice(0,5);$('vB').textContent='みんな';
+    b.innerHTML=`<p style="margin:0 0 10px"><b>${esc(saved.name||'あなた')}</b>さんの回答は保存ずみ。<br>答えなおさなくても、何人とでも相性が見られるよ。</p><div class="row"><button id="mList">みんなとの相性を見る（${friends.length}人）</button></div><div class="row"><button class="ghost" id="mShare">自分のリンクを送る</button></div>`;
+    $('mList').onclick=showList;$('mShare').onclick=showList}
+  else{b.style.display='none';$('newBox').style.display='block'}}
+function showList(){
+  $('listSub').textContent=friends.length?`${esc(saved.name||'あなた')}さんと、${friends.length}人の相性`:'まだだれもいないよ。自分のリンクを送って、相手に答えてもらおう。';
+  const rows=friends.map((f,k)=>({f,k,p:total(saved,f)})).sort((a,b)=>b.p-a.p);
+  $('friends').innerHTML=rows.length?rows.map((r,n)=>`<li data-f="${r.k}" style="cursor:pointer"><b>${n===0&&rows.length>1?'👑 ':''}${esc(r.f.name||'名なし')}　<span style="float:right">${r.p}%</span></b><span class="who">タップでくわしく見る</span></li>`).join(''):'<li>まだだれもいません</li>';
+  $('friends').querySelectorAll('[data-f]').forEach(li=>li.onclick=()=>result(saved,friends[+li.dataset.f],true));
+  const all=[saved,...friends],pairs=[];for(let x=0;x<all.length;x++)for(let y=x+1;y<all.length;y++)pairs.push({a:all[x],b:all[y],p:total(all[x],all[y])});
+  pairs.sort((a,b)=>b.p-a.p);
+  $('pairBox').style.display=pairs.length>1?'block':'none';
+  const pl=(r,n,m)=>`<li data-p="${n}" style="cursor:pointer"><b>${m}${esc(r.a.name||'名なし')} × ${esc(r.b.name||'名なし')}<span style="float:right">${r.p}%</span></b></li>`;
+  const top=pairs.slice(0,5),low=pairs.length>6?pairs.slice(-2):[];
+  $('pairs').innerHTML=top.map((r,n)=>pl(r,n,['🥇 ','🥈 ','🥉 ','',''][n])).join('')+(low.length?`<li class="sub" style="border:0;padding-bottom:0">いちばん違うペア</li>`+low.map((r,n)=>pl(r,pairs.length-2+n,'🌀 ')).join(''):'');
+  $('pairs').querySelectorAll('[data-p]').forEach(li=>li.onclick=()=>{const r=pairs[+li.dataset.p];result(r.a,r.b,false)});
+  $('myLink').value=myUrl();$('lineMy').href='https://line.me/R/msg/text/?'+encodeURIComponent(`${saved.name||'わたし'}と価値観の相性チェックしよ！（1回答えればみんなと比べられるよ）\n${myUrl()}`);
+  $('addMsg').textContent='';show('s-list')}
+$('toList1').onclick=showList;$('toList2').onclick=showList;
+$('copyMy').onclick=()=>copy('myLink','myMsg');
+$('addGo').onclick=()=>{const ps=parseAll($('addIn').value);let n=0;ps.forEach(p=>{if(addFriend(p))n++});$('addIn').value='';showList();$('addMsg').textContent=ps.length?`${n}人を追加したよ`:'リンクやコードが見つからなかった'};
+$('redo').onclick=()=>{const b=$('redo');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとに答えなおす？';return}b.dataset.sure='';b.textContent='自分の回答を答えなおす';$('nm').value=saved?saved.name:'';partner=null;start()};
+$('clearF').onclick=()=>{const b=$('clearF');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとに消す？';return}b.dataset.sure='';b.textContent='追加した人を全部消す';friends=[];LS.set('aishou-friends',friends);showList()};
+const init=()=>{const r=location.hash.length>1?parse(location.hash):null;renderStart();
+  if(r&&r.type==='r'){result(r.A,r.B,false)}
+  // もう答えてある人がリンクを開いたら、答えなおさずにすぐ相性を出す
+  else if(r&&saved){if(same(r.A,saved)){showList()}else{addFriend(r.A);history.replaceState(null,'',base());result(saved,r.A,true)}}
+  else if(r){partner=r.A;setFrom()}};
 init();
+addEventListener('hashchange',()=>{if(location.hash.length>1)init()});
 }
 </script>
 </body>
