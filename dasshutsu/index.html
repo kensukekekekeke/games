@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>ふたりで脱出｜なぞの部屋</title>
+<title>ふたりで脱出</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
@@ -23,15 +23,19 @@ p{margin:0 0 12px}.sub{color:var(--sub);font-size:14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 12px 30px -20px #000}
 button{font:inherit;font-weight:700;color:var(--ink);background:#2b2e4d;border:2px solid var(--line);border-radius:14px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(1px)}
+button:disabled{opacity:.5}
 button.pri{background:var(--lamp);color:#1a1405;border-color:var(--lamp)}
 button.ghost{background:none;border-color:var(--line);color:var(--sub);min-height:40px;font-size:14px}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
 input{font:inherit;font-size:20px;font-weight:700;width:100%;background:#0e0f1a;color:var(--ink);border:2px solid var(--line);border-radius:14px;padding:10px 14px;letter-spacing:.08em}
 input:focus{outline:none;border-color:var(--lamp)}
 .role{display:grid;gap:12px;margin-top:16px}
-.role button{min-height:auto;padding:16px;text-align:left;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;border-radius:18px}
-.role .ic{font-size:34px;line-height:1;text-align:center}
-.role b{display:block;font-size:19px}.role span{color:var(--sub);font-size:13px;font-weight:500}
+.role button,.chs button{min-height:auto;padding:16px;text-align:left;display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;border-radius:18px}
+.role .ic,.chs .ic{font-size:34px;line-height:1;text-align:center}
+.role b,.chs b{display:block;font-size:19px}.role span,.chs span{color:var(--sub);font-size:13px;font-weight:500}
+.chs{display:grid;gap:10px;margin-top:12px}
+.chs .stars{color:var(--lamp);letter-spacing:2px;font-size:13px}
+.chs .clr{color:var(--ok);font-weight:900}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .who{font-weight:900;font-size:14px;padding:4px 12px;border-radius:99px;background:#0003;border:1px solid var(--line)}
 .who.A{color:var(--a)}.who.B{color:var(--b)}
@@ -40,6 +44,7 @@ input:focus{outline:none;border-color:var(--lamp)}
 .stage-t{font-size:12px;letter-spacing:.2em;color:var(--lamp);font-weight:900}
 .story{border-left:3px solid var(--lamp);padding:2px 0 2px 12px;color:#dcd6c4;font-size:15px}
 .err{color:var(--red);font-weight:700;min-height:1.5em;margin:6px 0 0;font-size:14px}
+.okm{color:var(--ok);font-weight:700;margin:6px 0 0;font-size:14px}
 .shake{animation:sh .35s}@keyframes sh{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-3px)}}
 .pw{margin-top:12px;background:#0e0f1a;border:2px dashed var(--ok);border-radius:16px;padding:14px;text-align:center}
 .pw small{display:block;color:var(--ok);font-weight:900;font-size:13px}
@@ -48,17 +53,23 @@ input:focus{outline:none;border-color:var(--lamp)}
 .hint{margin-top:10px}.hint p{background:#0004;border-radius:12px;padding:8px 12px;font-size:14px;margin:6px 0 0}
 /* 記号 */
 .glyphs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
-.gl{background:#f3eedd;border-radius:12px;aspect-ratio:1;display:grid;place-items:center}
+.gl{background:#f3eedd;border-radius:12px;aspect-ratio:1;display:grid;place-items:center;padding:0;min-height:0;border:3px solid transparent}
 .gl svg{width:78%;height:78%}
+button.gl.done{border-color:var(--ok);background:#d9f5e5}
 .gtab{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .gtab div{background:#f3eedd;border-radius:12px;display:grid;grid-template-columns:1fr auto;align-items:center;padding:6px 10px 6px 6px}
 .gtab svg{width:52px;height:52px}
 .gtab b{font-family:"Dela Gothic One",sans-serif;font-weight:400;font-size:24px;color:#1a1405}
+.cols{display:flex;gap:6px;justify-content:center;margin:10px 0}
+.cols>div{display:grid;gap:4px;background:#0004;border-radius:10px;padding:5px;flex:1;max-width:72px}
+.cols>div>span{font-size:11px;color:var(--sub);text-align:center;font-weight:900}
+.cols .g{background:#f3eedd;border-radius:6px;aspect-ratio:1;display:grid;place-items:center}.cols .g svg{width:82%;height:82%}
 .door{background:linear-gradient(#5a3a28,#3e2618);border:3px solid #2a170e;border-radius:14px 14px 4px 4px;padding:14px 12px 16px}
 /* 線 */
 .box{background:#2a2c40;border:3px solid #555a80;border-radius:14px;padding:12px 8px 6px;position:relative}
 .box .lbl{position:absolute;top:-12px;left:12px;background:var(--red);color:#fff;font-size:12px;font-weight:900;padding:1px 10px;border-radius:99px}
-.wires{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.box .sn{position:absolute;top:-12px;right:12px;background:#f3eedd;color:#1a1405;font-size:12px;font-weight:900;padding:1px 10px;border-radius:6px;letter-spacing:.1em}
+.wires{display:grid;gap:6px}
 .wire{display:grid;justify-items:center;gap:6px;background:none;border:0;padding:0;min-height:0}
 .wire svg{width:100%;height:150px}
 .wire span{font-size:12px;color:var(--sub);font-weight:700}
@@ -66,18 +77,19 @@ input:focus{outline:none;border-color:var(--lamp)}
 .rules{margin:6px 0 0;padding-left:1.4em}.rules li{margin:6px 0}
 /* ドット */
 .frame{background:#c8a25a;padding:14px;border-radius:8px;box-shadow:inset 0 0 0 4px #8a6a2a;width:min(240px,80%);margin:8px auto}
-.pix{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;background:#f3eedd;padding:8px;border-radius:2px}
+.pix{display:grid;gap:3px;background:#f3eedd;padding:8px;border-radius:2px}
 .pix i{aspect-ratio:1;border-radius:2px;background:#e8e0c8}.pix i.on{background:#2a2433}
 .pats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.pats.p4{grid-template-columns:repeat(4,1fr);gap:8px}
 .pats div{background:#0004;border-radius:12px;padding:8px;text-align:center}
 .pats .pix{padding:5px;gap:2px}
-.pats b{display:block;margin-top:4px}
+.pats b{display:block;margin-top:4px;font-size:14px}
 /* 矢印 */
 .dial{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .arw{width:62px;height:76px;background:#f3eedd;border-radius:12px;display:grid;place-items:center;grid-template-rows:1fr auto;padding:6px 0}
 .arw svg{width:40px;height:40px}.arw em{font-style:normal;color:#1a1405;font-size:12px;letter-spacing:2px;font-weight:900;line-height:1}
-.kgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;width:min(300px,100%);margin:10px auto}
-.kgrid div{aspect-ratio:1;background:#f3eedd;color:#1a1405;border-radius:10px;display:grid;place-items:center;font-size:22px;font-weight:900}
+.kgrid{display:grid;gap:5px;width:min(320px,100%);margin:10px auto}
+.kgrid div{aspect-ratio:1;background:#f3eedd;color:#1a1405;border-radius:10px;display:grid;place-items:center;font-size:21px;font-weight:900}
 .kgrid div.st{background:var(--lamp)}
 /* リズム */
 .lamp{width:110px;height:110px;border-radius:50%;margin:10px auto;background:#3a2f1a;border:4px solid #6a5a32;transition:background .05s,box-shadow .05s}
@@ -86,8 +98,47 @@ input:focus{outline:none;border-color:var(--lamp)}
 .rtab div{display:flex;justify-content:space-between;align-items:center;background:#0004;border-radius:10px;padding:6px 12px}
 .rtab b{font-size:22px}.rtab code{font-family:"Dela Gothic One",sans-serif;font-size:18px;letter-spacing:4px;color:var(--lamp)}
 /* 7セグ */
-.seg{display:flex;gap:10px;justify-content:center;background:#0b0c14;border-radius:14px;padding:16px 10px;margin:10px 0}
-.seg svg{width:56px;height:96px}
+.seg{display:flex;gap:8px;justify-content:center;background:#0b0c14;border-radius:14px;padding:16px 8px;margin:10px 0;flex-wrap:wrap}
+.seg svg{width:48px;height:84px}.seg.many{gap:5px;flex-wrap:nowrap}.seg.many svg{width:40px;height:70px}
+/* 迷路 */
+.maze{display:grid;gap:2px;width:min(320px,100%);margin:10px auto;background:#0b0c14;padding:4px;border-radius:10px}
+.maze i{aspect-ratio:1;background:#2b2e4d;border-radius:2px;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900}
+.maze i.w{background:#f3eedd}.maze i.s{background:var(--a);color:#000}.maze i.g{background:var(--ok);color:#000}.maze i.k{background:var(--lamp);color:#000}
+.dark{background:#05060b;border-radius:16px;padding:16px;text-align:center;border:2px solid #222}
+.dark .me{font-size:40px;line-height:1;margin:6px 0}
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,56px);gap:6px;justify-content:center;margin:10px 0}
+.pad button{padding:0;font-size:22px}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .r{grid-column:3;grid-row:2}.pad .d{grid-column:2;grid-row:3}
+/* 時計 */
+.clocks{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.clocks svg{width:96px;height:96px}
+.ctab{width:100%;border-collapse:collapse;margin:10px 0;font-size:15px;text-align:center}
+.ctab th{color:var(--sub);font-size:12px;font-weight:700;padding:4px}
+.ctab td{border:1px solid var(--line);padding:5px 2px;font-weight:900;font-size:18px}
+.ctab td.h{color:var(--lamp);font-size:14px}
+/* ダイヤル */
+.dials{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.dl{display:grid;gap:4px;justify-items:center}
+.dl button{min-height:36px;width:54px;padding:0;font-size:16px}
+.dl b{width:54px;height:60px;background:#f3eedd;color:#1a1405;border-radius:10px;display:grid;place-items:center;font-size:28px;font-weight:900}
+.wlist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin:10px 0}
+.wlist div{background:#0004;border-radius:10px;padding:6px 10px;font-size:18px;font-weight:900;letter-spacing:.15em;text-align:center}
+/* 半分の文字 */
+.half{display:flex;justify-content:center;gap:4px;background:#f3eedd;border-radius:12px;padding:10px;margin:10px 0;overflow:hidden}
+.half span{display:block;overflow:hidden;color:#1a1405;font-weight:900;font-size:54px;line-height:1;position:relative}
+.half.tb span{height:27px}.half.tb.bottom span>em{display:block;transform:translateY(-27px)}
+.half.lr span{width:27px}.half.lr.right span>em{display:block;transform:translateX(-27px)}
+.half em{font-style:normal;display:block;width:54px;height:54px;text-align:center}
+/* 色 */
+.cgrid{display:grid;gap:5px;width:min(280px,100%);margin:10px auto}
+.cgrid i{aspect-ratio:1;border-radius:8px;border:2px solid #0006}
+.simon{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:min(280px,100%);margin:10px auto}
+.simon button{aspect-ratio:1.4;border:3px solid #0006;font-size:18px;color:#1a1405;transition:filter .08s}
+.simon button.lit{filter:brightness(1.6) drop-shadow(0 0 14px #fff)}
+.alarm{display:inline-flex;align-items:center;gap:8px;background:#0006;border-radius:99px;padding:4px 14px;font-weight:900}
+.alarm i{width:18px;height:18px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.stab{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px;text-align:center}
+.stab th,.stab td{border:1px solid var(--line);padding:6px 2px}
 .end{text-align:center}
 .end .big{font-family:"Dela Gothic One",sans-serif;font-size:42px;color:var(--lamp);line-height:1.2;margin:10px 0}
 .stat{display:flex;justify-content:center;gap:18px;margin:10px 0}.stat div{font-size:13px;color:var(--sub)}.stat b{display:block;font-size:22px;color:var(--ink)}
@@ -104,218 +155,312 @@ input:focus{outline:none;border-color:var(--lamp)}
 'use strict';
 const $=s=>document.querySelector(s);
 const app=$('#app');
-// ===== なぞのデータ（2人とも同じ答えになるよう固定） =====
-// 記号：形（○□△▽）× しるし（点・横線・たて線）
+// ===== 絵の部品 =====
+// 記号：形（○□△▽）× しるし（点・横線・たて線・ばつ・なし）
 const SHAPES={o:'<circle cx="50" cy="50" r="34"/>',s:'<rect x="16" y="16" width="68" height="68"/>',t:'<path d="M50 12 L88 82 H12Z"/>',v:'<path d="M50 88 L88 18 H12Z"/>'};
-const MARKS={d:(sh)=>`<circle cx="50" cy="${sh==='t'?60:sh==='v'?40:50}" r="7" fill="#1a1405" stroke="none"/>`,h:(sh)=>`<path d="M${sh==='o'||sh==='s'?28:32} ${sh==='t'?62:sh==='v'?38:50} H${sh==='o'||sh==='s'?72:68}"/>`,l:(sh)=>`<path d="M50 ${sh==='t'?36:sh==='v'?24:28} V${sh==='t'?76:sh==='v'?64:72}"/>`};
+const cy=sh=>sh==='t'?60:sh==='v'?40:50;
+const MARKS={d:sh=>`<circle cx="50" cy="${cy(sh)}" r="7" fill="#1a1405" stroke="none"/>`,h:sh=>`<path d="M${sh==='o'||sh==='s'?28:32} ${cy(sh)} H${sh==='o'||sh==='s'?72:68}"/>`,l:sh=>`<path d="M50 ${cy(sh)-22} V${cy(sh)+22}"/>`,x:sh=>`<path d="M40 ${cy(sh)-10} L60 ${cy(sh)+10} M60 ${cy(sh)-10} L40 ${cy(sh)+10}"/>`,n:()=>''};
 const glyph=k=>`<svg viewBox="0 0 100 100" fill="none" stroke="#1a1405" stroke-width="7" stroke-linejoin="round" stroke-linecap="round">${SHAPES[k[0]]}${MARKS[k[1]](k[0])}</svg>`;
-const GTAB=[['od',3],['oh',8],['ol',1],['sd',6],['sh',0],['sl',9],['td',2],['th',7],['tl',4],['vd',5],['vh',2],['vl',8]];
-const DOOR=['vl','od','th','sl']; // → 8 3 7 9
-// 線
-const WIRES=[['黄','しま'],['赤','むじ'],['青','しま'],['白','水玉'],['黒','むじ']];
-const WCOL={赤:'#e8453c',青:'#3a8bff',黄:'#ffd23f',白:'#f4f4f4',黒:'#26262e'};
-const WIRE_OK=2;
-// ドット絵
-const PATS=[['ほし','..#...###.#####.###..#.#.'],['ふね','..#....##.#####.###......'],['やね','..#...###.#####.###......'],['かぎ','.##..#..#..##....#....##.'],['つき','.###.#....#....#.....###.'],['くつ','.#....#....#....####.####.']];
-const PAINT='ふね';
-// 矢印（向き, 歩数）
-const ARROWS=[[-45,1],[180,2],[90,1],[45,1],[-90,2]];
-const KGRID='はすみえおけしぎほへれの★やなりいかうちろむこらに';
-const SAFE='ほしのかぎ';
-// リズム
-const RTAB=[['い','・ー'],['あ','ーー'],['す','・ーー'],['せ','ーー・'],['さ','・・ー'],['か','ー・'],['き','ー・・'],['う','・・'],['た','ー'],['ほ','・']];
-const RHYTHM='すいせい';
-// 7セグ（左半分・右半分）
-const DIG='6958';
+const WCOL={赤:'#e8453c',青:'#3a8bff',黄:'#ffd23f',白:'#f4f4f4',黒:'#26262e',緑:'#2bb35a'};
 const SEGS={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
-// 合言葉
-const PW=['あおいとり','まよなかのにじ','ねむいくじら','ひかりのまど','さいごのかぎ','そとのせかい'];
-const HINTS={
- 1:['部屋の中の人は、記号の「形」と「中のしるし」を1つずつ伝えよう。三角が上向きか下向きかに注意！','外の人は表から同じ記号をさがして、数字を4つ順番に伝える。'],
- 2:['部屋の中の人は、5本の線の「色」と「もよう」を左から順に全部伝えよう。','ルールは上から順番にたしかめて、最初に当てはまったものだけを使う。'],
- 3:['部屋の中の人は、絵を「たて5×よこ5」のマスとして、1行ずつ黒いマスの場所を伝えよう。','似ている絵が3つある。いちばん下の行と、上から2行目に注目。'],
- 4:['部屋の中の人は、矢印の向きと、矢印の下の点の数（何マス進むか）を伝えよう。','外の人は★から出発して、矢印の向きに点の数だけ進む。止まったマスの文字を順番につなげる。ななめもある。'],
- 5:['部屋の中の人は、光と音のリズムを「ピッ」「ピーー」で口でまねして伝えよう。','4文字の言葉。短い＝・、長い＝ー。グループのあいだは少し間があく。'],
- 6:['ふたりとも、自分に見えている「光っている線」の場所を1けたずつ伝えあおう。','デジタル時計の数字が、たてに半分ずつ見えている。左半分と右半分を合わせると数字になる。']};
+// ===== 各話のデータ（2人とも同じ答えになるよう固定） =====
+const CH=[
+{id:1,title:'なぞの部屋',stars:1,ic:'🚪',time:'20〜40分',
+ introA:'目が覚めると、知らない部屋にいた。ドアにはカギ。スマホだけが手元にある。<br>…そうだ、あいつに電話しよう。',
+ introB:'夜中、友だちから電話がかかってきた。「とじこめられた！助けて！」<br>なぜか手元には、なぞの「手がかりノート」がある。',
+ endA:'ドアが開いた。外の空気がおいしい。',endB:'「出られた！ありがとう！」<br>ふたりで、なぞの部屋から脱出した。',
+ stages:[
+ {t:'glyph',name:'記号のドア',story:'ドアに、見たことのない記号が4つほられている。下には4ケタの数字のカギ。',man:'記号の表',manStory:'ノートの最初のページに、記号と数字の表。部屋の中の人に、ドアの記号を聞いてみよう。',
+  door:['vl','od','th','sl'],tab:[['od',3],['oh',8],['ol',1],['sd',6],['sh',0],['sl',9],['td',2],['th',7],['tl',4],['vd',5],['vh',2],['vl',8]],ans:'8379',pw:'あおいとり',
+  hints:['部屋の中の人は、記号の「形」と「中のしるし」を1つずつ伝えよう。三角が上向きか下向きかに注意！','外の人は表から同じ記号をさがして、数字を4つ順番に伝える。']},
+ {t:'wires',name:'あやしい箱',story:'部屋のすみに、カチカチ音がする箱。線が5本。<b>1本だけ</b>切れば止まりそうだ。',man:'線の切り方',manStory:'ノートに「箱の止め方」。<b>上から順に</b>たしかめて、最初に当てはまったものだけ使う。線は左から1本目、2本目…と数える。',
+  wires:[['黄','しま'],['赤','むじ'],['青','しま'],['白','水玉'],['黒','むじ']],ans:2,pw:'まよなかのにじ',
+  rules:['水玉の線が<b>2本以上</b>あるなら、右から2本目を切る。','赤い線が<b>1本もない</b>なら、いちばん左を切る。','<b>しまの青い線</b>があるなら、それを切る。','白い線が黒い線より左にあるなら、いちばん右を切る。','どれでもないなら、赤い線を切る。'],
+  hints:['部屋の中の人は、5本の線の「色」と「もよう」を左から順に全部伝えよう。','ルールは上から順番にたしかめて、最初に当てはまったものだけを使う。']},
+ {t:'pix',name:'へんな絵',story:'かべに、点で描かれた小さな絵がかざってある。額の下に「この絵の名前を入れよ」。',man:'絵の名前',manStory:'ノートに、点で描いた絵と名前の一覧。部屋の絵はこの中のどれかだ。',
+  n:5,pats:[['ほし','..#...###.#####.###..#.#.'],['ふね','..#....##.#####.###......'],['やね','..#...###.#####.###......'],['かぎ','.##..#..#..##....#....##.'],['つき','.###.#....#....#.....###.'],['くつ','.#....#....#....####.####']],ans:'ふね',pw:'ねむいくじら',
+  hints:['部屋の中の人は、絵を「たて5×よこ5」のマスとして、1行ずつ黒いマスの場所を伝えよう。','似ている絵が3つある。いちばん下の行と、上から2行目に注目。']},
+ {t:'arrows',name:'金庫のダイヤル',story:'金庫の扉に、矢印が5つ。でもダイヤルはこわれていて回せない。<br>…外の人なら、何かわかるかも。',man:'金庫の文字盤',manStory:'ノートに文字の表と「★から矢印のとおりに進め。止まったマスの文字が答え」。<br>こんどは<b>あなたが</b>答えを入れる番！',
+  solver:'B',w:5,moves:[[-45,1],[180,2],[90,1],[45,1],[-90,2]],grid:'はすみえおけしぎほへれの★やなりいかうちろむこらに',ans:'ほしのかぎ',pw:'ひかりのまど',
+  hints:['部屋の中の人は、矢印の向きと、矢印の下の点の数（何マス進むか）を伝えよう。','外の人は★から出発して、矢印の向きに点の数だけ進む。止まったマスの文字を順番につなげる。ななめもある。']},
+ {t:'rhythm',name:'光るランプ',story:'金庫の中に、ランプとボタン。押すと、光と音が鳴る。紙には「4文字の言葉を入れよ」。',man:'光の暗号表',manStory:'ノートに「光の長さで文字になる」。<b>・</b>＝短く光る（ピッ）、<b>ー</b>＝長く光る（ピーー）。',
+  tab:[['い','・ー'],['あ','ーー'],['す','・ーー'],['せ','ーー・'],['さ','・・ー'],['か','ー・'],['き','ー・・'],['う','・・'],['た','ー'],['ほ','・']],ans:'すいせい',pw:'さいごのかぎ',
+  hints:['部屋の中の人は、光と音のリズムを「ピッ」「ピーー」で口でまねして伝えよう。','4文字の言葉。短い＝・、長い＝ー。グループのあいだは少し間があく。']},
+ {t:'seg',name:'最後のドア',story:'出口のドアに、デジタルの数字。でも<b>右半分がこわれて見えない</b>。',man:'半分の数字',manStory:'ノートの最後のページに、デジタルの数字。でも<b>左半分がやぶれて</b>いる。',
+  dig:'6958',split:'lr',pw:'そとのせかい',
+  hints:['ふたりとも、自分に見えている「光っている線」の場所を1けたずつ伝えあおう。','デジタル時計の数字が、たてに半分ずつ見えている。左半分と右半分を合わせると数字になる。']}]},
+{id:2,title:'真夜中の学校',stars:2,ic:'🏫',time:'25〜45分',
+ introA:'忘れ物を取りに夜の学校へ。気づいたら、校舎にとじこめられていた。<br>電気はつかない。スマホのライトだけがたより。',
+ introB:'友だちから電話。「学校から出られない！」<br>机の上には、先生が残した「校舎の秘密メモ」がある。',
+ endA:'裏口のカギが開いた！夜の校庭に出られた。',endB:'「助かった…」夜の校庭で、ふたりで大きく息をはいた。',
+ stages:[
+ {t:'keypad',name:'理科室のボタン',story:'理科室のドアに、記号のボタンが4つ。<b>正しい順番</b>で押せば開くらしい。',man:'記号の列',manStory:'メモに、記号がたてに並んだ列が4つ。「4つの記号が<b>全部そろっている列</b>をさがせ。その列の<b>上から順</b>に押せ」',
+  cols:[['od','tx','sn','vh','ol','sd'],['th','od','vn','sx','tl','on'],['sl','vx','od','tn','sh','vd'],['vh','on','td','sl','ox','tx']],rounds:[{keys:['sh','od','vx','tn']}],pw:'ゆうれいのかさ',
+  hints:['部屋の中の人は、4つのボタンの記号を「形＋中のしるし」で1つずつ伝えよう。しるしがない記号もある。','外の人は、4つ全部がある列を1つだけさがす。その列で上にあるものから順番に押してもらう。']},
+ {t:'maze',name:'まっくらな廊下',story:'廊下はまっくら。どこに壁があるか見えない。<b>G（出口）</b>までたどりつこう。',man:'校舎の地図',manStory:'メモの中に廊下の地図。<b>S</b>が今いる場所、<b>G</b>が出口。白いところは壁。部屋の中の人を案内しよう。',
+  map:['#######','#S..#.#','##.##.#','#..#..#','#.##.##','#....G#','#######'],pw:'くらやみのろうか',
+  hints:['部屋の中の人は、動くたびに「右に1歩」「壁にぶつかった」と伝えよう。','外の人は、地図の上で指をおいて、今どこにいるかを追いかけよう。地図の上が北（↑）。']},
+ {t:'clock',name:'止まった時計',story:'職員室の壁に、止まった時計が3つ。黒板に「時計の時こくを文字にせよ」。',man:'時こくの表',manStory:'メモに、時こくと文字の表。<b>短い針が時</b>、<b>長い針が分</b>。',
+  cols:2,mins:[0,30],tab:'んろあいすわしさうふまなきらえひれつくゆるはてこ',times:[[4,30],[10,0],[7,30]],ans:'さくら',pw:'ちょうのはね',
+  hints:['部屋の中の人は、時計ごとに「短い針がどの数字」「長い針が上か下か」を伝えよう。','長い針が真上なら「00分」、真下なら「30分」。表で、時と分が交わるマスの文字。']},
+ {t:'split',name:'こわれた黒板',story:'教室の黒板に大きな文字。でも<b>上半分が消えて</b>いる。',man:'黒板の写真',manStory:'メモに、同じ黒板の写真。でも<b>下半分がやぶれて</b>いる。',
+  word:'ほうかご',mode:'tb',ans:'ほうかご',pw:'きんいろのかぎ',
+  hints:['部屋の中の人は、1文字ずつ「下半分がどんな形か」を伝えよう。外の人は「上半分がどんな形か」を伝える。','4文字のひらがな。学校に関係のある言葉。']},
+ {t:'color',name:'出口のタイル',story:'裏口の前の床に、色のついたタイルが4×4。ドアには3ケタの数字のカギ。',man:'タイルのルール',manStory:'メモの最後に「裏口の開け方」。',
+  n:4,grid:'RBYG'+'GRBR'+'YBRY'+'GYBG',rules:['<b>1ケタ目</b>：赤いタイルの数','<b>2ケタ目</b>：いちばん上の行の青 ＋ いちばん下の行の黄 の数','<b>3ケタ目</b>：4すみにある緑の数。ただし0なら9'],ans:'423',pw:'よるのこうてい',
+  hints:['部屋の中の人は、タイルの色を1行ずつ、左から順に全部伝えよう。','外の人はメモに書いて数えよう。4すみ＝左上・右上・左下・右下の4マス。']}]},
+{id:3,title:'沈んだ客船',stars:3,ic:'🚢',time:'30〜50分',
+ introA:'豪華客船の船室で目が覚めた。船がかたむいている…！水が入ってくる前に出なくては。',
+ introB:'港の管理室。無線から友だちの声。「船に取り残された！」<br>手元には、この船の「整備マニュアル」がある。',
+ endA:'甲板に出た！救命ボートが待っている。',endB:'無線から歓声。「脱出成功！」ふたりの作戦勝ちだ。',
+ stages:[
+ {t:'dials',name:'船室のダイヤル錠',story:'船室のドアに、ひらがなが回るダイヤルが4つ。正しい言葉にそろえれば開く。',man:'合言葉リスト',manStory:'マニュアルに「船室の合言葉は、この中のどれか」。ダイヤルに出せる文字と合う言葉は1つだけ。',
+  dials:[['ふ','さ','な','し','う'],['な','い','み','お','ざ'],['た','が','ぞ','だ','な'],['び','り','ち','ら','く']],words:['かいぞく','かいがら','うみかぜ','しおかぜ','ふなのり','ふなたび','なみのり','なみうち','さざなみ','しおだま','ふなぞこ','うみどり'],ans:'ふなたび',pw:'しおからいかぜ',
+  hints:['部屋の中の人は、ダイヤルを回して、それぞれに出てくる5文字を全部伝えよう。','外の人は、1文字目から順に、リストの言葉を消していこう。']},
+ {t:'wires',name:'エンジンの制御盤',story:'制御盤がショートしている。線が6本。<b>1本だけ</b>切れば止まる。箱の右上にシリアル番号がある。',man:'制御盤マニュアル',manStory:'マニュアルの「緊急停止」のページ。<b>上から順に</b>たしかめて、最初に当てはまったものだけ使う。',
+  serial:'K7Q2',wires:[['青','むじ'],['赤','しま'],['白','むじ'],['青','水玉'],['赤','むじ'],['青','むじ']],ans:3,pw:'さびたいかり',
+  rules:['赤い線が<b>3本以上</b>あるなら、いちばん右の赤を切る。','シリアル番号の<b>最後の数字が偶数</b>で、黄色い線が<b>1本もない</b>なら、4本目を切る。','しまの線が<b>ちょうど1本</b>なら、それを切る。','青い線が白い線より多いなら、いちばん右の青を切る。','どれでもないなら、2本目を切る。'],
+  hints:['部屋の中の人は、6本の線の色ともようと、<b>シリアル番号</b>を伝えよう。','ルール2：シリアル番号の最後の文字は数字。それが偶数（0,2,4,6,8）かどうか。']},
+ {t:'arrows',name:'船長の金庫',story:'船長室の金庫。とびらに矢印が6つ。ダイヤルは外からしか回せないらしい。',man:'海図の暗号',manStory:'マニュアルに6×6の文字の表。「★から矢印のとおりに進め」。<b>あなたが</b>答えを入れる番！',
+  solver:'B',w:6,moves:[[-90,2],[0,2],[135,1],[180,3],[90,2],[-45,2]],grid:'ねせめくろしんうたりかあのゆずられもみこ★ふへまちすつてさにるひえぬきな',ans:'たからのちず',pw:'あおいうみのそこ',
+  hints:['部屋の中の人は、矢印の向き（ななめもある）と点の数を順番に伝えよう。','★から出発。止まったマスの文字だけをつなげる。途中で通りすぎたマスは数えない。']},
+ {t:'rhythm',name:'信号ライト',story:'甲板への扉の横に、信号ライト。押すと光る。「5文字の言葉を入れよ」。',man:'船の信号表',manStory:'マニュアルに「光の信号」。<b>・</b>＝短く、<b>ー</b>＝長く。似ている信号に注意！',
+  tab:[['う','・・ー'],['み','ー・ー'],['の','・ー・'],['そ','ーー・'],['こ','・ーー'],['た','ー・・'],['す','・・・'],['け','ーーー'],['あ','・ー'],['い','ー・'],['か','・・'],['ほ','ーー'],['な','ーー・ー'],['も','・ー・・']],ans:'うみのそこ',pw:'しんじゅのひかり',
+  hints:['部屋の中の人は、光のリズムを口でまねして伝えよう。何回見てもOK。','5文字。「・ー・」と「・ーー」、「ーー・」などがまぎらわしい。']},
+ {t:'seg',name:'甲板の扉',story:'甲板に出る扉に、5ケタの数字。でも<b>右半分がさびて</b>見えない。',man:'扉の記録',manStory:'マニュアルに、扉の数字の写真。でも<b>左半分がぬれて</b>消えている。',
+  dig:'35986',split:'lr',pw:'きゅうめいボート',
+  hints:['1けたずつ、見えている線を全部伝えあおう。','まん中の横線（g）は、左右の両方から半分ずつ見える。']}]},
+{id:4,title:'宇宙ステーション',stars:4,ic:'🛰️',time:'35〜55分',
+ introA:'宇宙ステーションで警報が鳴りひびく。ほかの乗組員はいない。脱出ポッドまで行かなくては。',
+ introB:'地上の管制センター。モニターに友だちの顔。「ステーションがおかしい！」<br>手元には「ステーション操作手順書」。',
+ endA:'脱出ポッドが発射された！青い地球が見える。',endB:'管制センターに拍手。「ポッド、地球へ帰還中！」',
+ stages:[
+ {t:'simon',name:'警報パネル',story:'警報パネルの色のボタンが、順番に光る。<b>正しい色</b>を順番に押して警報を止めよう。パネルの上に<b>警報ランプ</b>がある。',man:'警報の止め方',manStory:'手順書に「警報の止め方」。<b>警報ランプの色</b>の行を見て、光った色の列にある色を押す。',
+  lamp:'黄',seq:['赤','青','赤','緑','黄'],table:{赤:{赤:'青',青:'黄',緑:'赤',黄:'緑'},青:{赤:'緑',青:'赤',緑:'黄',黄:'青'},黄:{赤:'黄',青:'緑',緑:'青',黄:'赤'},緑:{赤:'赤',青:'黄',緑:'緑',黄:'青'}},pw:'あかいけいほう',
+  hints:['部屋の中の人は、まず警報ランプの色を伝えて、そのあと光った色を順番に伝えよう。','外の人は、ランプの色の行を見て、光った色を押す色に変えて伝える。']},
+ {t:'pix',name:'たおれたパネル',story:'壁のパネルに点の絵。でもパネルは<b>横にたおれて</b>いる（時計回りに90°回っている）。「この絵の名前を入れよ」。',man:'パネルの絵',manStory:'手順書に絵の一覧。部屋のパネルは<b>横にたおれている</b>らしい。',
+  n:6,rot:1,pats:[['ロケット','..##...####..####..####.#######.##.#'],['ユーフォー','..##...####.#######.##.#.......#..#.'],['えいせい','#....##.##.#..##....##..#.##.##....#'],['はた','##.....####.############.####.##....'],['つき','..###..##...##....##.....##.....###.'],['たいよう','#..#.#.####.############.####.#.#..#'],['うちゅうじん','.####.#.##.#######.#..#...##...#..#.'],['ちきゅう','.####.##..###.##.##..#####.###.####.']],ans:'ロケット',pw:'むじゅうりょく',
+  hints:['部屋の中の人は、見えている6×6のマスを1行ずつ伝えよう。外の人は、それを<b>反時計回りに90°</b>回して考える。','いちばん右の列（部屋の人から見て）が、本当はいちばん上の行。']},
+ {t:'keypad',name:'エアロックの鍵',story:'エアロックの扉に、記号のボタンが4つ。押しきると、<b>2回目</b>のボタンが出てくる。',man:'記号の列',manStory:'手順書に記号の列が5つ。「4つの記号が全部そろっている列をさがせ。その列の上から順に押せ」。2回目も同じルール。',
+  cols:[['ox','tl','vd','sn','oh','td','vl'],['sd','ox','tn','vh','ol','sx','td'],['vn','sl','oh','tx','sd','on','vh'],['tl','vx','sn','od','th','sl','ox'],['oh','sd','vx','tn','ol','vd','sh']],rounds:[{keys:['tn','ox','sx','ol']},{keys:['vd','oh','tn','sh']}],pw:'こおったほし',
+  hints:['しるしが「ばつ」の記号や「なし」の記号もある。形と合わせてていねいに伝えよう。','1回目と2回目で、使う列はちがう。']},
+ {t:'maze',name:'停電した通路',story:'通路が停電している。まっくらだ。途中にある<b>カードキー（K）</b>を拾わないと、出口（G）のドアは開かない。',man:'ステーションの地図',manStory:'手順書の地図。<b>S</b>が今いる場所、<b>K</b>がカードキー、<b>G</b>が脱出ポッドの入口。',
+  map:['#########','#S..#...#','#.#.#.#.#','#.#...#.#','#.#####.#','#...#K..#','###.###.#','#G....#.#','#########'],pw:'ぎんがのはて',
+  hints:['部屋の中の人は、動いたこと・ぶつかったことを毎回伝えよう。カードキーを拾ったら画面に出る。','外の人は、まずKまでの道、次にGまでの道を考えよう。']},
+ {t:'clock',name:'ポッドの時計',story:'脱出ポッドの中に、時計が4つ。「時こくを文字にして入れよ」。',man:'発射コード表',manStory:'手順書に時こくと文字の表。<b>短い針が時</b>、<b>長い針が分</b>（00・15・30・45分）。',
+  cols:4,mins:[0,15,30,45],tab:'ひぼじへちゆぶほずぬそめわつぐさどぜぞれまあですべがおにらばたてせなるむざいごびんしのえろふもげ',times:[[2,45],[11,15],[5,30],[8,0]],ans:'ほしぞら',pw:'あおいちきゅう',
+  hints:['長い針が右（3）なら15分、下（6）なら30分、左（9）なら45分、上（12）なら00分。','短い針は時こくによって少しずれる。いちばん近い数字で考えよう。']}]},
+{id:5,title:'最後の研究所',stars:5,ic:'🧪',time:'40〜60分',
+ introA:'ここは地下の研究所。すべての扉がロックされている。自動システムが「あと少しで完全封鎖」と告げた。',
+ introB:'研究所の外の車の中。友だちから通話。「地下に閉じこめられた！」<br>手元には、研究所の元職員のノート。',
+ endA:'最後の扉が開いた。階段の上から、朝の光が差しこんでいる。',endB:'研究所から友だちが出てきた。ふたりで、全部のなぞをといた！',
+ stages:[
+ {t:'dials',name:'研究室のダイヤル',story:'研究室のドアに、ひらがなが回るダイヤルが5つ。',man:'パスワード候補',manStory:'ノートに「研究室のパスワード候補」。ダイヤルに出せる文字と合う言葉は1つだけ。',
+  dials:[['ひ','と','ま','か','み','ゆ'],['か','う','っ','し','ん','ほ'],['り','つ','く','げ','し','け'],['の','し','ん','ら','れ','ゃ'],['わ','ち','び','だ','う','こ']],words:['ひみつきち','けんきゅう','でんしゃく','ほしぞらや','ゆうぐれび','かがくしゃ','じっけんだ','でんげんや','ときのはこ','みらいまち','きかいじま','ひかりのわ','まほうじん','しんかいち'],ans:'ひかりのわ',pw:'ふるいけんきゅう',
+  hints:['5つのダイヤルに出る6文字を全部伝えよう。外の人は1文字目から順に候補をけずっていく。','最後まで残るのは1つだけ。']},
+ {t:'color',name:'実験装置',story:'実験装置の画面に、色のマスが5×5。装置には4ケタの数字のカギ。',man:'装置の手順',manStory:'ノートに「装置の止め方」。',
+  n:5,grid:'RGBYR'+'BYRGB'+'GRYBG'+'YBGRY'+'RYBGR',rules:['<b>1ケタ目</b>：まん中の列（たて）にある赤の数','<b>2ケタ目</b>：左上から右下へのななめの列にある黄の数 ＋ 1','<b>3ケタ目</b>：緑が1つもない行の数。ただし0なら5','<b>4ケタ目</b>：4すみの色がぜんぶ同じなら7、ちがうなら3'],ans:'1357',pw:'あおいけむり',
+  hints:['部屋の中の人は、1行ずつ、5マスの色を左から全部伝えよう。外の人はメモに書いておくと楽。','ななめの列は、左上・2行目の2番目・3行目の3番目…の5マス。']},
+ {t:'split',name:'やぶれた論文',story:'机の上の論文のタイトル。でも<b>右半分がやぶれて</b>いる。',man:'論文のコピー',manStory:'ノートにはさまったコピー。でも<b>左半分しか</b>写っていない。',
+  word:'そとのひかり',mode:'lr',ans:'そとのひかり',pw:'きえたでんき',
+  hints:['部屋の人には右半分、外の人には左半分が見えている。1文字ずつ形を伝えあおう。','6文字のひらがな。']},
+ {t:'maze',name:'地下迷路',story:'研究所の地下はまっくらな迷路。<b>マスターキー（K）</b>を拾ってから出口（G）へ。',man:'地下の設計図',manStory:'ノートの設計図。<b>S</b>が今いる場所、<b>K</b>がマスターキー、<b>G</b>が出口。',
+  map:['###########','#S#.....#.#','#.#.###.#.#','#...#...#.#','###.#.###.#','#...#...#.#','#.#####.#.#','#.#K..#...#','#.###.###.#','#.....#..G#','###########'],pw:'あさのひざし',
+  hints:['1歩ずつ、動いた向きとぶつかったかを伝えよう。','Kまでいったん下に進んでから、右の細い道を通ってGへ。']},
+ {t:'seg',name:'最後の扉',story:'最後の扉に、6ケタの数字。でも<b>下半分がこげて</b>見えない。',man:'扉の写真',manStory:'ノートの最後のページに、扉の写真。でも<b>上半分が切れて</b>いる。',
+  dig:'804172',split:'tb',pw:'おわりとはじまり',
+  hints:['部屋の人は上半分、外の人は下半分が見えている。まん中の横線は、ふたりとも半分ずつ見える。','「8」と「0」は、まん中の横線があるかないかのちがい。']}]}
+];
 // ===== 保存 =====
-const role=new URLSearchParams(location.search).get('r');
-const KEY='dasshutsu-v1-'+role;
+const Q=new URLSearchParams(location.search);
+const role=Q.get('r'),chId=+Q.get('c')||0;
+const ch=CH.find(c=>c.id===chId);
+const KEY=`dasshutsu-v2-${chId}-${role}`;
 let st=null;
 try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-const norm=s=>String(s||'').trim().replace(/[\s　]/g,'').replace(/[ァ-ン]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+const cleared=id=>{try{return JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}')[id]}catch(e){return null}};
+const setCleared=(id,ms)=>{try{const o=JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}');if(!o[id]||ms<o[id])o[id]=ms;localStorage.setItem('dasshutsu-clear',JSON.stringify(o))}catch(e){}};
+const norm=s=>String(s||'').trim().replace(/[\s　]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).toLowerCase();
 // ===== 音 =====
 let AC=null;const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC};
 function beep(f,d,v=.12,type='square'){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}
 const okSnd=()=>{beep(660,.12);setTimeout(()=>beep(880,.12),110);setTimeout(()=>beep(1320,.25),220)};
 const ngSnd=()=>{beep(160,.3,.15,'sawtooth')};
+const tick=()=>beep(900,.04,.06);
 function flash(){const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
-// ===== 共通の部品 =====
+// ===== 共通 =====
 const fmtT=ms=>{const s=Math.floor(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
-let tick=null;
-function header(n){
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+let tmr=null;
+function header(n){const N=ch.stages.length;
  return `<div class="top"><span class="who ${role}">${role==='A'?'🔒 部屋の中の人':'📞 外の協力者'}</span><span class="timer" id="tm">0:00</span></div>
- <div class="steps">${[1,2,3,4,5,6].map(i=>`<i class="${i<n?'done':i===n?'on':''}"></i>`).join('')}</div>`}
-function startTick(){clearInterval(tick);const u=()=>{const e=$('#tm');if(e&&st)e.textContent=fmtT((st.end||Date.now())-st.t0)};u();tick=setInterval(u,500)}
-function hintBox(n){const k=st.hint[n]||0;return `<div class="hint">${(HINTS[n]||[]).slice(0,k).map(h=>`<p>💡 ${h}</p>`).join('')}${k<2?`<button class="ghost" data-hint="${n}">ヒントを見る（${k+1}/2）</button>`:''}</div>`}
-function bindHint(){app.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const n=+b.dataset.hint;st.hint[n]=(st.hint[n]||0)+1;st.hints++;save();render()})}
-function wrong(el,msg){ngSnd();st.miss++;save();const c=el.closest('.card');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}const e=app.querySelector('.err');if(e)e.textContent=msg||'ちがうみたい…もう一度ふたりで確認しよう'}
-function pwCard(i,to){return `<div class="pw fade"><small>✅ とけた！ 相手にこの合言葉を伝えよう</small><b>${PW[i]}</b><p class="sub">${to}</p></div>`}
-function pwInput(label,id){return `<div class="card"><h2>${label}</h2><div class="row"><input id="${id}" placeholder="ひらがなで入力" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" data-pw="${id}">入力する</button></div><p class="err"></p></div>`}
-// ===== 画面 =====
-function render(){
- if(!role)return home();
- if(!st)return intro();
- if(role==='A')renderA();else renderB();
- bindHint();startTick();
-}
-function home(){
- app.innerHTML=`<h1><small>ふたりで脱出</small>なぞの部屋</h1>
- <p class="story">ひとりは、知らない部屋にとじこめられた。もうひとりは、外から通話で助ける。<br>ふたりに見えているものは、ぜんぜんちがう――。</p>
- <div class="card"><h2>あそびかた</h2>
- <ul style="margin:0;padding-left:1.2em;font-size:15px">
- <li><b>2人で、それぞれ自分のスマホで</b>このページを開く</li>
- <li>1人は「部屋の中の人」、もう1人は「外の協力者」をえらぶ</li>
- <li><b>通話しながら</b>、見えているものを口で説明しあってなぞをとく</li>
- <li>相手の画面は見せちゃダメ！ 口だけで伝えよう</li>
- <li>全部で6つのなぞ。だいたい20〜40分</li></ul></div>
- <div class="role">
-  <button data-role="A"><span class="ic">🔒</span><div><b>部屋の中の人</b><span>とじこめられた人。カギや装置をさわれる</span></div></button>
-  <button data-role="B"><span class="ic">📞</span><div><b>外の協力者</b><span>部屋の外にいる人。なぞの手がかりを持っている</span></div></button>
- </div>
- <a class="back" href="../">← ゲーム一覧にもどる</a>`;
- app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{location.search='?r='+b.dataset.role});
-}
-function intro(){
- const A=role==='A';
- app.innerHTML=`<h1><small>${A?'🔒 部屋の中の人':'📞 外の協力者'}</small>${A?'目が覚めると…':'電話が鳴った'}</h1>
- <p class="story">${A?'目が覚めると、知らない部屋にいた。ドアにはカギ。スマホだけが手元にある。<br>…そうだ、あいつに電話しよう。':'夜中、友だちから電話がかかってきた。「とじこめられた！助けて！」<br>なぜか手元には、なぞの「手がかりノート」がある。'}</p>
- <div class="card"><p>相手も「${A?'外の協力者':'部屋の中の人'}」でこのページを開いているか確認してね。<br>通話をつないだら、<b>ふたり同時に</b>スタート！</p>
- <button class="pri" id="go" style="width:100%">スタート</button></div>
- <button class="ghost" id="chg">役をえらびなおす</button>`;
- $('#go').onclick=()=>{ac();st={t0:Date.now(),a:1,b:1,miss:0,hints:0,hint:{},cut:[],solved:{}};save();render()};
- $('#chg').onclick=()=>{location.search=''};
-}
-// ---- 部屋の中の人 ----
-function renderA(){
- const n=st.a;let h=header(Math.min(n,6));
- if(n===1){h+=`<div class="card fade"><div class="stage-t">なぞ 1 ／ 6</div><h2>記号のドア</h2>
-  <p class="story">ドアに、見たことのない記号が4つほられている。下には4ケタの数字のカギ。</p>
-  <div class="door"><div class="glyphs">${DOOR.map(k=>`<div class="gl">${glyph(k)}</div>`).join('')}</div></div>
-  <div class="row" style="margin-top:12px"><input id="in1" inputmode="numeric" maxlength="4" placeholder="4ケタの数字"></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="ok1">カギを開ける</button></div><p class="err"></p>${hintBox(1)}</div>`;
-  if(st.solved[1])h=header(1)+`<div class="card">${pwCard(0,'相手が入力したら、次の部屋へ進もう。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
- if(n===2){h+=`<div class="card fade"><div class="stage-t">なぞ 2 ／ 6</div><h2>あやしい箱</h2>
-  <p class="story">部屋のすみに、カチカチ音がする箱。線が5本。<b>1本だけ</b>切れば止まりそうだ。</p>
-  <div class="box"><span class="lbl">⚠ キケン</span><div class="wires">${WIRES.map((w,i)=>`<button class="wire ${st.cut.includes(i)?'cut':''}" data-w="${i}">${wireSvg(w,st.cut.includes(i))}<span>${i+1}</span></button>`).join('')}</div></div>
-  <p class="sub" style="margin-top:8px">線をタップすると切る。まちがえると…？</p><p class="err"></p>${hintBox(2)}</div>`;
-  if(st.solved[2])h=header(2)+`<div class="card">${pwCard(1,'カチカチが止まった。箱の中にメモがあった…')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
- if(n===3){h+=`<div class="card fade"><div class="stage-t">なぞ 3 ／ 6</div><h2>へんな絵</h2>
-  <p class="story">かべに、点で描かれた小さな絵がかざってある。額の下に「この絵の名前を入れよ」。</p>
-  <div class="frame">${pixHtml(PATS.find(p=>p[0]===PAINT)[1])}</div>
-  <div class="row" style="margin-top:10px"><input id="in3" placeholder="絵の名前（ひらがな）" autocomplete="off"></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="ok3">入力する</button></div><p class="err"></p>${hintBox(3)}</div>`;
-  if(st.solved[3])h=header(3)+`<div class="card">${pwCard(2,'絵がずれて、うしろから金庫が出てきた。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
- if(n===4){h+=`<div class="card fade"><div class="stage-t">なぞ 4 ／ 6</div><h2>金庫のダイヤル</h2>
-  <p class="story">金庫の扉に、矢印が5つ。でもダイヤルはこわれていて回せない。<br>…外の人なら、何かわかるかも。</p>
-  <div class="dial">${ARROWS.map(a=>arrowHtml(a)).join('')}</div>
-  <p class="sub">外の人が金庫のなぞをとくと、<b>合言葉</b>を教えてくれる。それを下に入れよう。</p></div>
-  ${pwInput('外の人から聞いた合言葉','in4')}${hintBox(4)}`}
- if(n===5){h+=`<div class="card fade"><div class="stage-t">なぞ 5 ／ 6</div><h2>光るランプ</h2>
-  <p class="story">金庫の中に、ランプとボタン。押すと、光と音が鳴る。紙には「4文字の言葉を入れよ」。</p>
-  <div class="lamp" id="lamp"></div>
-  <div class="row"><button id="play">▶ ランプを光らせる</button></div>
-  <div class="row" style="margin-top:12px"><input id="in5" placeholder="4文字の言葉（ひらがな）" autocomplete="off"></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="ok5">入力する</button></div><p class="err"></p>${hintBox(5)}</div>`;
-  if(st.solved[5])h=header(5)+`<div class="card">${pwCard(4,'金庫の奥に、最後のドアのスイッチがあった。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次へ進む</button></div></div>`}
- if(n===6){h+=`<div class="card fade"><div class="stage-t">なぞ 6 ／ 6</div><h2>最後のドア</h2>
-  <p class="story">出口のドアに、デジタルの数字。でも<b>右半分がこわれて見えない</b>。</p>
-  <div class="seg">${DIG.split('').map(d=>segSvg(d,'L')).join('')}</div>
-  <div class="row" style="margin-top:10px"><input id="in6" inputmode="numeric" maxlength="4" placeholder="4ケタの数字"></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="ok6">ドアを開ける</button></div><p class="err"></p>${hintBox(6)}</div>`}
- if(n>=7)return endA();
- app.innerHTML=h;
- const nx=$('#nx');if(nx)nx.onclick=()=>{st.a++;save();render();scrollTo(0,0)};
- const chk=(id,ans,stage)=>{const b=$('#ok'+stage);if(!b)return;b.onclick=()=>{const v=norm($('#'+id).value);if(v===ans){okSnd();flash();st.solved[stage]=1;if(stage===6){st.end=Date.now();st.a=7}save();render()}else wrong(b)}};
- chk('in1','8379',1);chk('in3',PAINT,3);chk('in5',RHYTHM,5);chk('in6',DIG,6);
- app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;if(st.cut.includes(i))return;st.cut.push(i);if(i===WIRE_OK){okSnd();flash();st.solved[2]=1;save();render()}else{save();render();wrong(app.querySelector('.box')||b,'バチッ！ ちがう線だった…（ミス+1）。まだ止まっていない！');}});
- const pb=app.querySelector('[data-pw="in4"]');if(pb)pb.onclick=()=>{if(norm($('#in4').value)===PW[3]){okSnd();flash();st.a=5;save();render();scrollTo(0,0)}else wrong(pb)};
- const pl=$('#play');if(pl)pl.onclick=()=>playRhythm(pl);
-}
-function endA(){
- app.innerHTML=header(7)+`<div class="card end fade"><div class="big">脱出成功！</div><p>ドアが開いた。外の空気がおいしい。</p>
- <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
- ${pwCard(5,'外の人にも伝えて、いっしょにお祝いしよう！')}</div>
- <button class="ghost" id="rs">最初からやり直す</button> <a class="back" href="../">← ゲーム一覧</a>`;
- $('#rs').onclick=reset;startTick();
-}
-// ---- 外の協力者 ----
-function renderB(){
- const n=st.b;let h=header(Math.min(n,6));
- if(n===1){h+=`<div class="card fade"><div class="stage-t">手がかり 1 ／ 6</div><h2>記号の表</h2>
-  <p class="story">ノートの最初のページに、記号と数字の表。部屋の中の人に、ドアの記号を聞いてみよう。</p>
-  <div class="gtab">${GTAB.map(([k,d])=>`<div>${glyph(k)}<b>${d}</b></div>`).join('')}</div>${hintBox(1)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw1')}`}
- if(n===2){h+=`<div class="card fade"><div class="stage-t">手がかり 2 ／ 6</div><h2>線の切り方</h2>
-  <p class="story">ノートに「箱の止め方」。<b>上から順に</b>たしかめて、最初に当てはまったものだけ使う。線は左から1本目、2本目…と数える。</p>
-  <ol class="rules">
-   <li>水玉の線が<b>2本以上</b>あるなら、右から2本目を切る。</li>
-   <li>赤い線が<b>1本もない</b>なら、いちばん左を切る。</li>
-   <li><b>しまの青い線</b>があるなら、それを切る。</li>
-   <li>白い線が黒い線より左にあるなら、いちばん右を切る。</li>
-   <li>どれでもないなら、赤い線を切る。</li></ol>${hintBox(2)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw2')}`}
- if(n===3){h+=`<div class="card fade"><div class="stage-t">手がかり 3 ／ 6</div><h2>絵の名前</h2>
-  <p class="story">ノートに、点で描いた絵と名前の一覧。部屋の絵はこの中のどれかだ。</p>
-  <div class="pats">${PATS.map(([w,p])=>`<div>${pixHtml(p)}<b>${w}</b></div>`).join('')}</div>${hintBox(3)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw3')}`}
- if(n===4){h+=`<div class="card fade"><div class="stage-t">手がかり 4 ／ 6</div><h2>金庫の文字盤</h2>
-  <p class="story">ノートに文字の表と「★から矢印のとおりに進め。止まったマスの文字が答え」。<br>こんどは<b>あなたが</b>答えを入れる番！</p>
-  <div class="kgrid">${KGRID.split('').map(c=>`<div class="${c==='★'?'st':''}">${c}</div>`).join('')}</div>
-  <div class="row"><input id="in4" placeholder="答え（ひらがな）" autocomplete="off"></div>
-  <div class="row" style="margin-top:10px"><button class="pri" id="ok4">入力する</button></div><p class="err"></p>${hintBox(4)}</div>`;
-  if(st.solved[4])h=header(4)+`<div class="card">${pwCard(3,'これを部屋の中の人に伝えると、金庫が開く！')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">次の手がかりへ</button></div></div>`}
- if(n===5){h+=`<div class="card fade"><div class="stage-t">手がかり 5 ／ 6</div><h2>光の暗号表</h2>
-  <p class="story">ノートに「光の長さで文字になる」。<b>・</b>＝短く光る（ピッ）、<b>ー</b>＝長く光る（ピーー）。</p>
-  <div class="rtab">${RTAB.map(([c,r])=>`<div><b>${c}</b><code>${r}</code></div>`).join('')}</div>${hintBox(5)}</div>${pwInput('部屋の中の人から聞いた合言葉','pw5')}`}
- if(n===6){h+=`<div class="card fade"><div class="stage-t">手がかり 6 ／ 6</div><h2>半分の数字</h2>
-  <p class="story">ノートの最後のページに、デジタルの数字。でも<b>左半分がやぶれて</b>いる。</p>
-  <div class="seg">${DIG.split('').map(d=>segSvg(d,'R')).join('')}</div>${hintBox(6)}</div>${pwInput('部屋の中の人から聞いた最後の合言葉','pw6')}`}
- if(n>=7)return endB();
- app.innerHTML=h;
- const nx=$('#nx');if(nx)nx.onclick=()=>{st.b=5;save();render();scrollTo(0,0)};
- const map={pw1:[0,2],pw2:[1,3],pw3:[2,4],pw5:[4,6],pw6:[5,7]};
- app.querySelectorAll('[data-pw]').forEach(b=>b.onclick=()=>{const [i,next]=map[b.dataset.pw];if(norm($('#'+b.dataset.pw).value)===PW[i]){okSnd();flash();st.b=next;if(next===7)st.end=Date.now();save();render();scrollTo(0,0)}else wrong(b,'その合言葉じゃないみたい。もう一度聞いてみよう')});
- const o4=$('#ok4');if(o4)o4.onclick=()=>{if(norm($('#in4').value)===SAFE){okSnd();flash();st.solved[4]=1;save();render()}else wrong(o4)};
-}
-function endB(){
- app.innerHTML=header(7)+`<div class="card end fade"><div class="big">脱出成功！</div><p>「出られた！ありがとう！」<br>ふたりで、なぞの部屋から脱出した。</p>
- <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
- <p class="sub">役をかえてもう一度遊ぶと、相手がどんな画面を見ていたかわかるよ。</p></div>
- <button class="ghost" id="rs">最初からやり直す</button> <a class="back" href="../">← ゲーム一覧</a>`;
- $('#rs').onclick=reset;startTick();
-}
-function reset(){const b=$('#rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとにやり直す？';return}st=null;try{localStorage.removeItem(KEY)}catch(e){}location.search=''}
-// ===== 絵の部品 =====
+ <div class="sub" style="margin:-2px 0 2px">第${ch.id}話　${ch.title}</div>
+ <div class="steps">${ch.stages.map((_,i)=>`<i class="${i+1<n?'done':i+1===n?'on':''}"></i>`).join('')}</div>`}
+function startTick(){clearInterval(tmr);const u=()=>{const e=$('#tm');if(e&&st)e.textContent=fmtT((st.end||Date.now())-st.t0)};u();tmr=setInterval(u,500)}
+function hintBox(n,S){const k=st.hint[n]||0;return `<div class="hint">${(S.hints||[]).slice(0,k).map(h=>`<p>💡 ${h}</p>`).join('')}${k<2?`<button class="ghost" data-hint="${n}">ヒントを見る（${k+1}/2）</button>`:''}</div>`}
+function wrong(msg){ngSnd();st.miss++;save();const c=app.querySelector('.card.main');if(c){c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake')}const e=app.querySelector('.err');if(e)e.textContent=msg||'ちがうみたい…もう一度ふたりで確認しよう'}
+function pwCard(pw,to){return `<div class="pw fade"><small>✅ とけた！ 相手にこの合言葉を伝えよう</small><b>${pw}</b><p class="sub">${to}</p></div>`}
+function pwInput(label){return `<div class="card"><h2>${label}</h2><div class="row"><input id="pwIn" placeholder="ひらがなで入力" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" id="pwGo">入力する</button></div><p class="err"></p></div>`}
+const inputRow=(id,ph,num)=>`<div class="row" style="margin-top:12px"><input id="${id}" ${num?'inputmode="numeric"':''} placeholder="${ph}" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" id="${id}Go">入力する</button></div><p class="err"></p>`;
+function pixHtml(p,n){return `<div class="pix" style="grid-template-columns:repeat(${n},1fr)">${p.split('').map(c=>`<i class="${c==='#'?'on':''}"></i>`).join('')}</div>`}
+const rot90=(p,n)=>{let o='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)o+=p[(n-1-x)*n+y];return o};
+function arrowHtml([deg,steps]){return `<div class="arw"><svg viewBox="0 0 40 40"><g transform="rotate(${deg} 20 20)"><path d="M6 20 H30 M22 11 L31 20 L22 29" fill="none" stroke="#1a1405" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><em>${'●'.repeat(steps)}</em></div>`}
 function wireSvg([c,p],cut){const col=WCOL[c],id='p'+Math.random().toString(36).slice(2,7);
  let def='';if(p==='しま')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="${col}"/><rect width="5" height="12" fill="#1118"/></pattern>`;
- if(p==='水玉')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${col}"/><circle cx="6" cy="6" r="2.6" fill="#e8453c"/></pattern>`;
+ if(p==='水玉')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${col}"/><circle cx="6" cy="6" r="2.6" fill="${c==='赤'?'#fff':'#e8453c'}"/></pattern>`;
  const fill=p==='むじ'?col:`url(#${id})`;
  const body=cut?`<rect x="15" y="8" width="18" height="58" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/><rect x="15" y="88" width="18" height="54" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/>`:`<rect x="15" y="8" width="18" height="134" rx="5" fill="${fill}" stroke="#111" stroke-width="2"/>`;
  return `<svg viewBox="0 0 48 150"><defs>${def}</defs><rect x="8" y="0" width="32" height="10" rx="3" fill="#888"/><rect x="8" y="140" width="32" height="10" rx="3" fill="#888"/>${body}</svg>`}
-function pixHtml(p){return `<div class="pix">${p.split('').map(c=>`<i class="${c==='#'?'on':''}"></i>`).join('')}</div>`}
-function arrowHtml([deg,steps]){return `<div class="arw"><svg viewBox="0 0 40 40"><g transform="rotate(${deg} 20 20)"><path d="M6 20 H30 M22 11 L31 20 L22 29" fill="none" stroke="#1a1405" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><em>${'●'.repeat(steps)}</em></div>`}
-// 7セグ：左半分(L)か右半分(R)だけ見える
+// 7セグ：side=L/R（左右半分）またはT/B（上下半分）
 function segSvg(d,side){const on=SEGS[d];const c=k=>on.includes(k)?'#ff5d5d':'#2a1416';
- const H=(y,k)=>side==='L'?`<path d="M14 ${y} H28" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`:`<path d="M28 ${y} H42" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`;
+ const H=(y,k)=>`<path d="M14 ${y} H42" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`;
  const V=(x,y1,y2,k)=>`<path d="M${x} ${y1} V${y2}" stroke="${c(k)}" stroke-width="9" stroke-linecap="round"/>`;
- let o=H(8,'a')+H(48,'g')+H(88,'d');
- o+=side==='L'?V(8,16,40,'f')+V(8,56,80,'e'):V(48,16,40,'b')+V(48,56,80,'c');
- const mask=side==='L'?`<rect x="30" y="0" width="30" height="100" fill="#0b0c14"/><path d="M30 0 L33 12 L28 26 L34 40 L29 56 L33 70 L28 84 L32 100" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`:`<rect x="-4" y="0" width="30" height="100" fill="#0b0c14"/><path d="M26 0 L23 12 L28 26 L22 40 L27 56 L23 70 L28 84 L24 100" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`;
- return `<svg viewBox="0 0 56 96">${o}${mask}</svg>`}
-// リズムを鳴らす（光＋音）
+ const o=H(8,'a')+H(48,'g')+H(88,'d')+V(8,16,40,'f')+V(8,56,80,'e')+V(48,16,40,'b')+V(48,56,80,'c');
+ const zig=(x,y)=>side==='L'||side==='R'?`M${x} 0 L${x+3} 12 L${x-2} 26 L${x+4} 40 L${x-1} 56 L${x+3} 70 L${x-2} 84 L${x+2} 100`:`M-4 ${y} L10 ${y+3} L22 ${y-2} L34 ${y+3} L46 ${y-2} L60 ${y+2}`;
+ const mask={L:`<rect x="28" y="-4" width="40" height="108" fill="#0b0c14"/><path d="${zig(28)}" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`,R:`<rect x="-12" y="-4" width="40" height="108" fill="#0b0c14"/><path d="${zig(28)}" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`,T:`<rect x="-6" y="48" width="70" height="60" fill="#0b0c14"/><path d="${zig(0,48)}" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`,B:`<rect x="-6" y="-10" width="70" height="58" fill="#0b0c14"/><path d="${zig(0,48)}" stroke="#555" stroke-width="1.5" fill="none" stroke-dasharray="3 3"/>`}[side];
+ return `<svg viewBox="0 0 56 96" style="overflow:hidden">${o}${mask}</svg>`}
+function clockSvg(h,m){const ha=((h%12)+m/60)*30,ma=m*6;
+ const ticks=Array.from({length:12},(_,i)=>`<path d="M50 ${i%3?8:6} V${i%3?14:18}" stroke="#1a1405" stroke-width="${i%3?2:4}" transform="rotate(${i*30} 50 50)"/>`).join('');
+ return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#f3eedd" stroke="#5a3a28" stroke-width="5"/>${ticks}<path d="M50 50 V24" stroke="#1a1405" stroke-width="6" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><path d="M50 50 V12" stroke="#d33a2c" stroke-width="3.5" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="4" fill="#1a1405"/></svg>`}
+const CC={R:['赤','#e8453c'],B:['青','#3a8bff'],Y:['黄','#ffd23f'],G:['緑','#2bb35a']};
+// ===== なぞの種類ごとの画面 =====
+// dev：部屋の中の人（A）の画面、man：外の協力者（B）の画面。solver がBのなぞは、Bが答えを入れる
+const T={
+ glyph:{dev:S=>`<div class="door"><div class="glyphs">${S.door.map(k=>`<div class="gl">${glyph(k)}</div>`).join('')}</div></div>${inputRow('ans','4ケタの数字',1)}`,
+  man:S=>`<div class="gtab">${S.tab.map(([k,d])=>`<div>${glyph(k)}<b>${d}</b></div>`).join('')}</div>`},
+ wires:{dev:S=>{const cut=st.cut||[];return `<div class="box"><span class="lbl">⚠ キケン</span>${S.serial?`<span class="sn">SN: ${S.serial}</span>`:''}<div class="wires" style="grid-template-columns:repeat(${S.wires.length},1fr)">${S.wires.map((w,i)=>`<button class="wire ${cut.includes(i)?'cut':''}" data-w="${i}">${wireSvg(w,cut.includes(i))}<span>${i+1}</span></button>`).join('')}</div></div><p class="sub" style="margin-top:8px">線をタップすると切る。まちがえると…？</p><p class="err"></p>`},
+  man:S=>`<ol class="rules">${S.rules.map(r=>`<li>${r}</li>`).join('')}</ol>`,
+  bind:S=>app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const i=+b.dataset.w;st.cut=st.cut||[];if(st.cut.includes(i))return;st.cut.push(i);if(i===S.ans)solve();else{save();render();wrong('バチッ！ ちがう線だった…（ミス+1）。まだ止まっていない！')}})},
+ pix:{dev:S=>{const p=S.pats.find(x=>x[0]===S.ans)[1];return `<div class="frame" ${S.rot?'style="width:min(260px,84%)"':''}>${pixHtml(S.rot?rot90(p,S.n):p,S.n)}</div>${inputRow('ans','絵の名前（ひらがな・カタカナOK）')}`},
+  man:S=>`<div class="pats ${S.pats.length>6?'p4':''}">${S.pats.map(([w,p])=>`<div>${pixHtml(p,S.n)}<b>${w}</b></div>`).join('')}</div>`},
+ arrows:{dev:S=>`<div class="dial">${S.moves.map(a=>arrowHtml(a)).join('')}</div><p class="sub">外の人が金庫のなぞをとくと、<b>合言葉</b>を教えてくれる。</p>`,
+  man:S=>`<div class="kgrid" style="grid-template-columns:repeat(${S.w},1fr)">${[...S.grid].map(c=>`<div class="${c==='★'?'st':''}">${c}</div>`).join('')}</div>${inputRow('ans','答え（ひらがな）')}`},
+ rhythm:{dev:S=>`<div class="lamp" id="lamp"></div><div class="row"><button id="play">▶ ランプを光らせる</button></div>${inputRow('ans',`${[...S.ans].length}文字の言葉（ひらがな）`)}`,
+  man:S=>`<div class="rtab">${S.tab.map(([c,r])=>`<div><b>${c}</b><code>${r}</code></div>`).join('')}</div>`,
+  bind:S=>{const pl=$('#play');if(pl)pl.onclick=()=>playRhythm(pl,S)}},
+ seg:{dev:S=>`<div class="seg ${S.dig.length>5?'many':''}">${[...S.dig].map(d=>segSvg(d,S.split==='lr'?'L':'T')).join('')}</div>${inputRow('ans',`${S.dig.length}ケタの数字`,1)}`,
+  man:S=>`<div class="seg ${S.dig.length>5?'many':''}">${[...S.dig].map(d=>segSvg(d,S.split==='lr'?'R':'B')).join('')}</div>`},
+ keypad:{dev:S=>{const r=st.kr||0,R=S.rounds[r],done=st.kp||0,ans=keyOrder(S,r);return `${S.rounds.length>1?`<p class="sub" style="text-align:center">${r+1}回目 ／ ${S.rounds.length}</p>`:''}<div class="glyphs" style="grid-template-columns:repeat(2,1fr);width:min(260px,80%);margin:10px auto">${R.keys.map(k=>`<button class="gl ${ans.indexOf(k)<done?'done':''}" data-k="${k}">${glyph(k)}</button>`).join('')}</div><p class="err"></p>`},
+  man:S=>`<div class="cols">${S.cols.map((c,i)=>`<div><span>${'ABCDE'[i]}</span>${c.map(k=>`<div class="g">${glyph(k)}</div>`).join('')}</div>`).join('')}</div>`,
+  bind:S=>app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const r=st.kr||0,ans=keyOrder(S,r),k=b.dataset.k,done=st.kp||0;if(ans.indexOf(k)<done)return;
+   if(ans[done]===k){tick();st.kp=done+1;if(st.kp>=4){if(r+1<S.rounds.length){okSnd();st.kr=r+1;st.kp=0;save();render()}else solve()}else{save();render()}}else{st.kp=0;save();render();wrong('ブーッ！ 順番がちがう。最初からやり直し（ミス+1）')}})},
+ maze:{dev:S=>{const m=S.map,pos=st.mp||find(m,'S'),hasK=find(m,'K');return `<div class="dark"><p class="sub" style="margin:0">まっくらで何も見えない…</p><div class="me">🔦</div><p style="margin:0;font-weight:700" id="mzMsg">${st.mmsg||'どっちに進む？'}</p><p class="sub" style="margin:4px 0 0">歩いた数：${st.ms||0}${hasK?`　🔑 ${st.mk?'カードキーを持っている':'まだない'}`:''}</p></div>
+   <div class="pad"><button class="u" data-m="u">↑</button><button class="l" data-m="l">←</button><button class="r" data-m="r">→</button><button class="d" data-m="d">↓</button></div><p class="sub" style="text-align:center">↑が北（地図の上）</p><p class="err"></p>`},
+  man:S=>{const m=S.map;return `<div class="maze" style="grid-template-columns:repeat(${m[0].length},1fr)">${m.join('').split('').map(c=>`<i class="${c==='#'?'w':c==='S'?'s':c==='G'?'g':c==='K'?'k':''}">${c==='#'||c==='.'?'':c}</i>`).join('')}</div>`},
+  bind:S=>app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=S.map,p=st.mp||find(m,'S'),d={u:[-1,0],d:[1,0],l:[0,-1],r:[0,1]}[b.dataset.m],ny=p[0]+d[0],nx=p[1]+d[1],c=m[ny][nx];
+   const dir={u:'↑',d:'↓',l:'←',r:'→'}[b.dataset.m];
+   if(c==='#'){beep(110,.15,.2,'square');st.mmsg=`${dir} ゴン！壁にぶつかった`;if(navigator.vibrate)navigator.vibrate(60)}
+   else{st.mp=[ny,nx];st.ms=(st.ms||0)+1;beep(500,.03,.05);st.mmsg=`${dir} に1歩進んだ`;
+    if(c==='K'&&!st.mk){st.mk=1;okSnd();st.mmsg='🔑 カードキーを拾った！'}
+    if(c==='G'){if(find(m,'K')&&!st.mk){st.mmsg='ドアがある…でもカギがかかっている。キーが必要だ';ngSnd()}else{save();return solve()}}}
+   save();render()})},
+ clock:{dev:S=>`<div class="clocks">${S.times.map(([h,m])=>clockSvg(h,m)).join('')}</div>${inputRow('ans',`${S.times.length}文字の言葉（ひらがな）`)}`,
+  man:S=>`<table class="ctab"><tr><th></th>${S.mins.map(m=>`<th>${String(m).padStart(2,'0')}分</th>`).join('')}</tr>${Array.from({length:12},(_,i)=>`<tr><td class="h">${i+1}時</td>${S.mins.map((_,j)=>`<td>${[...S.tab][i*S.cols+j]}</td>`).join('')}</tr>`).join('')}</table>`},
+ dials:{dev:S=>{st.dp=st.dp||S.dials.map((d,i)=>(i*2+1)%d.length);return `<div class="dials">${S.dials.map((d,i)=>`<div class="dl"><button data-du="${i}">▲</button><b>${d[st.dp[i]]}</b><button data-dd="${i}">▼</button></div>`).join('')}</div><div class="row"><button class="pri" id="dGo">この言葉で開ける</button></div><p class="err"></p>`},
+  man:S=>`<div class="wlist">${S.words.map(w=>`<div>${w}</div>`).join('')}</div>`,
+  bind:S=>{app.querySelectorAll('[data-du],[data-dd]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.du??b.dataset.dd),L=S.dials[i].length;st.dp[i]=(st.dp[i]+(b.dataset.du!=null?L-1:1))%L;tick();save();render()});
+   const g=$('#dGo');if(g)g.onclick=()=>{const w=S.dials.map((d,i)=>d[st.dp[i]]).join('');if(w===S.ans)solve();else wrong(`「${w}」…カチッ。開かない`)}}},
+ split:{dev:S=>`<div class="half ${S.mode} ${S.mode==='tb'?'bottom':'right'}">${[...S.word].map(c=>`<span><em>${c}</em></span>`).join('')}</div>${inputRow('ans','言葉（ひらがな）')}`,
+  man:S=>`<div class="half ${S.mode} ${S.mode==='tb'?'top':'left'}">${[...S.word].map(c=>`<span><em>${c}</em></span>`).join('')}</div>`},
+ color:{dev:S=>`<div class="cgrid" style="grid-template-columns:repeat(${S.n},1fr)">${[...S.grid].map(c=>`<i style="background:${CC[c][1]}" title="${CC[c][0]}"></i>`).join('')}</div><p class="sub" style="text-align:center">色は 赤・青・黄・緑 の4つ</p>${inputRow('ans',`${S.ans.length}ケタの数字`,1)}`,
+  man:S=>`<ul class="rules" style="list-style:none;padding:0">${S.rules.map(r=>`<li>${r}</li>`).join('')}</ul>`},
+ simon:{dev:S=>{const done=st.sp||0;return `<p style="text-align:center">警報ランプ：<span class="alarm" style="color:${WCOL[S.lamp]}"><i style="background:${WCOL[S.lamp]}"></i>${S.lamp}</span></p>
+   <div class="row"><button id="sPlay">▶ パネルを光らせる</button></div>
+   <div class="simon">${['赤','青','黄','緑'].map(c=>`<button data-c="${c}" style="background:${WCOL[c]}">${c}</button>`).join('')}</div>
+   <p class="sub" style="text-align:center">押した数：${done} ／ ${S.seq.length}</p><p class="err"></p>`},
+  man:S=>`<table class="stab"><tr><th style="font-size:11px">ランプ＼光った色</th>${['赤','青','黄','緑'].map(c=>`<th style="color:${WCOL[c]}">${c}</th>`).join('')}</tr>${Object.entries(S.table).map(([l,row])=>`<tr><th style="color:${WCOL[l]}">${l}</th>${['赤','青','黄','緑'].map(c=>`<td style="color:${WCOL[row[c]]};font-weight:900;font-size:16px">${row[c]}</td>`).join('')}</tr>`).join('')}</table>`,
+  bind:S=>{const p=$('#sPlay');if(p)p.onclick=()=>playSimon(p,S);
+   app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const done=st.sp||0,want=S.table[S.lamp][S.seq[done]];flashBtn(b);
+    if(b.dataset.c===want){tick();st.sp=done+1;if(st.sp>=S.seq.length)solve();else{save();render()}}else{st.sp=0;save();render();wrong('ビーッ！ 警報が強くなった。最初から（ミス+1）')}})}}
+};
+const find=(m,ch)=>{for(let y=0;y<m.length;y++){const x=m[y].indexOf(ch);if(x>=0)return[y,x]}return null};
+function keyOrder(S,r){const keys=S.rounds[r].keys;const col=S.cols.find(c=>keys.every(k=>c.includes(k)));return col.filter(k=>keys.includes(k))}
+// ===== 進み方 =====
+function solve(){okSnd();flash();st.solved=1;const N=ch.stages.length;if(st.stage>=N)st.end=Date.now();save();render()}
+function advance(){st.stage++;st.solved=0;st.cut=[];st.kp=0;st.kr=0;st.mp=null;st.ms=0;st.mk=0;st.mmsg='';st.dp=null;st.sp=0;save();render();scrollTo(0,0)}
+function render(){
+ if(!ch)return home();
+ if(!role)return roleSel();
+ if(!st)return intro();
+ const N=ch.stages.length;
+ if(st.stage>N)return ending();
+ const S=ch.stages[st.stage-1],solver=S.solver||'A',mine=role===solver,dev=role==='A';
+ let h=header(st.stage);
+ if(mine&&st.solved){
+  const last=st.stage>=N;
+  h+=`<div class="card fade">${last?`<div class="end"><div class="big">脱出成功！</div><p>${role==='A'?ch.endA:ch.endB}</p></div>`:''}${pwCard(S.pw,last?'相手にも伝えて、いっしょにお祝いしよう！':'相手が入力したら、次へ進もう。')}<div class="row" style="margin-top:10px"><button class="pri" id="nx">${last?'結果を見る':'次へ進む'}</button></div></div>`;
+  app.innerHTML=h;$('#nx').onclick=()=>{if(last){st.stage=N+1;save();setCleared(ch.id,st.end-st.t0);render()}else advance()};startTick();return}
+ const label=(dev?'なぞ':'手がかり')+` ${st.stage} ／ ${N}`;
+ const body=dev?T[S.t].dev(S):T[S.t].man(S);
+ h+=`<div class="card main fade"><div class="stage-t">${label}</div><h2>${dev?S.name:S.man}</h2><p class="story">${dev?S.story:S.manStory}</p>${body}${hintBox(st.stage,S)}</div>`;
+ if(!mine)h+=pwInput(`${role==='A'?'外の人':'部屋の中の人'}から聞いた合言葉`);
+ app.innerHTML=h;
+ // なぞごとのボタン
+ if(mine&&T[S.t].bind)T[S.t].bind(S);
+ if(!mine&&S.t==='rhythm'&&dev)T.rhythm.bind(S);
+ if(!mine&&dev&&T[S.t].bind&&['simon'].includes(S.t))T[S.t].bind(S);
+ const ai=$('#ansGo');if(ai&&mine)ai.onclick=()=>{const v=norm($('#ans').value);if(v===norm(S.ans||S.dig))solve();else wrong()};
+ if(ai&&!mine){ai.disabled=true}
+ const pg=$('#pwGo');if(pg)pg.onclick=()=>{if(norm($('#pwIn').value)===norm(S.pw)){okSnd();flash();if(st.stage>=N){st.end=Date.now();st.stage=N+1;save();setCleared(ch.id,st.end-st.t0);render()}else advance()}else wrong('その合言葉じゃないみたい。もう一度聞いてみよう')};
+ app.querySelectorAll('[data-hint]').forEach(b=>b.onclick=()=>{const n=+b.dataset.hint;st.hint[n]=(st.hint[n]||0)+1;st.hints++;save();render()});
+ startTick();
+}
+function home(){
+ app.innerHTML=`<h1><small>ふたりで脱出</small>なぞの部屋シリーズ</h1>
+ <p class="story">ひとりは、知らない場所にとじこめられた。もうひとりは、外から通話で助ける。<br>ふたりに見えているものは、ぜんぜんちがう――。</p>
+ <div class="card"><h2>あそびかた</h2>
+ <ul style="margin:0;padding-left:1.2em;font-size:15px">
+ <li><b>2人で、それぞれ自分のスマホで</b>このページを開く</li>
+ <li>同じ話をえらんで、1人は「部屋の中の人」、もう1人は「外の協力者」</li>
+ <li><b>通話しながら</b>、見えているものを口で説明しあってなぞをとく</li>
+ <li>相手の画面は見せちゃダメ！ 口だけで伝えよう</li>
+ <li>第1話から順に、だんだんむずかしくなる</li></ul></div>
+ <h2 style="margin-top:20px">話をえらぶ</h2>
+ <div class="chs">${CH.map(c=>{const t=cleared(c.id);return `<button data-ch="${c.id}"><span class="ic">${c.ic}</span><div><b>第${c.id}話　${c.title}</b><span class="stars">${'★'.repeat(c.stars)}${'☆'.repeat(5-c.stars)}</span> <span>なぞ${c.stages.length}つ・${c.time}</span>${t?` <span class="clr">✅ クリア ${fmtT(t)}</span>`:''}</div></button>`}).join('')}</div>
+ <a class="back" href="../">← ゲーム一覧にもどる</a>`;
+ app.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{location.search='?c='+b.dataset.ch});
+}
+function roleSel(){
+ app.innerHTML=`<h1><small>第${ch.id}話　${'★'.repeat(ch.stars)}</small>${ch.title}</h1>
+ <p class="sub">相手も同じ「第${ch.id}話」をえらんでいるか確認してね。</p>
+ <div class="role">
+  <button data-role="A"><span class="ic">🔒</span><div><b>部屋の中の人</b><span>とじこめられた人。カギや装置をさわれる</span></div></button>
+  <button data-role="B"><span class="ic">📞</span><div><b>外の協力者</b><span>外にいる人。なぞの手がかりを持っている</span></div></button>
+ </div><button class="ghost" id="bk" style="margin-top:14px">← 話をえらびなおす</button>`;
+ app.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{location.search=`?c=${ch.id}&r=${b.dataset.role}`});
+ $('#bk').onclick=()=>{location.search=''};
+}
+function intro(){
+ const A=role==='A';
+ app.innerHTML=`<h1><small>第${ch.id}話　${A?'🔒 部屋の中の人':'📞 外の協力者'}</small>${ch.title}</h1>
+ <p class="story">${A?ch.introA:ch.introB}</p>
+ <div class="card"><p>相手も「第${ch.id}話」の「${A?'外の協力者':'部屋の中の人'}」で開いているか確認してね。<br>通話をつないだら、<b>ふたり同時に</b>スタート！</p>
+ <button class="pri" id="go" style="width:100%">スタート</button></div>
+ <button class="ghost" id="chg">役をえらびなおす</button>`;
+ $('#go').onclick=()=>{ac();st={t0:Date.now(),stage:1,solved:0,miss:0,hints:0,hint:{},cut:[]};save();render()};
+ $('#chg').onclick=()=>{location.search='?c='+ch.id};
+}
+function ending(){
+ const nx=CH.find(c=>c.id===ch.id+1);
+ app.innerHTML=header(ch.stages.length+1)+`<div class="card end fade"><div class="big">脱出成功！</div><p>${role==='A'?ch.endA:ch.endB}</p>
+ <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
+ ${nx?`<p class="sub">次は <b>第${nx.id}話「${nx.title}」</b>（${'★'.repeat(nx.stars)}）。役をかえて遊ぶのもおすすめ！</p><div class="row"><button class="pri" id="next">第${nx.id}話へ</button></div>`:'<p class="sub">全5話、クリアおめでとう！ 役をかえてもう一度遊ぶと、相手の画面がわかるよ。</p>'}</div>
+ <div class="row"><button class="ghost" id="rs">この話を最初からやり直す</button><button class="ghost" id="hm">話をえらぶ</button></div>`;
+ $('#rs').onclick=reset;$('#hm').onclick=()=>{location.search=''};if($('#next'))$('#next').onclick=()=>{location.search=`?c=${nx.id}&r=${role}`};startTick();
+}
+function reset(){const b=$('#rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとにやり直す？';return}st=null;try{localStorage.removeItem(KEY)}catch(e){}render()}
+// ===== 光と音 =====
 let playing=false;
-function playRhythm(btn){if(playing)return;playing=true;btn.disabled=true;ac();const lamp=$('#lamp');
- const seq=[];RHYTHM.split('').forEach((ch,gi)=>{const r=RTAB.find(x=>x[0]===ch)[1];r.split('').forEach(s=>seq.push(s==='・'?300:900));seq.push(-1)});
+function playRhythm(btn,S){if(playing)return;playing=true;btn.disabled=true;ac();const lamp=$('#lamp');
+ const seq=[];[...S.ans].forEach(ch=>{const r=S.tab.find(x=>x[0]===ch)[1];r.split('').forEach(s=>seq.push(s==='・'?300:900));seq.push(-1)});
  let t=0;seq.forEach(d=>{if(d<0){t+=900;return}setTimeout(()=>{lamp.classList.add('on');beep(740,d/1000*.95,.1,'sine')},t);setTimeout(()=>lamp.classList.remove('on'),t+d);t+=d+280});
  setTimeout(()=>{playing=false;btn.disabled=false},t+200)}
+const NOTE={赤:330,青:440,黄:550,緑:660};
+function flashBtn(b){b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),260)}
+function playSimon(btn,S){if(playing)return;playing=true;btn.disabled=true;ac();
+ S.seq.forEach((c,i)=>setTimeout(()=>{const b=app.querySelector(`[data-c="${c}"]`);if(b){b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),420)}beep(NOTE[c],.4,.1,'sine')},i*700));
+ setTimeout(()=>{playing=false;btn.disabled=false},S.seq.length*700+200)}
 render();
 </script>
 </body>
