@@ -84,6 +84,7 @@ button.gl.done{border-color:var(--ok);background:#d9f5e5}
 .pats div{background:#0004;border-radius:12px;padding:8px;text-align:center}
 .pats .pix{padding:5px;gap:2px}
 .pats b{display:block;margin-top:4px;font-size:14px}
+.pats .gl{background:#f3eedd;padding:4px}.pats .gl svg{width:100%;height:100%}
 /* 矢印 */
 .dial{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .arw{width:62px;height:76px;background:#f3eedd;border-radius:12px;display:grid;place-items:center;grid-template-rows:1fr auto;padding:6px 0}
@@ -271,6 +272,57 @@ const CH=[
   dig:'804172',split:'tb',pw:'おわりとはじまり',
   hints:['部屋の人は上半分、外の人は下半分が見えている。まん中の横線は、ふたりとも半分ずつ見える。','「8」と「0」は、まん中の横線があるかないかのちがい。横線は半分ずつ見えている。']}]}
 ];
+// ===== ふしぎな紋章（説明しにくいイラスト） =====
+// sig：f=外わく, m=まん中の模様, r=模様の向き, d=すみの点（4ビット）, s=点線か, k=小さな印, p=印の場所
+const ABS_F=5,ABS_M=7,ABS_K=4;
+function absSvg(g){const C='#1a1405',sw=6;
+ const frame=[`<circle cx="50" cy="50" r="42"/>`,`<rect x="9" y="9" width="82" height="82" rx="4"/>`,`<path d="M50 6 L94 86 H6Z"/>`,`<path d="M50 6 L89 28 V72 L50 94 L11 72 V28Z"/>`,''][g.f];
+ const mains=[
+  `<path d="M50 50 m0 -4 a4 4 0 1 1 -4 4 a8 8 0 1 1 8 8 a12 12 0 1 1 -12 -12 a16 16 0 1 1 16 16"/>`,
+  `<path d="M28 60 L36 40 L44 60 L52 40 L60 60 L68 40"/>`,
+  `<path d="M26 50 C34 34 42 34 50 50 S66 66 74 50"/>`,
+  `<path d="M50 28 V72 M32 38 L50 28 L68 38"/>`,
+  `<path d="M50 28 L56 44 L72 44 L59 54 L64 70 L50 60 L36 70 L41 54 L28 44 L44 44Z"/>`,
+  `<path d="M30 50 Q50 30 70 50 Q50 70 30 50Z"/><circle cx="50" cy="50" r="5" fill="${C}"/>`,
+  `<path d="M34 70 V40 M50 70 V30 M66 70 V40 M34 70 H66"/>`][g.m];
+ const dots=[[22,22],[78,22],[22,78],[78,78]].filter((_,i)=>g.d>>i&1).map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="${C}" stroke="none"/>`).join('');
+ const P=[[50,17],[83,50],[50,83],[17,50]][g.p];
+ const mark=['',`<path d="M${P[0]-6} ${P[1]+5} L${P[0]} ${P[1]-6} L${P[0]+6} ${P[1]+5}Z" fill="${C}" stroke="none"/>`,`<path d="M${P[0]-7} ${P[1]} a7 7 0 1 0 7 -7 a5 5 0 1 1 -7 7Z" fill="${C}" stroke="none"/>`,`<rect x="${P[0]-5}" y="${P[1]-5}" width="10" height="10" fill="none" stroke-width="3"/>`][g.k];
+ return `<svg viewBox="0 0 100 100" fill="none" stroke="${C}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${frame}<g transform="rotate(${g.r*90} 50 50)" ${g.s?'stroke-dasharray="7 6"':''}>${mains}</g>${dots}${mark}</svg>`}
+const absKey=g=>[g.f,g.m,g.r,g.d,g.s,g.k,g.k?g.p:0].join(',');
+const ABS_NAMES=['かぜ','みず','ほのお','つち','ひかり','やみ','かみなり','こおり','もり','つき','ほし','くも','すな','うみ','いわ','はな','とり','へび'];
+// 左右・上下が同じ形の模様（なみ・目）は、向きが半分しかない
+const absNorm=g=>{if(g.m===2||g.m===5)g.r%=2;return g};
+function absRand(R){return absNorm({f:R.i(ABS_F),m:R.i(ABS_M),r:R.i(4),d:R.i(16),s:R.i(2),k:R.i(ABS_K),p:R.i(4)})}
+function absVary(R,g,nch){const o=Object.assign({},g);const keys=R.shuf(['f','m','r','d','s','k','p']).slice(0,nch);
+ keys.forEach(k=>{const lim={f:ABS_F,m:ABS_M,r:4,d:16,s:2,k:ABS_K,p:4}[k];let v=o[k];while(v===o[k])v=R.i(lim);o[k]=v;if(k==='p'&&!o.k)o.k=1+R.i(ABS_K-1)});return absNorm(o)}
+// n個の似た紋章を作って、名前をつける
+function genAbs(R,n,nch){for(let t=0;t<100;t++){const base=absRand(R);const list=[base];let guard=0;
+  while(list.length<n&&guard++<500){const v=absVary(R,R.pick(list),nch);if(!list.some(x=>absKey(x)===absKey(v)))list.push(v)}
+  if(list.length===n){const names=R.shuf(ABS_NAMES).slice(0,n);return list.map((g,i)=>[names[i],g])}}return null}
+
+// ===== なぞ番号で遊ぶときの話の並び（半分の文字はやめて、ふしぎな紋章に。光の暗号は後半へ） =====
+const ABS_ST={
+ 1:{t:'abstract',name:'ふしぎな紋章',story:'金庫の中に、ふしぎな紋章がほられた石。「この紋章の名前を入れよ」。',man:'紋章の図鑑',manStory:'ノートに、紋章と名前の一覧。部屋の紋章はこの中のどれかだ。',n:5,nch:2,cnt:1,pw:'さいごのかぎ',
+  hints:['部屋の中の人は、「外わくの形」「まん中の模様と向き」「すみの点」「小さな印」を部分ごとに伝えよう。','外の人は、ちがうところだけ聞き返そう。点線かどうかにも注意。']},
+ 2:{t:'abstract',name:'校長室の紋章',story:'校長室のドアに、ふしぎな紋章。ドアには「紋章の名前を入れよ」。',man:'校章の図鑑',manStory:'メモに、紋章と名前の一覧。よく似ているので注意。',n:6,nch:1,cnt:1,pw:'きんいろのかぎ',
+  hints:['外わく・まん中の模様（どっち向きか）・すみの点・小さな印・点線かどうか、を全部伝えよう。','似ている紋章は、1か所だけちがう。']},
+ 5:{t:'abstract',name:'封印の紋章',story:'研究室の奥のとびらに、紋章が<b>2つ</b>。「左から順に、名前をつなげて入れよ」。',man:'封印の記録',manStory:'ノートに、紋章と名前の一覧が9つ。とびらの紋章は、この中の2つ。',n:9,nch:1,cnt:2,pw:'きえたでんき',
+  hints:['1つずつ、外わく・模様の向き・点・印・点線を伝えよう。','2つの名前を、左の紋章から順につなげて入力する（例：かぜみず）。']}};
+const RHY5={t:'rhythm',name:'非常通信機',story:'研究所の非常通信機。押すと光る。「通信の言葉を入れよ」。',man:'非常通信の符号表',manStory:'ノートに符号表。<b>・</b>＝短く、<b>ー</b>＝長く。とても似た符号が多い！',tab:[],ans:'',pw:'あさのひざし',
+ hints:['何回でも光らせてOK。紙にメモしながら聞こう。','文字と文字のあいだは長めに間があく。1文字の符号は2〜5個。']};
+function newPlan(){const C=JSON.parse(JSON.stringify(CH));
+ C[0].stages[4]=JSON.parse(JSON.stringify(ABS_ST[1]));
+ C[1].stages[3]=JSON.parse(JSON.stringify(ABS_ST[2]));
+ C[4].stages[2]=JSON.parse(JSON.stringify(ABS_ST[5]));
+ // 第5話は、迷路のあとに光の暗号を追加（全6つ）。迷路の合言葉は次へつなぐ
+ const mz=C[4].stages[3];C[4].stages.splice(4,0,Object.assign(JSON.parse(JSON.stringify(RHY5)),{pw:'ひかりのつうしん'}));
+ Object.assign(C[4].stages[3],{rel:1,story:'研究所の地下はまっくらな迷路。自分がどっちを向いているかもわからない。<b>マスターキー（K）</b>を拾ってから出口（G）へ。',manStory:'ノートの設計図。<b>S</b>が今いる場所、矢印が<b>最初に向いている方向</b>。部屋の中の人は「前・右・左・後ろ」でしか動けない！',
+  hints:['部屋の中の人は「前に進んだ」「右を向いた」「壁だった」を毎回伝えよう。','外の人は、地図の上で相手の向きも追いかけよう。相手にとっての「右」は、向いている方向で変わる。']});
+ C[4].time='50〜70分';C[0].time='20〜40分';
+ return C}
+const CHN=newPlan();
+
 // ===== なぞを「なぞ番号」から作る（同じ番号なら、2人のスマホで同じなぞになる） =====
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
@@ -306,6 +358,7 @@ const BANK={
  clock2:['さくら','つくえ','ほうき','かばん','めがね','ろうか'],
  clock4:['ほしぞら','つきのわ','ろけっと','うちゅう','いんせき','すいせい'],
  split2:['ほうかご','こうてい','たいいく','りかしつ','そつぎょう','としょかん'],
+ rhythm5:['ひかりのみち','あさがくる','でぐちはうえ','きぼうのひ','そとのかぜ','にげみちだ'],
  split5:['そとのひかり','あさのひざし','きぼうのみち','あたらしいひ','おわりのとき','さいごのとびら']};
 function genMaze(R,size,withKey){const C=(size-1)/2,m=Array.from({length:size},()=>Array(size).fill('#'));
  const seen=new Set(),st=[[0,0]];seen.add('0,0');m[1][1]='.';
@@ -334,21 +387,22 @@ function genChapter(base,seed){
    for(let k=0;k<500;k++){const g=Array(W*W).fill(null);let y=R.i(W),x=R.i(W);g[y*W+x]='★';const mv=[];let ok=true;
     for(const c of word){const opts=R.shuf(DIRS.flatMap(([deg,[dy,dx]])=>[1,2].map(s=>[deg,s,y+dy*s,x+dx*s]))).filter(([,,ny,nx])=>ny>=0&&nx>=0&&ny<W&&nx<W&&!g[ny*W+nx]);if(!opts.length){ok=false;break}const [deg,s,ny,nx]=opts[0];mv.push([deg,s]);y=ny;x=nx;g[y*W+x]=c}
     if(!ok)continue;const pool=R.shuf(KANA.filter(c=>!word.includes(c)));for(let i=0;i<g.length;i++)if(!g[i])g[i]=pool.pop();S.grid=g.join('');S.moves=mv;S.ans=word;break}}
-  if(t==='rhythm'){const word=R.pick(BANK['rhythm'+base.id]);const maxL=base.id===1?3:4;const codes=[];const gen=(p)=>{if(p.length)codes.push(p);if(p.length<maxL){gen(p+'・');gen(p+'ー')}};gen('');
-   const letters=[...new Set(word)],size=base.id===1?10:14;const others=R.shuf(KANA.filter(c=>!letters.includes(c))).slice(0,size-letters.length);
+  if(t==='rhythm'){const word=R.pick(BANK['rhythm'+base.id]);const maxL=base.id===1?3:base.id===5?5:4;const codes=[];const gen=(p)=>{if(p.length)codes.push(p);if(p.length<maxL){gen(p+'・');gen(p+'ー')}};gen('');
+   const letters=[...new Set(word)],size=base.id===1?10:base.id===5?16:14;const others=R.shuf(KANA.filter(c=>!letters.includes(c))).slice(0,size-letters.length);
    const cs=R.shuf(codes.filter(c=>c.length>=2||base.id===1));S.tab=R.shuf(letters.concat(others)).map((c,i)=>[c,cs[i]]);S.ans=word}
   if(t==='seg'){let d='';for(let k=0;k<S.dig.length;k++)d+=R.i(10);S.dig=d}
   if(t==='keypad'){const nc=S.cols.length,L=S.cols[0].length;
    for(let k=0;k<300;k++){const cols=Array.from({length:nc},()=>R.shuf(GLYPHS).slice(0,L));const tg=R.shuf([...Array(nc).keys()]).slice(0,S.rounds.length);let ok=true;
     const rounds=tg.map(ci=>{for(let j=0;j<50;j++){const keys=R.shuf(cols[ci]).slice(0,4);if(cols.filter(c=>keys.every(x=>c.includes(x))).length===1)return{keys:R.shuf(keys)}}ok=false});
     if(ok){S.cols=cols;S.rounds=rounds;break}}}
-  if(t==='maze'){S.map=genMaze(R,S.map.length,!!find(S.map,'K'))}
+  if(t==='maze'){S.map=genMaze(R,S.map.length,!!find(S.map,'K'));if(S.rel)S.face=R.i(4)}
   if(t==='clock'){const word=R.pick(BANK['clock'+base.id]);const times=[],used=new Set();while(times.length<[...word].length){const h=1+R.i(12),m=R.pick(S.mins);if(used.has(h+':'+m))continue;used.add(h+':'+m);times.push([h,m])}
    const letters=[...word],idxs=times.map(([h,m])=>(h-1)*S.cols+S.mins.indexOf(m));
    const rest=R.shuf(KANA.filter(c=>!letters.includes(c)));const tab=Array.from({length:12*S.cols},()=>rest.pop());idxs.forEach((ix,i)=>{tab[ix]=letters[i]});
    S.tab=tab.join('');S.times=times;S.ans=word}
   if(t==='dials'){for(let k=0;k<30;k++){const a=R.pick(S.words);const d=genDials(R,S.words,a,S.dials[0].length);if(d){S.ans=a;S.dials=d;break}}}
   if(t==='split'){const w=R.pick(BANK['split'+base.id]);S.word=w;S.ans=w}
+  if(t==='abstract'){const L=genAbs(R,S.n,S.nch);S.opts=L;const pick=R.shuf(L).slice(0,S.cnt);S.show=pick.map(x=>x[1]);S.ans=pick.map(x=>x[0]).join('')}
   if(t==='color'){for(let k=0;k<200;k++){const g=Array.from({length:S.n*S.n},()=>R.pick(['R','B','Y','G'])).join('');const a=COLOR_RULES[base.id](g,S.n);if(a==null)continue;S.grid=g;S.ans=a;break}}
   if(t==='simon'){const C=['赤','青','黄','緑'];S.lamp=R.pick(C);S.seq=Array.from({length:S.seq.length},()=>R.pick(C));S.table=Object.fromEntries(C.map(l=>{const p=R.shuf(C);return[l,Object.fromEntries(C.map((c,i)=>[c,p[i]]))]}))}
   return S});
@@ -357,12 +411,12 @@ function genChapter(base,seed){
 // ===== 保存 =====
 const Q=new URLSearchParams(location.search);
 const role=Q.get('r'),chId=+Q.get('c')||0;
-const baseCh=CH.find(c=>c.id===chId);let ch=baseCh;
+const baseCh=CHN.find(c=>c.id===chId);let ch=baseCh;
 const KEY=`dasshutsu-v2-${chId}-${role}`;
 let st=null;
 try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
 // なぞ番号があれば、その番号からなぞを作る（番号がない古いデータは、前の決まったなぞのまま続けられる）
-if(st&&st.seed!=null&&baseCh)ch=genChapter(baseCh,st.seed);
+if(st&&st.seed!=null&&baseCh)ch=genChapter(baseCh,st.seed);else if(st&&baseCh)ch=CH.find(c=>c.id===chId);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const cleared=id=>{try{return JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}')[id]}catch(e){return null}};
 const setCleared=(id,ms)=>{try{const o=JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}');if(!o[id]||ms<o[id])o[id]=ms;localStorage.setItem('dasshutsu-clear',JSON.stringify(o))}catch(e){}};
@@ -389,7 +443,7 @@ function pwCard(pw,to){return `<div class="pw fade"><small>✅ とけた！ 相�
 function pwInput(label){return `<div class="card"><h2>${label}</h2><div class="row"><input id="pwIn" placeholder="ひらがなで入力" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" id="pwGo">入力する</button></div><p class="err"></p></div>`}
 const inputRow=(id,ph,num)=>`<div class="row" style="margin-top:12px"><input id="${id}" ${num?'inputmode="numeric"':''} placeholder="${ph}" autocomplete="off" autocapitalize="off"></div><div class="row" style="margin-top:10px"><button class="pri" id="${id}Go">入力する</button></div><p class="err"></p>`;
 function pixHtml(p,n){return `<div class="pix" style="grid-template-columns:repeat(${n},1fr)">${p.split('').map(c=>`<i class="${c==='#'?'on':''}"></i>`).join('')}</div>`}
-const rot90=(p,n)=>{let o='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)o+=p[(n-1-x)*n+y];return o};
+function rot90(p,n){let o='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)o+=p[(n-1-x)*n+y];return o}
 function arrowHtml([deg,steps]){return `<div class="arw"><svg viewBox="0 0 40 40"><g transform="rotate(${deg} 20 20)"><path d="M6 20 H30 M22 11 L31 20 L22 29" fill="none" stroke="#1a1405" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></g></svg><em>${'●'.repeat(steps)}</em></div>`}
 function wireSvg([c,p],cut){const col=WCOL[c],id='p'+Math.random().toString(36).slice(2,7);
  let def='';if(p==='しま')def=`<pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="12" height="12" fill="${col}"/><rect width="5" height="12" fill="#1118"/></pattern>`;
@@ -430,14 +484,19 @@ const T={
   man:S=>`<div class="cols">${S.cols.map((c,i)=>`<div><span>${'ABCDE'[i]}</span>${c.map(k=>`<div class="g">${glyph(k)}</div>`).join('')}</div>`).join('')}</div>`,
   bind:S=>app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const r=st.kr||0,ans=keyOrder(S,r),k=b.dataset.k,done=st.kp||0;if(ans.indexOf(k)<done)return;
    if(ans[done]===k){tick();st.kp=done+1;if(st.kp>=4){if(r+1<S.rounds.length){okSnd();st.kr=r+1;st.kp=0;save();render()}else solve()}else{save();render()}}else{st.kp=0;save();render();wrong('ブーッ！ 順番がちがう。最初からやり直し（ミス+1）')}})},
- maze:{dev:S=>{const m=S.map,pos=st.mp||find(m,'S'),hasK=find(m,'K');return `<div class="dark"><p class="sub" style="margin:0">まっくらで何も見えない…</p><div class="me">🔦</div><p style="margin:0;font-weight:700" id="mzMsg">${st.mmsg||'どっちに進む？'}</p><p class="sub" style="margin:4px 0 0">歩いた数：${st.ms||0}${hasK?`　🔑 ${st.mk?'カードキーを持っている':'まだない'}`:''}</p></div>
-   <div class="pad"><button class="u" data-m="u">↑</button><button class="l" data-m="l">←</button><button class="r" data-m="r">→</button><button class="d" data-m="d">↓</button></div><p class="sub" style="text-align:center">↑が北（地図の上）</p><p class="err"></p>`},
-  man:S=>{const m=S.map;return `<div class="maze" style="grid-template-columns:repeat(${m[0].length},1fr)">${m.join('').split('').map(c=>`<i class="${c==='#'?'w':c==='S'?'s':c==='G'?'g':c==='K'?'k':''}">${c==='#'||c==='.'?'':c}</i>`).join('')}</div>`},
-  bind:S=>app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=S.map,p=st.mp||find(m,'S'),d={u:[-1,0],d:[1,0],l:[0,-1],r:[0,1]}[b.dataset.m],ny=p[0]+d[0],nx=p[1]+d[1],c=m[ny][nx];
-   const dir={u:'↑',d:'↓',l:'←',r:'→'}[b.dataset.m];
-   if(c==='#'){beep(110,.15,.2,'square');st.mmsg=`${dir} ゴン！壁にぶつかった`;if(navigator.vibrate)navigator.vibrate(60)}
-   else{st.mp=[ny,nx];st.ms=(st.ms||0)+1;beep(500,.03,.05);st.mmsg=`${dir} に1歩進んだ`;
-    if(c==='K'&&!st.mk){st.mk=1;okSnd();st.mmsg='🔑 カードキーを拾った！'}
+ maze:{dev:S=>{const m=S.map,hasK=find(m,'K');const pad=S.rel?`<div class="pad"><button class="u" data-m="f">⬆<br><small style="font-size:11px">前へ</small></button><button class="l" data-m="tl">↶<br><small style="font-size:11px">左を向く</small></button><button class="r" data-m="tr">↷<br><small style="font-size:11px">右を向く</small></button><button class="d" data-m="tb">⟲<br><small style="font-size:11px">後ろを向く</small></button></div><p class="sub" style="text-align:center">自分の向きで動く。東西南北はわからない…</p>`:`<div class="pad"><button class="u" data-m="u">↑</button><button class="l" data-m="l">←</button><button class="r" data-m="r">→</button><button class="d" data-m="d">↓</button></div><p class="sub" style="text-align:center">↑が北（地図の上）</p>`;
+  return `<div class="dark"><p class="sub" style="margin:0">まっくらで何も見えない…</p><div class="me">🔦</div><p style="margin:0;font-weight:700" id="mzMsg">${st.mmsg||(S.rel?'前には何がある？':'どっちに進む？')}</p><p class="sub" style="margin:4px 0 0">歩いた数：${st.ms||0}${hasK?`　🔑 ${st.mk?'キーを持っている':'まだない'}`:''}</p></div>${pad}<p class="err"></p>`},
+  man:S=>{const m=S.map;return `<div class="maze" style="grid-template-columns:repeat(${m[0].length},1fr)">${m.join('').split('').map(c=>`<i class="${c==='#'?'w':c==='S'?'s':c==='G'?'g':c==='K'?'k':''}">${c==='#'||c==='.'?'':c==='S'&&S.face!=null?'S'+'↑→↓←'[S.face]:c}</i>`).join('')}</div>`},
+  bind:S=>app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=S.map,p=st.mp||find(m,'S'),a=b.dataset.m;
+   const V=[[-1,0],[0,1],[1,0],[0,-1]];let d,dir;
+   if(S.rel){if(st.mf==null)st.mf=S.face;
+    if(a!=='f'){st.mf=(st.mf+({tl:3,tr:1,tb:2})[a])%4;st.mmsg={tl:'↶ 左を向いた',tr:'↷ 右を向いた',tb:'⟲ 後ろを向いた'}[a];beep(700,.03,.04);save();return render()}
+    d=V[st.mf];dir='⬆ 前'}
+   else{d={u:V[0],r:V[1],d:V[2],l:V[3]}[a];dir={u:'↑',d:'↓',l:'←',r:'→'}[a]}
+   const ny=p[0]+d[0],nx=p[1]+d[1],c=m[ny][nx];
+   if(c==='#'){beep(110,.15,.2,'square');st.mmsg=S.rel?'ゴン！前は壁だった':`${dir} ゴン！壁にぶつかった`;if(navigator.vibrate)navigator.vibrate(60)}
+   else{st.mp=[ny,nx];st.ms=(st.ms||0)+1;beep(500,.03,.05);st.mmsg=S.rel?'⬆ 前に1歩進んだ':`${dir} に1歩進んだ`;
+    if(c==='K'&&!st.mk){st.mk=1;okSnd();st.mmsg='🔑 キーを拾った！'}
     if(c==='G'){if(find(m,'K')&&!st.mk){st.mmsg='ドアがある…でもカギがかかっている。キーが必要だ';ngSnd()}else{save();return solve()}}}
    save();render()})},
  clock:{dev:S=>`<div class="clocks">${S.times.map(([h,m])=>clockSvg(h,m)).join('')}</div>${inputRow('ans',`${S.times.length}文字の言葉（ひらがな）`)}`,
@@ -446,6 +505,8 @@ const T={
   man:S=>`<div class="wlist">${S.words.map(w=>`<div>${w}</div>`).join('')}</div>`,
   bind:S=>{app.querySelectorAll('[data-du],[data-dd]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.du??b.dataset.dd),L=S.dials[i].length;st.dp[i]=(st.dp[i]+(b.dataset.du!=null?L-1:1))%L;tick();save();render()});
    const g=$('#dGo');if(g)g.onclick=()=>{const w=S.dials.map((d,i)=>d[st.dp[i]]).join('');if(w===S.ans)solve();else wrong(`「${w}」…カチッ。開かない`)}}},
+ abstract:{dev:S=>`<div class="glyphs" style="grid-template-columns:repeat(${S.show.length},1fr);width:min(${S.show.length*150}px,100%);margin:10px auto">${S.show.map(g=>`<div class="gl">${absSvg(g)}</div>`).join('')}</div>${inputRow('ans',S.show.length>1?'名前を左から順に（ひらがな）':'紋章の名前（ひらがな）')}`,
+  man:S=>`<div class="pats" style="grid-template-columns:repeat(3,1fr)">${S.opts.map(([w,g])=>`<div><div class="gl" style="aspect-ratio:1">${absSvg(g)}</div><b>${w}</b></div>`).join('')}</div>`},
  split:{dev:S=>`<div class="half ${S.mode} ${S.mode==='tb'?'bottom':'right'}">${[...S.word].map(c=>`<span><em>${c}</em></span>`).join('')}</div>${inputRow('ans','言葉（ひらがな）')}`,
   man:S=>`<div class="half ${S.mode} ${S.mode==='tb'?'top':'left'}">${[...S.word].map(c=>`<span><em>${c}</em></span>`).join('')}</div>`},
  color:{dev:S=>`<div class="cgrid" style="grid-template-columns:repeat(${S.n},1fr)">${[...S.grid].map(c=>`<i style="background:${CC[c][1]}" title="${CC[c][0]}"></i>`).join('')}</div><p class="sub" style="text-align:center">色は 赤・青・黄・緑 の4つ</p>${inputRow('ans',`${S.ans.length}ケタの数字`,1)}`,
@@ -459,11 +520,11 @@ const T={
    app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const done=st.sp||0,want=S.table[S.lamp][S.seq[done]];flashBtn(b);
     if(b.dataset.c===want){tick();st.sp=done+1;if(st.sp>=S.seq.length)solve();else{save();render()}}else{st.sp=0;save();render();wrong('ビーッ！ 警報が強くなった。最初から（ミス+1）')}})}}
 };
-const find=(m,ch)=>{for(let y=0;y<m.length;y++){const x=m[y].indexOf(ch);if(x>=0)return[y,x]}return null};
+function find(m,ch){for(let y=0;y<m.length;y++){const x=m[y].indexOf(ch);if(x>=0)return[y,x]}return null}
 function keyOrder(S,r){const keys=S.rounds[r].keys;const col=S.cols.find(c=>keys.every(k=>c.includes(k)));return col.filter(k=>keys.includes(k))}
 // ===== 進み方 =====
 function solve(){okSnd();flash();st.solved=1;const N=ch.stages.length;if(st.stage>=N)st.end=Date.now();save();render()}
-function advance(){st.stage++;st.solved=0;st.cut=[];st.kp=0;st.kr=0;st.mp=null;st.ms=0;st.mk=0;st.mmsg='';st.dp=null;st.sp=0;save();render();scrollTo(0,0)}
+function advance(){st.stage++;st.solved=0;st.cut=[];st.kp=0;st.kr=0;st.mp=null;st.mf=null;st.ms=0;st.mk=0;st.mmsg='';st.dp=null;st.sp=0;save();render();scrollTo(0,0)}
 function render(){
  if(!ch)return home();
  if(!role)return roleSel();
@@ -502,7 +563,7 @@ function home(){
  <li>相手の画面は見せちゃダメ！ 口だけで伝えよう</li>
  <li>第1話から順に、だんだんむずかしくなる</li></ul></div>
  <h2 style="margin-top:20px">話をえらぶ</h2>
- <div class="chs">${CH.map(c=>{const t=cleared(c.id);return `<button data-ch="${c.id}"><span class="ic">${c.ic}</span><div><b>第${c.id}話　${c.title}</b><span class="stars">${'★'.repeat(c.stars)}${'☆'.repeat(5-c.stars)}</span> <span>なぞ${c.stages.length}つ・${c.time}</span>${t?` <span class="clr">✅ クリア ${fmtT(t)}</span>`:''}</div></button>`}).join('')}</div>
+ <div class="chs">${CHN.map(c=>{const t=cleared(c.id);return `<button data-ch="${c.id}"><span class="ic">${c.ic}</span><div><b>第${c.id}話　${c.title}</b><span class="stars">${'★'.repeat(c.stars)}${'☆'.repeat(5-c.stars)}</span> <span>なぞ${c.stages.length}つ・${c.time}</span>${t?` <span class="clr">✅ クリア ${fmtT(t)}</span>`:''}</div></button>`}).join('')}</div>
  <a class="back" href="../">← ゲーム一覧にもどる</a>`;
  app.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{location.search='?c='+b.dataset.ch});
 }
@@ -530,7 +591,7 @@ function intro(){
  $('#chg').onclick=()=>{location.search='?c='+ch.id};
 }
 function ending(){
- const nx=CH.find(c=>c.id===ch.id+1);
+ const nx=CHN.find(c=>c.id===ch.id+1);
  app.innerHTML=header(ch.stages.length+1)+`<div class="card end fade"><div class="big">脱出成功！</div><p>${role==='A'?ch.endA:ch.endB}</p>
  <div class="stat"><div>タイム<b>${fmtT(st.end-st.t0)}</b></div><div>ミス<b>${st.miss}</b></div><div>ヒント<b>${st.hints}</b></div></div>
  ${nx?`<p class="sub">次は <b>第${nx.id}話「${nx.title}」</b>（${'★'.repeat(nx.stars)}）。役をかえて遊ぶのもおすすめ！</p><div class="row"><button class="pri" id="next">第${nx.id}話へ</button></div>`:'<p class="sub">全5話、クリアおめでとう！ 役をかえてもう一度遊ぶと、相手の画面がわかるよ。</p>'}</div>
