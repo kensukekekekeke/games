@@ -179,13 +179,13 @@ const CH=[
   hints:['部屋の中の人は、5本の線の「色」と「もよう」を左から順に全部伝えよう。','ルールは上から順番にたしかめて、最初に当てはまったものだけを使う。']},
  {t:'pix',name:'へんな絵',story:'かべに、点で描かれた小さな絵がかざってある。額の下に「この絵の名前を入れよ」。',man:'絵の名前',manStory:'ノートに、点で描いた絵と名前の一覧。部屋の絵はこの中のどれかだ。',
   n:5,pats:[['ほし','..#...###.#####.###..#.#.'],['ふね','..#....##.#####.###......'],['やね','..#...###.#####.###......'],['かぎ','.##..#..#..##....#....##.'],['つき','.###.#....#....#.....###.'],['くつ','.#....#....#....####.####']],ans:'ふね',pw:'ねむいくじら',
-  hints:['部屋の中の人は、絵を「たて5×よこ5」のマスとして、1行ずつ黒いマスの場所を伝えよう。','似ている絵が3つある。いちばん下の行と、上から2行目に注目。']},
+  hints:['部屋の中の人は、絵を「たて5×よこ5」のマスとして、1行ずつ黒いマスの場所を伝えよう。','似ている絵がいくつかある。1行ずつ、ちがうところをさがそう。']},
  {t:'arrows',name:'金庫のダイヤル',story:'金庫の扉に、矢印が5つ。でもダイヤルはこわれていて回せない。<br>…外の人なら、何かわかるかも。',man:'金庫の文字盤',manStory:'ノートに文字の表と「★から矢印のとおりに進め。止まったマスの文字が答え」。<br>こんどは<b>あなたが</b>答えを入れる番！',
   solver:'B',w:5,moves:[[-45,1],[180,2],[90,1],[45,1],[-90,2]],grid:'はすみえおけしぎほへれの★やなりいかうちろむこらに',ans:'ほしのかぎ',pw:'ひかりのまど',
   hints:['部屋の中の人は、矢印の向きと、矢印の下の点の数（何マス進むか）を伝えよう。','外の人は★から出発して、矢印の向きに点の数だけ進む。止まったマスの文字を順番につなげる。ななめもある。']},
- {t:'rhythm',name:'光るランプ',story:'金庫の中に、ランプとボタン。押すと、光と音が鳴る。紙には「4文字の言葉を入れよ」。',man:'光の暗号表',manStory:'ノートに「光の長さで文字になる」。<b>・</b>＝短く光る（ピッ）、<b>ー</b>＝長く光る（ピーー）。',
+ {t:'rhythm',name:'光るランプ',story:'金庫の中に、ランプとボタン。押すと、光と音が鳴る。紙には「光の言葉を入れよ」。',man:'光の暗号表',manStory:'ノートに「光の長さで文字になる」。<b>・</b>＝短く光る（ピッ）、<b>ー</b>＝長く光る（ピーー）。',
   tab:[['い','・ー'],['あ','ーー'],['す','・ーー'],['せ','ーー・'],['さ','・・ー'],['か','ー・'],['き','ー・・'],['う','・・'],['た','ー'],['ほ','・']],ans:'すいせい',pw:'さいごのかぎ',
-  hints:['部屋の中の人は、光と音のリズムを「ピッ」「ピーー」で口でまねして伝えよう。','4文字の言葉。短い＝・、長い＝ー。グループのあいだは少し間があく。']},
+  hints:['部屋の中の人は、光と音のリズムを「ピッ」「ピーー」で口でまねして伝えよう。','短い＝・、長い＝ー。文字と文字のあいだは少し長く間があく。']},
  {t:'seg',name:'最後のドア',story:'出口のドアに、デジタルの数字。でも<b>右半分がこわれて見えない</b>。',man:'半分の数字',manStory:'ノートの最後のページに、デジタルの数字。でも<b>左半分がやぶれて</b>いる。',
   dig:'6958',split:'lr',pw:'そとのせかい',
   hints:['ふたりとも、自分に見えている「光っている線」の場所を1けたずつ伝えあおう。','デジタル時計の数字が、たてに半分ずつ見えている。左半分と右半分を合わせると数字になる。']}]},
@@ -205,7 +205,7 @@ const CH=[
   hints:['部屋の中の人は、時計ごとに「短い針がどの数字」「長い針が上か下か」を伝えよう。','長い針が真上なら「00分」、真下なら「30分」。表で、時と分が交わるマスの文字。']},
  {t:'split',name:'こわれた黒板',story:'教室の黒板に大きな文字。でも<b>上半分が消えて</b>いる。',man:'黒板の写真',manStory:'メモに、同じ黒板の写真。でも<b>下半分がやぶれて</b>いる。',
   word:'ほうかご',mode:'tb',ans:'ほうかご',pw:'きんいろのかぎ',
-  hints:['部屋の中の人は、1文字ずつ「下半分がどんな形か」を伝えよう。外の人は「上半分がどんな形か」を伝える。','4文字のひらがな。学校に関係のある言葉。']},
+  hints:['部屋の中の人は、1文字ずつ「下半分がどんな形か」を伝えよう。外の人は「上半分がどんな形か」を伝える。','ひらがなの言葉。学校に関係のある言葉。']},
  {t:'color',name:'出口のタイル',story:'裏口の前の床に、色のついたタイルが4×4。ドアには3ケタの数字のカギ。',man:'タイルのルール',manStory:'メモの最後に「裏口の開け方」。',
   n:4,grid:'RBYG'+'GRBR'+'YBRY'+'GYBG',rules:['<b>1ケタ目</b>：赤いタイルの数','<b>2ケタ目</b>：いちばん上の行の青 ＋ いちばん下の行の黄 の数','<b>3ケタ目</b>：4すみにある緑の数。ただし0なら9'],ans:'423',pw:'よるのこうてい',
   hints:['部屋の中の人は、タイルの色を1行ずつ、左から順に全部伝えよう。','外の人はメモに書いて数えよう。4すみ＝左上・右上・左下・右下の4マス。']}]},
@@ -224,9 +224,9 @@ const CH=[
  {t:'arrows',name:'船長の金庫',story:'船長室の金庫。とびらに矢印が6つ。ダイヤルは外からしか回せないらしい。',man:'海図の暗号',manStory:'マニュアルに6×6の文字の表。「★から矢印のとおりに進め」。<b>あなたが</b>答えを入れる番！',
   solver:'B',w:6,moves:[[-90,2],[0,2],[135,1],[180,3],[90,2],[-45,2]],grid:'ねせめくろしんうたりかあのゆずられもみこ★ふへまちすつてさにるひえぬきな',ans:'たからのちず',pw:'あおいうみのそこ',
   hints:['部屋の中の人は、矢印の向き（ななめもある）と点の数を順番に伝えよう。','★から出発。止まったマスの文字だけをつなげる。途中で通りすぎたマスは数えない。']},
- {t:'rhythm',name:'信号ライト',story:'甲板への扉の横に、信号ライト。押すと光る。「5文字の言葉を入れよ」。',man:'船の信号表',manStory:'マニュアルに「光の信号」。<b>・</b>＝短く、<b>ー</b>＝長く。似ている信号に注意！',
+ {t:'rhythm',name:'信号ライト',story:'甲板への扉の横に、信号ライト。押すと光る。「信号の言葉を入れよ」。',man:'船の信号表',manStory:'マニュアルに「光の信号」。<b>・</b>＝短く、<b>ー</b>＝長く。似ている信号に注意！',
   tab:[['う','・・ー'],['み','ー・ー'],['の','・ー・'],['そ','ーー・'],['こ','・ーー'],['た','ー・・'],['す','・・・'],['け','ーーー'],['あ','・ー'],['い','ー・'],['か','・・'],['ほ','ーー'],['な','ーー・ー'],['も','・ー・・']],ans:'うみのそこ',pw:'しんじゅのひかり',
-  hints:['部屋の中の人は、光のリズムを口でまねして伝えよう。何回見てもOK。','5文字。「・ー・」と「・ーー」、「ーー・」などがまぎらわしい。']},
+  hints:['部屋の中の人は、光のリズムを口でまねして伝えよう。何回見てもOK。','長さがちがうだけの、よく似た信号がある。点と線の数をていねいに数えよう。']},
  {t:'seg',name:'甲板の扉',story:'甲板に出る扉に、5ケタの数字。でも<b>右半分がさびて</b>見えない。',man:'扉の記録',manStory:'マニュアルに、扉の数字の写真。でも<b>左半分がぬれて</b>消えている。',
   dig:'35986',split:'lr',pw:'きゅうめいボート',
   hints:['1けたずつ、見えている線を全部伝えあおう。','まん中の横線（g）は、左右の両方から半分ずつ見える。']}]},
@@ -263,21 +263,106 @@ const CH=[
   hints:['部屋の中の人は、1行ずつ、5マスの色を左から全部伝えよう。外の人はメモに書いておくと楽。','ななめの列は、左上・2行目の2番目・3行目の3番目…の5マス。']},
  {t:'split',name:'やぶれた論文',story:'机の上の論文のタイトル。でも<b>右半分がやぶれて</b>いる。',man:'論文のコピー',manStory:'ノートにはさまったコピー。でも<b>左半分しか</b>写っていない。',
   word:'そとのひかり',mode:'lr',ans:'そとのひかり',pw:'きえたでんき',
-  hints:['部屋の人には右半分、外の人には左半分が見えている。1文字ずつ形を伝えあおう。','6文字のひらがな。']},
+  hints:['部屋の人には右半分、外の人には左半分が見えている。1文字ずつ形を伝えあおう。','ひらがなの言葉。1文字ずつ、左半分と右半分を合わせよう。']},
  {t:'maze',name:'地下迷路',story:'研究所の地下はまっくらな迷路。<b>マスターキー（K）</b>を拾ってから出口（G）へ。',man:'地下の設計図',manStory:'ノートの設計図。<b>S</b>が今いる場所、<b>K</b>がマスターキー、<b>G</b>が出口。',
   map:['###########','#S#.....#.#','#.#.###.#.#','#...#...#.#','###.#.###.#','#...#...#.#','#.#####.#.#','#.#K..#...#','#.###.###.#','#.....#..G#','###########'],pw:'あさのひざし',
-  hints:['1歩ずつ、動いた向きとぶつかったかを伝えよう。','Kまでいったん下に進んでから、右の細い道を通ってGへ。']},
+  hints:['1歩ずつ、動いた向きとぶつかったかを伝えよう。','行き止まりに入ったら、分かれ道までもどろう。外の人は、先にKとGまでの道を指でなぞっておくと楽。']},
  {t:'seg',name:'最後の扉',story:'最後の扉に、6ケタの数字。でも<b>下半分がこげて</b>見えない。',man:'扉の写真',manStory:'ノートの最後のページに、扉の写真。でも<b>上半分が切れて</b>いる。',
   dig:'804172',split:'tb',pw:'おわりとはじまり',
-  hints:['部屋の人は上半分、外の人は下半分が見えている。まん中の横線は、ふたりとも半分ずつ見える。','「8」と「0」は、まん中の横線があるかないかのちがい。']}]}
+  hints:['部屋の人は上半分、外の人は下半分が見えている。まん中の横線は、ふたりとも半分ずつ見える。','「8」と「0」は、まん中の横線があるかないかのちがい。横線は半分ずつ見えている。']}]}
 ];
+// ===== なぞを「なぞ番号」から作る（同じ番号なら、2人のスマホで同じなぞになる） =====
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(const c of String(s)){h^=c.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0}
+const KANA='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわんがぎぐげござじずぜぞだでどばびぶべぼ'.split('');
+const GLYPHS=['o','s','t','v'].flatMap(a=>['d','h','l','x','n'].map(b=>a+b));
+const DIRS=[[0,[0,1]],[45,[1,1]],[90,[1,0]],[135,[1,-1]],[180,[0,-1]],[-135,[-1,-1]],[-90,[-1,0]],[-45,[-1,1]]];
+function makeR(seed){const r=mulberry(seed);const R={
+ f:r,i:n=>Math.floor(r()*n),pick:a=>a[Math.floor(r()*a.length)],
+ shuf:a=>{a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}};return R}
+// --- 線のルール（第1話・第3話）。答えが1つに決まらない並びは作り直す ---
+const WIRE_RULES={
+ 1:w=>{const n=w.length,c=k=>w.filter(x=>x[0]===k),idx=f=>w.findIndex(f);
+  if(w.filter(x=>x[1]==='水玉').length>=2)return n-2;
+  if(!c('赤').length)return 0;
+  const sb=w.map((x,i)=>x[0]==='青'&&x[1]==='しま'?i:-1).filter(i=>i>=0);if(sb.length>1)return null;if(sb.length)return sb[0];
+  const wh=c('白').length,bk=c('黒').length;if(wh>1||bk>1)return null;if(wh&&bk&&idx(x=>x[0]==='白')<idx(x=>x[0]==='黒'))return n-1;
+  if(c('赤').length!==1)return null;return idx(x=>x[0]==='赤')},
+ 3:(w,serial)=>{const c=k=>w.filter(x=>x[0]===k).length,last=k=>w.map(x=>x[0]).lastIndexOf(k);
+  if(c('赤')>=3)return last('赤');
+  if(+serial.slice(-1)%2===0&&!c('黄'))return 3;
+  const st=w.map((x,i)=>x[1]==='しま'?i:-1).filter(i=>i>=0);if(st.length===1)return st[0];
+  if(c('青')>c('白'))return last('青');
+  return 1}};
+// 色タイルのルール
+const COLOR_RULES={
+ 2:(g,n)=>{g=[...g];const at=(y,x)=>g[y*n+x],R=g.filter(c=>c==='R').length,t=[0,1,2,3].filter(x=>at(0,x)==='B').length+[0,1,2,3].filter(x=>at(3,x)==='Y').length,cg=[at(0,0),at(0,3),at(3,0),at(3,3)].filter(c=>c==='G').length;if(R>9)return null;return `${R}${t}${cg||9}`},
+ 5:(g,n)=>{g=[...g];const at=(y,x)=>g[y*n+x],I=[0,1,2,3,4],d1=I.filter(y=>at(y,2)==='R').length,d2=I.filter(i=>at(i,i)==='Y').length+1,d3=I.filter(y=>!I.some(x=>at(y,x)==='G')).length,co=[at(0,0),at(0,4),at(4,0),at(4,4)];return `${d1}${d2}${d3||5}${co.every(c=>c===co[0])?7:3}`}};
+const BANK={
+ arrows1:['ほしのかぎ','あかいとり','ひみつのま','よるのにわ','しろいはこ','ぎんのすず'],
+ arrows3:['たからのちず','かいぞくせん','しずんだふね','あおいさんご','なみのむこう','ふかいうみへ'],
+ rhythm1:['すいせい','ほしぞら','あさやけ','ゆうやけ','ゆきやま','ほたるび'],
+ rhythm3:['うみのそこ','たからばこ','なみのおと','よるのうみ','いるかのむれ','さんごしょう'],
+ clock2:['さくら','つくえ','ほうき','かばん','めがね','ろうか'],
+ clock4:['ほしぞら','つきのわ','ろけっと','うちゅう','いんせき','すいせい'],
+ split2:['ほうかご','こうてい','たいいく','りかしつ','そつぎょう','としょかん'],
+ split5:['そとのひかり','あさのひざし','きぼうのみち','あたらしいひ','おわりのとき','さいごのとびら']};
+function genMaze(R,size,withKey){const C=(size-1)/2,m=Array.from({length:size},()=>Array(size).fill('#'));
+ const seen=new Set(),st=[[0,0]];seen.add('0,0');m[1][1]='.';
+ while(st.length){const [cy,cx]=st[st.length-1];const nb=R.shuf([[0,1],[1,0],[0,-1],[-1,0]]).map(([dy,dx])=>[cy+dy,cx+dx]).filter(([y,x])=>y>=0&&x>=0&&y<C&&x<C&&!seen.has(y+','+x));
+  if(!nb.length){st.pop();continue}const [ny,nx]=nb[0];seen.add(ny+','+nx);m[cy*2+1+(ny-cy)][cx*2+1+(nx-cx)]='.';m[ny*2+1][nx*2+1]='.';st.push([ny,nx])}
+ // 少しだけ近道（ループ）をあける
+ for(let k=0;k<C-1;k++){const y=1+R.i(size-2),x=1+R.i(size-2);if(m[y][x]==='#'&&((y%2===1&&x%2===0)||(y%2===0&&x%2===1))&&y>0&&x>0&&y<size-1&&x<size-1)m[y][x]='.'}
+ const dist=s=>{const d={},q=[s];d[s]=0;while(q.length){const c=q.shift(),[y,x]=c.split(',').map(Number);for(const [dy,dx] of [[0,1],[1,0],[0,-1],[-1,0]]){const k=(y+dy)+','+(x+dx);if(m[y+dy][x+dx]!=='#'&&d[k]==null){d[k]=d[c]+1;q.push(k)}}}return d};
+ const cells=[];for(let y=1;y<size;y+=2)for(let x=1;x<size;x+=2)cells.push(y+','+x);
+ const dS=dist('1,1');const far=cells.slice().sort((a,b)=>dS[b]-dS[a]);const G=far[0];
+ let K=null;if(withKey){const dG=dist(G);const cand=cells.filter(c=>c!=='1,1'&&c!==G).sort((a,b)=>(dS[b]+dG[b])-(dS[a]+dG[a]));K=cand[0]}
+ const put=(c,ch)=>{const [y,x]=c.split(',').map(Number);m[y][x]=ch};put('1,1','S');put(G,'G');if(K)put(K,'K');
+ return m.map(r=>r.join(''))}
+function genDials(R,words,ans,n){for(let t=0;t<400;t++){const d=[...ans].map((c,i)=>{const pool=R.shuf([...new Set(words.map(w=>[...w][i]).filter(x=>x&&x!==c))]);const arr=[c,...pool.slice(0,n-1)];const extra=R.shuf(KANA.filter(k=>!arr.includes(k)));while(arr.length<n)arr.push(extra.pop());return R.shuf(arr)});
+  if(words.filter(w=>[...w].length===d.length&&[...w].every((c,i)=>d[i].includes(c))).length===1)return d}return null}
+function genChapter(base,seed){
+ const R=makeR(hashStr(seed+'-'+base.id));
+ const ch=JSON.parse(JSON.stringify(base));ch.seed=seed;
+ ch.stages=ch.stages.map((S,si)=>{
+  const t=S.t;
+  if(t==='glyph'){const g=R.shuf(GLYPHS).slice(0,12);S.tab=g.map(k=>[k,R.i(10)]);S.door=R.shuf(g).slice(0,4);S.ans=S.door.map(k=>S.tab.find(x=>x[0]===k)[1]).join('')}
+  if(t==='wires'){const n=S.wires.length,cols=base.id===1?['赤','青','黄','白','黒']:['赤','青','黄','白','黒','緑'],pats=['むじ','しま','水玉'];
+   const used={};for(let k=0;k<200;k++){const w=Array.from({length:n},()=>[R.pick(cols),R.pick(pats)]);const serial=S.serial?['ABCDEFGHJKLMNPQRSTUVWXYZ'[R.i(24)],R.i(10),'ABCDEFGHJKLMNPQRSTUVWXYZ'[R.i(24)],R.i(10)].join(''):null;const a=WIRE_RULES[base.id](w,serial);if(a==null)continue;S.wires=w;S.ans=a;if(serial)S.serial=serial;break}}
+  if(t==='pix'){if(S.rot){const baseP=S.pats.filter(p=>p[0]!=='はた');for(let k=0;k<50;k++){const a=R.pick(baseP);const r=rot90(a[1],S.n);if(baseP.some(p=>p[1]===r))continue;S.ans=a[0];S.pats=R.shuf(baseP.concat([['はた',r]]));break}}else{S.ans=R.pick(S.pats)[0];S.pats=R.shuf(S.pats)}}
+  if(t==='arrows'){const word=R.pick(BANK['arrows'+base.id]);const W=S.w;
+   for(let k=0;k<500;k++){const g=Array(W*W).fill(null);let y=R.i(W),x=R.i(W);g[y*W+x]='★';const mv=[];let ok=true;
+    for(const c of word){const opts=R.shuf(DIRS.flatMap(([deg,[dy,dx]])=>[1,2].map(s=>[deg,s,y+dy*s,x+dx*s]))).filter(([,,ny,nx])=>ny>=0&&nx>=0&&ny<W&&nx<W&&!g[ny*W+nx]);if(!opts.length){ok=false;break}const [deg,s,ny,nx]=opts[0];mv.push([deg,s]);y=ny;x=nx;g[y*W+x]=c}
+    if(!ok)continue;const pool=R.shuf(KANA.filter(c=>!word.includes(c)));for(let i=0;i<g.length;i++)if(!g[i])g[i]=pool.pop();S.grid=g.join('');S.moves=mv;S.ans=word;break}}
+  if(t==='rhythm'){const word=R.pick(BANK['rhythm'+base.id]);const maxL=base.id===1?3:4;const codes=[];const gen=(p)=>{if(p.length)codes.push(p);if(p.length<maxL){gen(p+'・');gen(p+'ー')}};gen('');
+   const letters=[...new Set(word)],size=base.id===1?10:14;const others=R.shuf(KANA.filter(c=>!letters.includes(c))).slice(0,size-letters.length);
+   const cs=R.shuf(codes.filter(c=>c.length>=2||base.id===1));S.tab=R.shuf(letters.concat(others)).map((c,i)=>[c,cs[i]]);S.ans=word}
+  if(t==='seg'){let d='';for(let k=0;k<S.dig.length;k++)d+=R.i(10);S.dig=d}
+  if(t==='keypad'){const nc=S.cols.length,L=S.cols[0].length;
+   for(let k=0;k<300;k++){const cols=Array.from({length:nc},()=>R.shuf(GLYPHS).slice(0,L));const tg=R.shuf([...Array(nc).keys()]).slice(0,S.rounds.length);let ok=true;
+    const rounds=tg.map(ci=>{for(let j=0;j<50;j++){const keys=R.shuf(cols[ci]).slice(0,4);if(cols.filter(c=>keys.every(x=>c.includes(x))).length===1)return{keys:R.shuf(keys)}}ok=false});
+    if(ok){S.cols=cols;S.rounds=rounds;break}}}
+  if(t==='maze'){S.map=genMaze(R,S.map.length,!!find(S.map,'K'))}
+  if(t==='clock'){const word=R.pick(BANK['clock'+base.id]);const times=[],used=new Set();while(times.length<[...word].length){const h=1+R.i(12),m=R.pick(S.mins);if(used.has(h+':'+m))continue;used.add(h+':'+m);times.push([h,m])}
+   const letters=[...word],idxs=times.map(([h,m])=>(h-1)*S.cols+S.mins.indexOf(m));
+   const rest=R.shuf(KANA.filter(c=>!letters.includes(c)));const tab=Array.from({length:12*S.cols},()=>rest.pop());idxs.forEach((ix,i)=>{tab[ix]=letters[i]});
+   S.tab=tab.join('');S.times=times;S.ans=word}
+  if(t==='dials'){for(let k=0;k<30;k++){const a=R.pick(S.words);const d=genDials(R,S.words,a,S.dials[0].length);if(d){S.ans=a;S.dials=d;break}}}
+  if(t==='split'){const w=R.pick(BANK['split'+base.id]);S.word=w;S.ans=w}
+  if(t==='color'){for(let k=0;k<200;k++){const g=Array.from({length:S.n*S.n},()=>R.pick(['R','B','Y','G'])).join('');const a=COLOR_RULES[base.id](g,S.n);if(a==null)continue;S.grid=g;S.ans=a;break}}
+  if(t==='simon'){const C=['赤','青','黄','緑'];S.lamp=R.pick(C);S.seq=Array.from({length:S.seq.length},()=>R.pick(C));S.table=Object.fromEntries(C.map(l=>{const p=R.shuf(C);return[l,Object.fromEntries(C.map((c,i)=>[c,p[i]]))]}))}
+  return S});
+ return ch}
+
 // ===== 保存 =====
 const Q=new URLSearchParams(location.search);
 const role=Q.get('r'),chId=+Q.get('c')||0;
-const ch=CH.find(c=>c.id===chId);
+const baseCh=CH.find(c=>c.id===chId);let ch=baseCh;
 const KEY=`dasshutsu-v2-${chId}-${role}`;
 let st=null;
 try{st=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+// なぞ番号があれば、その番号からなぞを作る（番号がない古いデータは、前の決まったなぞのまま続けられる）
+if(st&&st.seed!=null&&baseCh)ch=genChapter(baseCh,st.seed);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const cleared=id=>{try{return JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}')[id]}catch(e){return null}};
 const setCleared=(id,ms)=>{try{const o=JSON.parse(localStorage.getItem('dasshutsu-clear')||'{}');if(!o[id]||ms<o[id])o[id]=ms;localStorage.setItem('dasshutsu-clear',JSON.stringify(o))}catch(e){}};
@@ -295,7 +380,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 let tmr=null;
 function header(n){const N=ch.stages.length;
  return `<div class="top"><span class="who ${role}">${role==='A'?'🔒 部屋の中の人':'📞 外の協力者'}</span><span class="timer" id="tm">0:00</span></div>
- <div class="sub" style="margin:-2px 0 2px">第${ch.id}話　${ch.title}</div>
+ <div class="sub" style="margin:-2px 0 2px">第${ch.id}話　${ch.title}${ch.seed?`　<span style="opacity:.7">なぞ番号 ${ch.seed}</span>`:''}</div>
  <div class="steps">${ch.stages.map((_,i)=>`<i class="${i+1<n?'done':i+1===n?'on':''}"></i>`).join('')}</div>`}
 function startTick(){clearInterval(tmr);const u=()=>{const e=$('#tm');if(e&&st)e.textContent=fmtT((st.end||Date.now())-st.t0)};u();tmr=setInterval(u,500)}
 function hintBox(n,S){const k=st.hint[n]||0;return `<div class="hint">${(S.hints||[]).slice(0,k).map(h=>`<p>💡 ${h}</p>`).join('')}${k<2?`<button class="ghost" data-hint="${n}">ヒントを見る（${k+1}/2）</button>`:''}</div>`}
@@ -432,13 +517,16 @@ function roleSel(){
  $('#bk').onclick=()=>{location.search=''};
 }
 function intro(){
- const A=role==='A';
+ const A=role==='A';const num=String(1000+Math.floor(Math.random()*9000));
  app.innerHTML=`<h1><small>第${ch.id}話　${A?'🔒 部屋の中の人':'📞 外の協力者'}</small>${ch.title}</h1>
  <p class="story">${A?ch.introA:ch.introB}</p>
- <div class="card"><p>相手も「第${ch.id}話」の「${A?'外の協力者':'部屋の中の人'}」で開いているか確認してね。<br>通話をつないだら、<b>ふたり同時に</b>スタート！</p>
- <button class="pri" id="go" style="width:100%">スタート</button></div>
+ <div class="card"><h2>なぞ番号</h2>${A?`<p>この番号を、外の協力者に伝えてね。同じ番号なら、ふたりのなぞが同じになる。<br>番号が変わると、なぞの答えも全部変わるよ。</p><div class="pw" style="margin:0 0 12px;border-color:var(--lamp)"><b id="num">${num}</b></div><div class="row"><button class="ghost" id="rn">番号を変える</button></div>`:`<p>部屋の中の人の画面に出ている<b>4ケタの番号</b>を入れてね。</p><input id="numIn" inputmode="numeric" maxlength="4" placeholder="4ケタの番号">`}
+ <p class="sub" style="margin-top:12px">相手も「第${ch.id}話」の「${A?'外の協力者':'部屋の中の人'}」で開いているか確認してね。通話をつないだら、<b>ふたり同時に</b>スタート！</p>
+ <button class="pri" id="go" style="width:100%">スタート</button><p class="err"></p></div>
  <button class="ghost" id="chg">役をえらびなおす</button>`;
- $('#go').onclick=()=>{ac();st={t0:Date.now(),stage:1,solved:0,miss:0,hints:0,hint:{},cut:[]};save();render()};
+ if(A)$('#rn').onclick=()=>{$('#num').textContent=String(1000+Math.floor(Math.random()*9000))};
+ $('#go').onclick=()=>{ac();const seed=A?$('#num').textContent:norm($('#numIn').value);if(!/^\d{4}$/.test(seed)){app.querySelector('.err').textContent='4ケタの番号を入れてね';return}
+  st={t0:Date.now(),seed,stage:1,solved:0,miss:0,hints:0,hint:{},cut:[]};ch=genChapter(baseCh,seed);save();render()};
  $('#chg').onclick=()=>{location.search='?c='+ch.id};
 }
 function ending(){
@@ -449,7 +537,7 @@ function ending(){
  <div class="row"><button class="ghost" id="rs">この話を最初からやり直す</button><button class="ghost" id="hm">話をえらぶ</button></div>`;
  $('#rs').onclick=reset;$('#hm').onclick=()=>{location.search=''};if($('#next'))$('#next').onclick=()=>{location.search=`?c=${nx.id}&r=${role}`};startTick();
 }
-function reset(){const b=$('#rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとにやり直す？';return}st=null;try{localStorage.removeItem(KEY)}catch(e){}render()}
+function reset(){const b=$('#rs');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='ほんとにやり直す？';return}st=null;ch=baseCh;try{localStorage.removeItem(KEY)}catch(e){}render()}
 // ===== 光と音 =====
 let playing=false;
 function playRhythm(btn,S){if(playing)return;playing=true;btn.disabled=true;ac();const lamp=$('#lamp');
