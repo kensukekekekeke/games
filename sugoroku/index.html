@@ -1252,6 +1252,7 @@ function changeSegs(p){
  return segs.sort(()=>Math.random()-.5);
 }
 function walk(p,steps,path,lines,s){
+ if(s&&s._inRes&&s._lc==null)s._lc=p.money;
  let pos=p.pos;
  while(steps>0){const nx=nextOf(p,pos);if(nx==null)break;pos=nx;steps--;path.push(pos);const q=N[pos];
   if(q.t==='pay'&&steps>0&&p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,1))}
@@ -1274,7 +1275,10 @@ function prizeCard(p,lines){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k
  if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`🎁 賞品の${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`🎁 賞品：${c.e}${c.n}をゲット！`])}}
 const charmAsk=p=>!p._noCharm&&(p.cards||[]).includes('charm');
 function useCharm(p,lines){const i=(p.cards||[]).indexOf('charm');if(i<0)return false;p.cards.splice(i,1);lines.push(['+','🧿 おまもりが守ってくれた！']);return true}
+// 大当たり・大ピンチの演出は「1つのマスだけ」でその金額が動いたときだけ。
+// ワープ先・通りすぎた給料日・ブースト先などと合わせた合計では出さないよう、最初のマスの前後の所持金を記録する
 function land(s,p,lines,path,depth){
+ if(!depth){s._lm=p.money;delete s._lc}else if(s._lc==null)s._lc=p.money;
  const q=N[p.pos],P=s.players;
  switch(q.t){
   case 'pay':if(p.salary){const v=payOf(p);p.money+=v;lines.push(payLine(p,v,0))}else lines.push(['','まだ仕事がない…']);break;
@@ -1364,7 +1368,7 @@ function doTurn(st,roll,opt){
  walk(p,roll,path,lines,s);
  const pend=land(s,p,lines,path,0);
  settle(s,p,lines);
- s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(s._festNow){s.ev.fest=s._festNow;delete s._festNow}if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;s.ev.amt=p.money-m0;if(lines.some(l=>/ひみつの島へワープ/.test(l[1])))s.ev.warp=1;
+ s.seq++;s.ev={seq:s.seq,type:'move',pid:p.id,roll,from,path,title:N[p.pos].txt,lines};if(s._festNow){s.ev.fest=s._festNow;delete s._festNow}if(wl){s.ev.wl=wl;s.ev.wi=wi}if(rolls)s.ev.rolls=rolls;s.ev.amt=s._lm!=null?(s._lc!=null?s._lc:p.money)-s._lm:p.money-m0;delete s._lm;delete s._lc;if(lines.some(l=>/ひみつの島へワープ/.test(l[1])))s.ev.warp=1;
  s.log=[`${p.name}：${roll} → ${N[p.pos].txt}`].concat(s.log||[]).slice(0,20);
  if(pend){pend.pid=p.id;s.pending=pend}else endTurn(s,p,s.ev.lines);
  return s;
@@ -1374,6 +1378,7 @@ function doTurn(st,roll,opt){
 const JP_VAL={slot:i=>SLOT[i][1],bhole:i=>BHOLE[i][1],big:x=>x,fish:i=>FISH[i][1],dig:i=>typeof DIG[i][1]==='number'?DIG[i][1]:0,lucky:x=>typeof x==='number'?x:0,marry:x=>x};
 function resolve(st,ans){
  const s=clone(st),pd=s.pending,p=s.players.find(x=>x.id===pd.pid),q=N[pd.node],lines=[],m0=p.money;let title=q.txt,pick='',spin=null;
+ s._inRes=1;delete s._lc;
  if(pd.kind==='fork'){const o=q.opts[ans];p.route=p.route||{};p.route['f'+pd.node]=ans;pick=o.n;applyFx(p,o.fx,lines)}
  if(pd.kind==='grow'){const o=growOpts(q.v)[ans];pick=o[0];applyFx(p,o[1],lines)}
  if(pd.kind==='try'&&q.t==='exam'){const ok=pd.segs[ans]===1;spin=pd.segs.map(x=>x?'合格':'不合格');pick=ok?'合格':'不合格';
@@ -1424,14 +1429,15 @@ function resolve(st,ans){
   else if(v==='item'){const k=CARD_WHEEL[rnd(CARD_WHEEL.length)],c=CARDS[k];p.cards=p.cards||[];if(p.cards.length>=CARD_MAX){p.money+=2000;lines.push(['+',`${c.e}${c.n}…持ち物がいっぱいなので +2,000円`])}else{p.cards=p.cards.concat([k]);lines.push(['+',`${c.e}${c.n}をゲット！`])}}
   else{p.money+=v;lines.push(['+',`+${fmt(v)}もらった！`])}}
  else if(pd.kind==='big'){const v=pd.segs[ans];spin=pd.segs.map(x=>x===0?'はずれ':(x>0?'+':'-')+(Math.abs(x)>=10000?Math.abs(x)/10000+'万':Math.abs(x)/1000+'千'));p.money+=v;pick=(v>0?'+':'')+fmt(v);lines.push([v>0?'+':v<0?'-':'',v>0?`+${fmt(v)}もらった！`:v<0?`${fmt(v)}…`:'なにも起きなかった'])}
- s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines,amt:p.money-m0};
+ const one=(s._lc!=null?s._lc:p.money)-m0;delete s._inRes;delete s._lc;delete s._lm;
+ s.seq++;s.ev={seq:s.seq,type:spin?'spin':'pick',kind:pd.kind,pid:p.id,title,pick,spin,idx:ans,lines,amt:one};
  {const f=JP_VAL[pd.kind];if(f&&pd.segs){const vals=pd.segs.map(f),mx=Math.max(...vals);if(mx>0&&vals[ans]===mx)s.ev.jp=1}}if(pd.kind==='race')s.ev.cols=pd.segs.map(id=>COLORS[s.players.find(x=>x.id===id).color]);
  s.log=[`${p.name}：${title} → ${pick}`].concat(s.log||[]).slice(0,20);
  settle(s,p,lines);
  s.pending=null;
  // 分かれ道で選んだ先の最初のマスが「必ず止まるマス」（受験・就職など）なら、そのまま進んで続ける
  if(pd.kind==='fork'){const nx=nextOf(p,p.pos);if(nx!=null&&isStop(N[nx])){p.pos=nx;lines.push(['',`→ そのまま「${N[nx].txt}」へ`]);s.log=[`${p.name}：${N[nx].txt}`].concat(s.log).slice(0,20);
-  const pend=land(s,p,lines,[nx],0);settle(s,p,lines);if(pend){pend.pid=p.id;s.pending=pend;return s}endTurn(s,p,lines);return s}}
+  const pend=land(s,p,lines,[nx],0);delete s._lm;delete s._lc;delete s._inRes;settle(s,p,lines);if(pend){pend.pid=p.id;s.pending=pend;return s}endTurn(s,p,lines);return s}}
  if(charmPend){charmPend.pid=p.id;s.pending=charmPend;return s}
  // それ以外は、同じ番の続きはしない（次の人へ）
  endTurn(s,p,lines);
